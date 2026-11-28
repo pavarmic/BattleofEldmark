@@ -3289,17 +3289,17 @@ const SONNE_MISSIONS = [
    "wwwwwwwwwww......hh...hhhhhhhhhhhhh.hhh.",
    "wwwwwwwwwww.h.h.hh.hh..hhhhhhhh...h....h",
    "wwwwwwwwwww..hh..h.....hhhhhhh...h.h..h.",
-   "wwwwwwwwwwwh....RRR.....R.......RRR.....",
-   "wwwwwwwwwwwh....RRR.....R.......RRR.....",
-   "wwwwwwwwwwww........RRR.....RRR.....RRR.",
-   "wwwwwwwwwwww........RRR.....RRR.....RRR.",
-   "wwwwwwwwwwww....RRR.....RR......RRR.....",
-   "wwwwwwwwwwww....RRR.....RR......RRR.....",
-   "wwwwwwwwwwwh....RRR.....R.......RRR.....",
-   "wwwwwwwwwwwh....RRR.....R.......RRR.....",
-   "wwwwwwwwwwww........RRR.....RRR.....RRR.",
-   "wwwwwwwwwwww........RRR.....RRR.....RRR.",
-   "wwwwwwwwwwww....RRR.....RR......RRR.....",
+   "wwwwwwwwwwwh....RRR.............RRR.....",
+   "wwwwwwwwwwwh....RRR.............Rff.....",
+   "wwwwwwwwwwww..................R..f..RRR.",
+   "wwwwwwwwwwww.ff...............R.....RRR.",
+   "wwwwwwwwwwww.fffRRR.............RRR.....",
+   "wwwwwwwwwwww..f.RRR.............RRR.....",
+   "wwwwwwwwwwwh....RRR............vvRR.....",
+   "wwwwwwwwwwwh....Rvv............vRRR.....",
+   "wwwwwwwwwwww........RRR.......R.....Rff.",
+   "wwwwwwwwwwww.......ffRR.......R.....fff.",
+   "wwwwwwwwwwww....RRRf.................f..",
    "wwwwwwwwwwwh............................",
    "wwwwwwwwwwwh............................",
    "wwwwwwwwwwTTMMMMMMMMMMMTTMGMTTMMMMMMMMTT",
@@ -3343,7 +3343,8 @@ const SONNE_MISSIONS = [
   "triggers": [{"id": "vorhang", "turn": 1, "curtain": true, "look": [26, 4], "lookR": 5, "img": "jadegeneral", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Der Vorhang geht auf", "text": "Langsam lichtet sich der rote Nebel, wie ein Vorhang im Theater.<br><br>Auf einem entfernten Hügel steht der <b>Jadegeneral</b>, begleitet von seinen Reitern. Davor rückt das Fußvolk an: Holzkrieger, Steinkrieger, Armbrustschützen, und in ihrer Mitte rollt ein <b>Rammbock</b> auf das Tor zu.<br><br><small>Haltet das Tor! Brandpfeile setzen dem Rammbock zu. Tamashi: Lauf zur Bogenmacherin!</small>"}, {"id": "welle2", "turn": 4, "spawn": [["holz", 18, 3], ["holz", 19, 3], ["holz", 33, 3], ["stein", 20, 3], ["lava", 32, 3], ["lava", 34, 3]], "danger": true, "look": [26, 4], "lookR": 3, "img": "lava", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Die zweite Welle", "text": "Hörner dröhnen über die Reisfelder. Eine zweite Welle rückt an: Holzkrieger, ein Steinkrieger und <b>Lava-Krieger</b>, deren Pfeile wie glühende Kohlen fliegen.<br><br><small>Samurai mit Kristallklingen wären jetzt Gold wert. Tamashi: ab ins Dōjō!</small>"}, {"id": "torbruch", "allyGone": "stadttor", "wake": true, "danger": true, "look": [26, 16], "img": "jadegeneral", "imgSide": 1, "place": "Am Stadttor", "title": "Das Tor ist gebrochen!", "text": "Mit einem letzten Krachen zersplittert das Tor. Auf dem Hügel hebt der Jadegeneral sein Schwert, und seine Reiter preschen los.<br><br><small>Schützt das Teehaus! Gegen Jade helfen nur Kristallwaffen.</small>"}, {"id": "angriff", "turn": 10, "unless": "torbruch", "wake": true, "danger": true, "look": [26, 2], "img": "jadegeneral", "imgSide": 1, "place": "Auf dem Hügel", "title": "Der General reitet an", "text": "Dem Jadegeneral dauert das alles zu lange. Er hebt sein Schwert, und mit seinen Reitern donnert er den Hügel hinab.<br><br><small>Gegen Jade helfen nur Kristallwaffen!</small>"}, {"id": "sieg", "typeGone": "jadegeneral", "win": true, "look": [26, 10], "place": "Vor der Stadtmauer", "title": "Der General ist gefallen!", "text": "Der Jadegeneral stürzt, und sein grüner Panzer zerspringt in tausend Splitter. Was von seinem Heer übrig ist, flieht in die Reisfelder."}],
   "outro": "Die Stadt jubelt. Die Menschen von Yumenoshima kommen aus ihren Häusern, umarmen die Bauern, die Samurai, die Ritter, sogar den Fuchs.<br><br>Nur {HERO} lacht nicht. Sie steht auf der Mauer und schaut nach Norden, dorthin, wo hinter den Bergen der Kalte König wartet.<br><br>„Er wird wiederkommen. Mit mehr als einem General.“ Sie dreht sich zu den anderen um. „<b>Wir müssen uns zurückziehen.</b>“<br><br>Onkel Takeo nickt langsam. „Dann ist es Zeit für das Schiff.“",
   "reward": [],
-  "softHills": true
+  "softHills": true,
+  "allee": [[26, 5], [26, 6], [26, 7], [26, 8], [26, 9], [26, 10], [26, 11], [26, 12], [26, 13], [26, 14]]
  }
 ];
 
@@ -4644,6 +4645,8 @@ function buildTerrain0() {
   if (STYLE === 'sonne' && CUR_M && CUR_M.wall) drawTownWall(g, CUR_M.wall);
   // gemalte rote Holzbrücken (Michis Bild) über Kanäle in der Roten Sonne
   if (STYLE === 'sonne' && !MAP_RIVER) for (const h of hexes) if (h.t === 'b') { const bp = center(h.c, h.r); objImg(g, 'bruecke', bp.x, bp.y + R * 0.62, R * 2.5); }
+  // Kirschallee (M.allee = Felder): rechts und links vom Weg je ein Kirschbaum
+  if (STYLE === 'sonne' && CUR_M && CUR_M.allee) { const ts = []; for (const [c, r] of CUR_M.allee) { const p = center(c, r); for (const sd of [-1, 1]) ts.push([p.x + sd * R * 0.62 + (hash(c, r, 140 + sd) - 0.5) * 4, p.y + (sd < 0 ? -R * 0.2 : R * 0.25), 15 + hash(c, r, 150 + sd) * 3]); } ts.sort((p, q) => p[1] - q[1]); for (const [x, y, z] of ts) kirsche(g, x, y, z); }
   for (const [kind, G] of MAP_GOALDECO) { const gp = center(G.c, G.r); if (kind === 'torii') torii(g, gp.x, gp.y + 4, false); else if (kind === 'leuchtturm') leuchtturm(g, gp.x, gp.y); else if (kind === 'huette') fischerhuette(g, gp.x, gp.y); else if (kind === 'baumhaus' || kind === 'fuchsbau') continue; else if (OBJ_SRC[kind] && objImg(g, kind, gp.x, gp.y + R * 0.8, R * (kind === 'netze' ? 2 : kind === 'wal' ? 2 : 3))) continue; else boote(g, gp.x, gp.y); }
   // 6) Feines Raster
   g.strokeStyle = 'rgba(20,30,10,0.16)'; g.lineWidth = 1;
