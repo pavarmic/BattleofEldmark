@@ -3437,26 +3437,31 @@ var BGM = (function () {
   }
   // ---- Steppe (M.music = 'steppe'): Pferdekopfgeige, Kehlkopfgesang, galoppierende Hufe, Trommel ----
   const STEP = [0, 3, 5, 7, 10], sfreq = d => { const o = Math.floor(d / 5), i = ((d % 5) + 5) % 5; return BASE * Math.pow(2, o + STEP[i] / 12); };
-  function morin(t, f, dur, vel, slideFrom) { // gestrichene Saite: Sägezahn, Bogenrauschen, Vibrato, Gleiten
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(); o.type = o2.type = 'sawtooth'; o2.detune.value = 7;
-    const f0 = slideFrom || f * 0.985; [o, o2].forEach(x => { x.frequency.setValueAtTime(f0, t); x.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.12, dur * 0.3)); });
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.5; const ld = ctx.createGain(); ld.gain.setValueAtTime(0, t); ld.gain.linearRampToValueAtTime(f * 0.014, t + dur * 0.7); lfo.connect(ld); ld.connect(o.frequency); ld.connect(o2.frequency);
-    const b1 = ctx.createBiquadFilter(); b1.type = 'peaking'; b1.frequency.value = 900; b1.Q.value = 1.2; b1.gain.value = 7;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 2, t); lp.frequency.linearRampToValueAtTime(f * 5, t + 0.15); lp.frequency.linearRampToValueAtTime(f * 3.5, t + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.06); g.gain.setValueAtTime(vel * 0.85, t + dur * 0.5); g.gain.linearRampToValueAtTime(0, t + dur + 0.05);
-    o.connect(b1); o2.connect(b1); b1.connect(lp); lp.connect(g); panTo(g, 0.1, musicBus);
-    const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.5; const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(vel * 0.12, t + 0.03); ng.gain.linearRampToValueAtTime(vel * 0.04, t + dur); ng.gain.linearRampToValueAtTime(0, t + dur + 0.05);
-    n.connect(bp); bp.connect(ng); ng.connect(musicBus);
-    [o, o2, lfo, n].forEach(x => { x.start(t); x.stop(t + dur + 0.1); });
+  function morin(t, f, dur, vel, slideFrom) { // Pferdekopfgeige: zwei Saiten aus Rosshaar, Holzkörper mit Fell, rauer Bogen, tief und nasal
+    f *= 0.5; const f0 = slideFrom ? slideFrom * 0.5 : f * 0.96, end = t + dur;
+    const str = ctx.createGain(); str.gain.value = 1;
+    const os = [-7, 0, 6].map(dt => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = dt; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.16, dur * 0.35)); o.connect(str); return o; });
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.6; const ld = ctx.createGain(); ld.gain.setValueAtTime(0, t); ld.gain.setValueAtTime(0, t + Math.min(0.3, dur * 0.4)); ld.gain.linearRampToValueAtTime(f * 0.016, t + dur * 0.85); lfo.connect(ld); os.forEach(o => ld.connect(o.frequency));
+    const dr = ctx.createOscillator(); dr.type = 'sawtooth'; dr.frequency.value = BASE * 0.75; const dg = ctx.createGain(); dg.gain.value = 0.32; dr.connect(dg); dg.connect(str); // zweite, leere Saite klingt mit
+    const rough = ctx.createGain(); rough.gain.value = 1; str.connect(rough); // Rosshaar: der Bogen haftet und rutscht, die Lautstärke flattert leicht
+    const jn = noise(), jl = ctx.createBiquadFilter(); jl.type = 'lowpass'; jl.frequency.value = 35; const jg = ctx.createGain(); jg.gain.value = 0.9; jn.connect(jl); jl.connect(jg); jg.connect(rough.gain);
+    const out = ctx.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vel * 0.75, t + 0.09); out.gain.linearRampToValueAtTime(vel, t + Math.min(0.5, dur * 0.5)); out.gain.setValueAtTime(vel, end - 0.08); out.gain.linearRampToValueAtTime(0, end + 0.06);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5; rough.connect(lp); lp.connect(out); // gedämpfter, warmer Grundklang
+    [[290, 2.2, 1.1], [720, 2.8, 0.9], [1650, 3.5, 0.45]].forEach(([fq, q, g0]) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q; const g = ctx.createGain(); g.gain.value = g0; rough.connect(bp); bp.connect(g); g.connect(out); }); // Holzkörper mit Fell: nasale Klangfarbe
+    panTo(out, 0.1, musicBus);
+    const n = noise(), nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 3200; nb.Q.value = 1.2; const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(vel * 0.5, t + 0.02); ng.gain.linearRampToValueAtTime(vel * 0.06, t + 0.12); ng.gain.setValueAtTime(vel * 0.06, end - 0.05); ng.gain.linearRampToValueAtTime(0, end + 0.05); // Bogenansatz kratzt kurz
+    n.connect(nb); nb.connect(ng); ng.connect(musicBus);
+    [...os, lfo, dr, jn, n].forEach(x => { x.start(t, x === jn || x === n ? Math.random() : undefined); x.stop(end + 0.12); });
   }
-  function hoof(t, v, pan) { const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700 + Math.random() * 300; bp.Q.value = 3; const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); n.connect(bp); bp.connect(g); panTo(g, pan, natBus); n.start(t, Math.random()); n.stop(t + 0.09); }
-  function drum(t, v) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.25); const g = ctx.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.5); }
-  const BEAT = 0.42; let stepBar = 0;
-  function gallop() { // ein Takt (4 Schläge) im Voraus planen
+  function hoof(t, v, pan) { const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 320 + Math.random() * 220; bp.Q.value = 1.6; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); n.connect(bp); bp.connect(g); panTo(g, pan, natBus); n.start(t, Math.random()); n.stop(t + 0.13); } // Hufe auf weicher Steppe
+  function drum(t, v) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(85, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.35); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.75); } // weiche Rahmentrommel
+  const BEAT = 0.47; let stepBar = 0;
+  function gallop() { // ein Takt im Voraus: Reiter ziehen heran und wieder davon, nie ganz gleichmäßig
     if (!running || mode !== 'steppe') return;
-    const t0 = ctx.currentTime + 0.1;
-    for (let b = 0; b < 4; b++) { const t = t0 + b * BEAT; [0, 0.1, 0.2].forEach((d, i) => hoof(t + d, i === 2 ? 0.32 : 0.2, -0.25)); if (b === 0 || b === 2) drum(t, stepBar % 4 === 3 && b === 2 ? 0.5 : 0.34); }
-    if (stepBar % 8 === 7) for (let i = 0; i < 4; i++) drum(t0 + 3 * BEAT + i * BEAT / 4, 0.18 + i * 0.06); // Wirbel vor jedem neuen Teil
+    const t0 = ctx.currentTime + 0.1, herd = Math.max(0, Math.sin(stepBar / 7) * 0.8 + 0.25), pan = Math.sin(stepBar / 11) * 0.6, j = () => (Math.random() - 0.5) * 0.03;
+    if (herd > 0.05) for (let b = 0; b < 4; b++) { const t = t0 + b * BEAT; [0, 0.09, 0.19].forEach((d, i) => hoof(t + d + j(), (i === 2 ? 0.3 : 0.18) * herd * (0.7 + Math.random() * 0.5), pan)); if (herd > 0.5 && Math.random() < 0.7) [0.05, 0.15, 0.26].forEach((d, i) => hoof(t + d + j(), (i === 2 ? 0.2 : 0.12) * herd * (0.6 + Math.random() * 0.5), pan + 0.2)); }
+    if (stepBar % 2 === 0 && Math.random() < 0.8) drum(t0 + j(), 0.16 + Math.random() * 0.08);
+    if (Math.random() < 0.3) drum(t0 + 2 * BEAT + j(), 0.1);
     if (Math.random() < 0.12) { const p = Math.random() * 1.4 - 0.7, t = t0 + Math.random() * 1.2; chirp(t, 3000, 2300, 0.55, 0.035, p); chirp(t + 0.7, 2900, 2100, 0.7, 0.03, p); } // Falke
     if (stepBar % 3 === 0) { const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(400, t0); bp.frequency.linearRampToValueAtTime(700 + Math.random() * 500, t0 + 2); bp.frequency.linearRampToValueAtTime(350, t0 + 4.5); const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.09, t0 + 2); g.gain.linearRampToValueAtTime(0, t0 + 4.5); n.connect(bp); bp.connect(g); panTo(g, Math.random() - 0.5, natBus); n.start(t0, Math.random()); n.stop(t0 + 4.6); } // Steppenwind
     stepBar++; later(gallop, 4 * BEAT - 0.05);
