@@ -8535,6 +8535,10 @@ function render(now) {
     ctx.restore();
   }
   for (const f of S.mission.captures || []) { const fp = center(f.c, f.r); if (inView(fp.x, fp.y)) drawBanner(f, fp, !!S.captured[f.id], now); }
+  // Ort, den wir halten müssen (z. B. das Teehaus): blaues Banner = unser, pulsierender blauer Rand
+  if (S.mission.hold) { const [hc, hr] = S.mission.hold, hp = center(hc, hr); if (inView(hp.x, hp.y)) {
+    const pl = 0.5 + 0.5 * Math.sin(now / 420); hexPath(ctx, hp.x, hp.y, R - 4); ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(120,180,255,${0.3 + 0.45 * pl})`; ctx.stroke();
+    drawBanner({ c: hc, r: hr, name: (S.mission.holdName || 'Halten') + ' · halten!' }, hp, true, now); } }
   const sel = S.sel;
   // Bewegungsbereich
   if (sel && S.reach && !S.busy) {
@@ -8728,6 +8732,8 @@ function updateUI() {
     const sec = secretAt(hov.c, hov.r);
     const G = S.mission.goal;
     if (G && G.c === hov.c && G.r === hov.r) html += `<div class="terrain" style="color:#ffe27a">⚑ Ziel: <b>${G.name}</b> · Zieh eine Einheit hierher, um es zu erobern!</div>`;
+    const HM = S.mission.hold;
+    if (HM && HM[0] === hov.c && HM[1] === hov.r) html += `<div class="terrain" style="color:#9cd0ff">⚐ Missionsziel: <b>${S.mission.holdName || 'Dieser Ort'}</b> gehört uns · haltet es, kein Feind darf hinein!</div>`;
     const cf = capAt(hov.c, hov.r);
     if (cf) html += `<div class="terrain" style="color:${S.captured[cf.id] ? '#9cd0ff' : '#ffe27a'}">⚐ Banner: <b>${cf.name}</b> · ${S.captured[cf.id] ? 'erobert' : 'zieh eine Einheit hierher, um es zu erobern!'}${cf.needs && !S.captured[cf.id] ? ' (erst ' + cf.needs.map(id => S.mission.captures.find(x => x.id === id).name).join(' und ') + ')' : ''}</div>`;
     if (sec) html += `<div class="terrain" style="color:#d8b8ff">✦ Geheimer Ort: <b>${sec.name}</b> · ${sec.explored ? 'bereits erkundet' : 'unerforscht – zieh eine Einheit hierher!'}</div>`;
