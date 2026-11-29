@@ -3344,6 +3344,7 @@ const SONNE_MISSIONS = [
   "outro": "Die Stadt jubelt. Die Menschen von Yumenoshima kommen aus ihren Häusern, umarmen die Bauern, die Samurai, die Ritter, sogar den Fuchs.<br><br>Nur {HERO} lacht nicht. Sie steht auf der Mauer und schaut nach Norden, dorthin, wo hinter den Bergen der Kalte König wartet.<br><br>„Er wird wiederkommen. Mit mehr als einem General.“ Sie dreht sich zu den anderen um. „<b>Wir müssen uns zurückziehen.</b>“<br><br>Onkel Takeo nickt langsam. „Dann ist es Zeit für das Schiff.“",
   "reward": [],
   "softHills": true,
+  "burnAllee": true,
   "allee": [[26, 5], [26, 6], [26, 7], [26, 8], [26, 9], [26, 10], [26, 11], [26, 12], [26, 13], [26, 14]]
  }
 ];
@@ -4098,6 +4099,7 @@ async function animMove(u, path) {
     if (Math.abs(b.x - a.x) > 1) u.face = b.x > a.x ? 1 : -1;
     const fl = TYPES[u.type].fly && path.length > 2, n = path.length - 1;
     await tween(110, k => { u.px = a.x + (b.x - a.x) * k; u.py = a.y + (b.y - a.y) * k; if (fl) u.oy = -Math.sin(((i + k) / n) * Math.PI) * Math.min(34, 10 * n); });
+    if (u.side === 1) igniteAllee(...path[i + 1]);
   }
   u.px = u.py = undefined; if (TYPES[u.type].fly) u.oy = 0;
 }
@@ -4654,7 +4656,7 @@ function buildTerrain0() {
   // gemalte rote Holzbrücken (Michis Bild) über Kanäle in der Roten Sonne
   if (STYLE === 'sonne' && !MAP_RIVER) for (const h of hexes) if (h.t === 'b') { const bp = center(h.c, h.r); objImg(g, 'bruecke', bp.x, bp.y + R * 0.62, R * 2.5); }
   // Kirschallee (M.allee = Felder): rechts und links vom Weg je ein Kirschbaum
-  if (STYLE === 'sonne' && CUR_M && CUR_M.allee) { const ts = []; for (const [c, r] of CUR_M.allee) { const p = center(c, r); for (const sd of [-1, 1]) ts.push([p.x + sd * R * 0.62 + (hash(c, r, 140 + sd) - 0.5) * 4, p.y + (sd < 0 ? -R * 0.2 : R * 0.25), 15 + hash(c, r, 150 + sd) * 3]); } ts.sort((p, q) => p[1] - q[1]); for (const [x, y, z] of ts) kirsche(g, x, y, z); }
+  if (STYLE === 'sonne' && CUR_M && CUR_M.allee) { const ts = []; for (const [c, r] of CUR_M.allee) { const p = center(c, r); for (const sd of [-1, 1]) ts.push([p.x + sd * R * 0.62 + (hash(c, r, 140 + sd) - 0.5) * 4, p.y + (sd < 0 ? -R * 0.2 : R * 0.25), 15 + hash(c, r, 150 + sd) * 3, K(c, r)]); } ts.sort((p, q) => p[1] - q[1]); ALLEE_TREES = ts.map(([x, y, z, k]) => ({ x, y, s: z, k })); for (const [x, y, z] of ts) kirsche(g, x, y, z); }
   for (const [kind, G] of MAP_GOALDECO) { const gp = center(G.c, G.r); if (kind === 'torii') torii(g, gp.x, gp.y + 4, false); else if (kind === 'leuchtturm') leuchtturm(g, gp.x, gp.y); else if (kind === 'huette') fischerhuette(g, gp.x, gp.y); else if (kind === 'baumhaus' || kind === 'fuchsbau') continue; else if (OBJ_SRC[kind] && objImg(g, kind, gp.x, gp.y + R * 0.8, R * (kind === 'netze' ? 2 : kind === 'wal' ? 2 : 3))) continue; else boote(g, gp.x, gp.y); }
   // 6) Feines Raster
   g.strokeStyle = 'rgba(20,30,10,0.16)'; g.lineWidth = 1;
@@ -7479,6 +7481,52 @@ function tamashiFig(g, t, now, sword) {
   }
 }
 // Flammen über einem brennenden Holzkrieger
+// Kirschallee in Flammen: wo die Seelenlosen vorbeiziehen, fangen die Kirschbäume Feuer (2 Runden), danach bleiben schwarze Stämme
+const TREE_BURN = 2;
+function igniteAllee(c, r) {
+  const A = S.mission && S.mission.allee; if (!A || !S.mission.burnAllee) return;
+  S.treeBurn = S.treeBurn || {};
+  for (const [ac, ar] of A) { const k = K(ac, ar); if (S.treeBurn[k] == null && hexDist(c, r, ac, ar) <= 1) { S.treeBurn[k] = S.turn; if (!S.alleeLog) { S.alleeLog = 1; log('Die Kirschbäume brennen!', 'e'); } } }
+}
+const treeBurning = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] < TREE_BURN;
+const treeBurnt = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] >= TREE_BURN;
+function charredTree(g, x, y, s) {
+  g.save(); g.lineCap = 'round'; g.strokeStyle = '#1c1612';
+  g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.05, y - s * 1.3); g.stroke();
+  g.lineWidth = s * 0.1; g.beginPath();
+  g.moveTo(x + s * 0.04, y - s * 0.9); g.lineTo(x - s * 0.55, y - s * 1.55);
+  g.moveTo(x + s * 0.05, y - s * 1.1); g.lineTo(x + s * 0.6, y - s * 1.7);
+  g.moveTo(x + s * 0.05, y - s * 1.3); g.lineTo(x - s * 0.1, y - s * 1.9); g.stroke();
+  g.fillStyle = 'rgba(20,16,14,.35)'; g.beginPath(); g.ellipse(x, y + 2, s * 0.7, s * 0.22, 0, 0, 7); g.fill();
+  g.restore();
+}
+function drawTreeFires(now) {
+  if (!S.treeBurn || !ALLEE_TREES.length) return;
+  const t = now / 1000;
+  for (const tr of ALLEE_TREES) {
+    if (S.treeBurn[tr.k] == null || !inView(tr.x, tr.y, 60)) continue;
+    const s = tr.s, ty = tr.y - s * 1.2;
+    if (treeBurnt(tr.k)) {
+      if (tr.moving) charredTree(ctx, tr.x, tr.y, s);
+      // dünner Rauch steigt noch auf
+      for (let i = 0; i < 2; i++) { const f = (t * 0.25 + i * 0.5 + tr.x * 0.01) % 1; ctx.globalAlpha = 0.25 * (1 - f); ctx.fillStyle = '#5a5450'; ctx.beginPath(); ctx.arc(tr.x + Math.sin(t + i * 2 + tr.y) * 4 + f * 8, tr.y - s * 1.6 - f * 30, 3 + f * 7, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1; continue;
+    }
+    // Lichtschein
+    const gl = ctx.createRadialGradient(tr.x, ty, 0, tr.x, ty, s * 2.4);
+    gl.addColorStop(0, `rgba(255,150,50,${0.38 + 0.08 * Math.sin(t * 6 + tr.x)})`); gl.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tr.x, ty, s * 2.4, 0, 7); ctx.fill();
+    // Flammen in der Krone (ohne Weichzeichner, damit das Handy flüssig bleibt)
+    for (let i = 0; i < 4; i++) {
+      const ph = t * 7 + i * 1.9 + tr.x, fx = tr.x + (i - 1.5) * s * 0.38, fy = tr.y - s * (0.7 + (i % 2) * 0.45), h = s * (0.8 + 0.25 * Math.sin(ph));
+      ctx.fillStyle = 'rgba(255,120,30,0.85)'; ctx.beginPath(); ctx.moveTo(fx - s * 0.2, fy); ctx.quadraticCurveTo(fx - s * 0.18, fy - h * 0.6, fx + Math.sin(ph) * 2, fy - h); ctx.quadraticCurveTo(fx + s * 0.18, fy - h * 0.5, fx + s * 0.2, fy); ctx.fill();
+      ctx.fillStyle = 'rgba(255,236,140,0.9)'; ctx.beginPath(); ctx.moveTo(fx - s * 0.09, fy); ctx.quadraticCurveTo(fx, fy - h * 0.55, fx + s * 0.09, fy); ctx.fill();
+    }
+    // Funken
+    for (let i = 0; i < 3; i++) { const f = (t * 0.7 + i * 0.33 + tr.y * 0.01) % 1; ctx.globalAlpha = 1 - f; ctx.fillStyle = '#ffd27a'; ctx.fillRect(tr.x + Math.sin(t * 2 + i * 3) * s * 0.5, ty - s * 0.6 - f * 40, 2, 2); }
+    ctx.globalAlpha = 1;
+  }
+}
 function flameFx(g, now) {
   g.save();
   for (let i = 0; i < 5; i++) {
@@ -7837,7 +7885,7 @@ Object.assign(FIG, {
 
 // ---------- Land der roten Sonne: Landschaft ----------
 // Bäume merken sich ihre Krone, damit Blätter und Blüten im Wind tanzen können (drawWind)
-let TREES = [], PETALS = [];
+let TREES = [], PETALS = [], ALLEE_TREES = [];
 const weissOf = (tx, ty) => hash(tx | 0, ty | 0, 77) > 0.55;
 // Wind: sanfte Grundbrise plus Böen, die von links nach rechts über die Karte ziehen
 const windAt = (x, y, t) => 0.5 + 0.35 * Math.sin(t * 0.0009 - x * 0.006 + y * 0.002) + 0.7 * Math.max(0, Math.sin(t * 0.0003 - x * 0.0022)) ** 6;
@@ -7877,7 +7925,7 @@ function cutTrees(full) {
   }
 }
 function buildTerrain() {
-  TREES = []; PETALS = []; groundLayer = null; HILL_MIST = [];
+  TREES = []; PETALS = []; groundLayer = null; HILL_MIST = []; ALLEE_TREES = [];
   if (STYLE !== 'sonne') return buildTerrain0();
   // 1) komplett malen und alle Bäume merken
   TREE_MODE = 'rec'; buildTerrain0(); const full = terrainLayer;
@@ -7888,12 +7936,14 @@ function buildTerrain() {
   // 3) noch einmal ohne diese Bäume malen: das ist der Boden, über den sie sich neigen
   TREE_MODE = 'skip'; const keep = TREES; buildTerrain0(); TREES = keep; TREE_MODE = null; groundLayer = terrainLayer;
   TREES.sort((a, b) => a.y - b.y); cutTrees(full); TREE_SKIP = new Set();
+  for (const at of ALLEE_TREES) { const tr = TREES.find(t => Math.abs(t.x - at.x) < 0.2 && Math.abs(t.y - at.y) < 0.2); if (tr) { tr.burnKey = at.k; at.moving = true; } }
 }
 function drawWind(now) {
   if (!TREES.length || !groundLayer) return;
   const phone = document.body.classList.contains('phone'), t = now;
   for (const tr of TREES) {
     if (!inView(tr.x, tr.y, 40)) continue;
+    if (tr.burnKey && treeBurnt(tr.burnKey)) continue; // verbrannt: nur noch ein schwarzer Stamm (siehe drawTreeFires)
     const w = windAt(tr.x, tr.y, t), k = tr.bend * (w * 0.8 + 0.45 * Math.sin(t * 0.0035 + tr.ph) * (0.5 + w)), q = tr.cut;
     ctx.setTransform(dpr, 0, dpr * k, dpr, -dpr * k * tr.y, 0);
     ctx.drawImage(q.c, q.sx, q.sy, q.sw, q.sh, q.x0, q.y0, q.w, q.h);
@@ -8635,6 +8685,7 @@ function render(now) {
     ctx.globalAlpha = 1;
   }
   drawFangronFx(now);
+  drawTreeFires(now);
   for (const k of (S.bigFires || [])) { const h = HEX.get(k); if (!h) continue; const p = center(h.c, h.r); if (!inView(p.x, p.y, 120)) continue; // großes Alarmfeuer mit Lichtschein
     const gl = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R * 2.4); gl.addColorStop(0, `rgba(255,170,60,${0.42 + 0.08 * Math.sin(now / 180)})`); gl.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y, R * 2.4, 0, 7); ctx.fill();
     for (const [dx, dy, sc] of [[0, 4, 2.2], [-16, 10, 1.4], [15, 12, 1.5]]) { ctx.save(); ctx.translate(p.x + dx, p.y + dy + 14); ctx.scale(sc, sc); flameFx(ctx, now + dx * 37); ctx.restore(); } }
