@@ -3345,6 +3345,7 @@ const SONNE_MISSIONS = [
   "reward": [],
   "softHills": true,
   "burnAllee": true,
+  "straightBridges": true,
   "allee": [[26, 5], [26, 6], [26, 7], [26, 8], [26, 9], [26, 10], [26, 11], [26, 12], [26, 13], [26, 14]]
  }
 ];
@@ -4658,7 +4659,7 @@ function buildTerrain0() {
   if (STYLE === 'sonne') { drawSeaBoats(g); drawHarbor(g); }
   if (STYLE === 'sonne' && CUR_M && CUR_M.wall) drawTownWall(g, CUR_M.wall);
   // gemalte rote Holzbrücken (Michis Bild) über Kanäle in der Roten Sonne
-  if (STYLE === 'sonne' && !MAP_RIVER) for (const h of hexes) if (h.t === 'b') { const bp = center(h.c, h.r); objImg(g, 'bruecke', bp.x, bp.y + R * 0.62, R * 2.5); }
+  if (STYLE === 'sonne' && !MAP_RIVER) for (const h of hexes) if (h.t === 'b') { const bp = center(h.c, h.r); if (!(CUR_M && CUR_M.straightBridges && objImg(g, 'bruecke_gerade', bp.x, bp.y + R * 1.12, R * 1.95))) objImg(g, 'bruecke', bp.x, bp.y + R * 0.62, R * 2.5); } // gerade Brücke: führt von Norden nach Süden über den Kanal
   // Kirschallee (M.allee = Felder): rechts und links vom Weg je ein Kirschbaum
   if (STYLE === 'sonne' && CUR_M && CUR_M.allee) { const ts = []; for (const [c, r] of CUR_M.allee) { const p = center(c, r); for (const sd of [-1, 1]) ts.push([p.x + sd * R * 0.62 + (hash(c, r, 140 + sd) - 0.5) * 4, p.y + (sd < 0 ? -R * 0.2 : R * 0.25), 15 + hash(c, r, 150 + sd) * 3, K(c, r)]); } ts.sort((p, q) => p[1] - q[1]); ALLEE_TREES = ts.map(([x, y, z, k]) => ({ x, y, s: z, k })); for (const [x, y, z] of ts) kirsche(g, x, y, z); }
   for (const [kind, G] of MAP_GOALDECO) { const gp = center(G.c, G.r); if (kind === 'torii') torii(g, gp.x, gp.y + 4, false); else if (kind === 'leuchtturm') leuchtturm(g, gp.x, gp.y); else if (kind === 'huette') fischerhuette(g, gp.x, gp.y); else if (kind === 'baumhaus' || kind === 'fuchsbau') continue; else if (OBJ_SRC[kind] && objImg(g, kind, gp.x, gp.y + R * 0.8, R * (kind === 'netze' ? 2 : kind === 'wal' ? 2 : 3))) continue; else boote(g, gp.x, gp.y); }
@@ -8293,6 +8294,7 @@ const OBJ_SRC = {
   tier_fuchs: 'img/sonne/tier_fuchs.webp',
   tier_fasan: 'img/sonne/tier_fasan.webp',
   bruecke: 'img/sonne/bruecke.webp',
+  bruecke_gerade: 'img/sonne/bruecke-gerade.webp',
   fischmarkt: 'img/sonne/fischmarkt.webp',
   bogenmacher: 'img/sonne/bogenmacher.webp',
   dojo: 'img/sonne/dojo.webp',
