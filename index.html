@@ -3808,7 +3808,7 @@ function moveCost(u, c, r) {
   const t = terr(c, r);
   if (S && S.boats && u.side === 0 && t === 'w') return 1; // im Boot über das Wasser
   if (TYPES[u.type].swim) return t === 'w' || t === 'u' ? 1 : Infinity; // schwimmt nur im Fluss
-  if (t === 'M' && u.side !== 0 && isLadder(c, r) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
+  if (t === 'M' && u.side !== 0 && isLadder(c, r) && !NO_LADDER.has(u.type) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
   if ((t === 'M' || t === 'T') && u.side !== 0) return Infinity; // Wehrgang und Türme: nur für die Verteidiger
   if (TYPES[u.type].fly) return 1; // fliegt über alles hinweg, auch über Mauern, Türme und Häuser
   if (t === 'n' && !GATE_OPEN) return Infinity;
@@ -3821,6 +3821,8 @@ function moveCost(u, c, r) {
   return TER[t].cost;
 }
 // Stadtmauer: vom Wehrgang oder Turm kommt man nicht nach draußen; durchs Tor nur, wenn es offen (zerstört) ist
+// Pferde, Wölfe und Reiter kommen keine Leiter hoch
+const NO_LADDER = new Set(['jadegeneral', 'jadekav', 'kaltwind', 'suedwind', 'ritter', 'hirsch', 'wolf', 'dunkelwolf']);
 const isLadder = (c, r) => { const W = S && S.mission && S.mission.wall; return !!(W && W.ladders && r === W.row && W.ladders.includes(c)); };
 function overWall(c, r, nc, nr) {
   const W = S && S.mission && S.mission.wall; if (!W || !W.onRow || nr >= W.row || r < W.row) return false;
