@@ -610,7 +610,7 @@ const TYPES = {
              desc: 'Ein leichter Seelenloser in frostigem Fell auf einem bleichen Pferd. Schnell wie der eisige Bergwind fällt er Nachzügler und Bogenschützen an.' },
   rammbock: { name: 'Rammbock', icon: '🪵', hp: 34, atk: 7, def: 6, mv: 2, rng: 1, counter: 0, wood: true, ram: true, art: 'Der',
              desc: 'Ein dicker Baumstamm mit eisernem Widderkopf unter einem fahrbaren Dach mit nassen Häuten. Rollt stur aufs Stadttor zu und zertrümmert es. Gegen Kämpfer taugt er kaum, aber Brandpfeile setzen ihm zu.' },
-  stadttor: { name: 'Stadttor', icon: '🚪', hp: 90, atk: 0, def: 6, mv: 0, rng: 0, counter: 0, gate: true, art: 'Das',
+  stadttor: { name: 'Stadttor', icon: '🚪', hp: 75, atk: 0, def: 6, mv: 0, rng: 0, counter: 0, gate: true, art: 'Das',
              desc: 'Das schwere Holztor der Stadtmauer. Solange es steht, kommt kein Feind hindurch. Nur ein Rammbock kann es wirklich brechen.' },
   tsuru:   { name: 'Kranich', icon: '🕊️', hp: 20, atk: 6, def: 2, mv: 5, rng: 1, counter: 0.6, fly: true, art: 'Der',
              desc: 'Tsuru, ein weißer Kranich-Geist mit roter Krone. Fliegt über Wasser, Wald und Berge, sieht weit und stößt mit dem spitzen Schnabel herab.' },
@@ -3280,7 +3280,7 @@ const SONNE_MISSIONS = [
   "sub": "Die Schlacht um Yumenoshima",
   "harbor": [12, 18, 22, 35],
   "townHouses": [23, 27, 8],
-  "wall": {"row": 16, "c0": 10, "c1": 39, "gates": [26], "gateW": 1, "onRow": true, "towers": [[10, 11], [23, 24], [28, 29], [38, 39]]},
+  "wall": {"row": 16, "c0": 10, "c1": 39, "gates": [26], "gateW": 1, "onRow": true, "ladders": [15, 20, 33], "towers": [[10, 11], [23, 24], [28, 29], [38, 39]]},
   "curtain": [0, 14],
   "hold": [34, 29],
   "holdName": "Das Teehaus",
@@ -3326,21 +3326,21 @@ const SONNE_MISSIONS = [
    "wwwwwwwwwwwwf..v....vv..v.v..v.v.vvv.v.v"
   ],
   "trails": [[[16, 20], [16, 21], [17, 21], [18, 22], [19, 22], [19, 23], [20, 23], [21, 24], [22, 24], [22, 25], [23, 25], [24, 25], [25, 24], [25, 23], [26, 23], [27, 22], [27, 21], [28, 21], [29, 20], [30, 20], [30, 19], [30, 19], [31, 20], [31, 21], [32, 21], [33, 22], [33, 23], [34, 24], [34, 25], [35, 25], [36, 26], [36, 27], [36, 28], [35, 29], [34, 29], [34, 30], [34, 31], [35, 32], [35, 33]], [[26, 16], [26, 17], [27, 18], [28, 18], [29, 19], [30, 19]], [[26, 16], [26, 15], [26, 14], [26, 13], [26, 12], [26, 11], [26, 10], [26, 9], [26, 8], [26, 7], [26, 6], [26, 5], [26, 4], [26, 3]], [[25, 24], [26, 25], [26, 26], [26, 27], [27, 28], [28, 28], [29, 29], [30, 29], [31, 29], [32, 29], [33, 29], [34, 29]]],
-  "slots": [[25, 16], [24, 16], [28, 16], [27, 16], [23, 16], [29, 16], [22, 16], [30, 16], [21, 16], [31, 16], [25, 17], [27, 17], [24, 17], [28, 17]],
+  "slots": [[25, 16], [24, 16], [28, 16], [35, 29], [34, 28], [35, 28], [34, 30], [35, 30], [33, 28], [36, 28], [32, 29], [32, 30], [36, 30], [34, 31]],
   "joinUnits": ["tamashi_k", "reisbauer", "stadttor"],
   "join": [[33, 29], [33, 30], [26, 16]],
   "decos": [["leuchtturm", 11, 33], ["werft", 13, 18], ["netze", 21, 29], ["netze", 14, 19], ["netze", 15, 24], ["wal", 13, 21], ["teehaus", 34, 29]],
-  "enemy": [["rammbock", 26, 5], ["stein", 25, 5], ["stein", 27, 5], ["holz", 24, 6], ["holz", 25, 6], ["holz", 27, 6], ["holz", 28, 6], ["armbrust", 24, 4], ["armbrust", 28, 4], ["jadegeneral", 26, 1, "camp"], ["jadekav", 25, 1, "camp"], ["jadekav", 27, 1, "camp"], ["kaltwind", 24, 2, "camp"], ["kaltwind", 26, 3, "camp"], ["kaltwind", 28, 2, "camp"]],
+  "enemy": [["rammbock", 26, 5], ["stein", 25, 5], ["stein", 27, 5], ["holz", 24, 6], ["holz", 25, 6], ["holz", 27, 6], ["holz", 28, 6], ["armbrust", 24, 4], ["armbrust", 28, 4], ["armbrust", 26, 3], ["holz", 23, 7], ["holz", 29, 7], ["jadegeneral", 26, 1, "camp"], ["jadekav", 25, 1, "camp"], ["jadekav", 27, 1, "camp"], ["kaltwind", 24, 2, "camp"], ["kaltwind", 26, 3, "camp"], ["kaltwind", 28, 2, "camp"]],
   "secrets": [],
   "secretDeck": [],
   "critters": [],
   "foeLvl": 0,
-  "foeUp": 0,
+  "foeUp": 0.5,
   "intro": "Spät in der Nacht sitzen {HERO}, Tamashi und Onkel Takeo zwischen den Laternen der Werkstatt.<br><br>„Ich habe von euch gehört! Und ehrlich gesagt, ich dachte, ihr wärt längst tot oder in den Fängen der Seelenlosen!“, sagt Onkel Takeo. Es ist still. „Sie werden kommen. Sie werden euch holen.“<br><br>{HERO} schaut ihn an: „Das wird unser Schicksal sein, wenn wir uns ihm feige hingeben. Wenn wir kämpfen, wird sich uns ein anderer Weg öffnen!“<br><br>„Mit dieser Handvoll Bauern und wilden Tieren wollt ihr kämpfen? Ihr werdet morgen vor einer Armee stehen! Eine Armee, angeführt von einem General!“<br><br>„Aber Onkel, was sollen wir sonst tun? Unsere Freiheit für immer opfern? Du kennst deine Stadt, ihre Bürger, unser Land! Hilf uns. Du kennst doch Menschen, die sich nach Freiheit sehnen, mehr als nach allem anderen. Menschen, die bereit sind zu kämpfen!“<br><br>Da sagt eine unbekannte Stimme aus dem Dunkel: „Wenn du Menschen suchst, um zu kämpfen … dann bist du hier genau richtig!“<br><br><i>Am nächsten Morgen</i> steht {HERO} mit ihren Männern und Frauen am Tor der Stadtmauer. Honoo steht auf einem Turm, die Bogenschützinnen auf dem anderen, der Rest auf dem Wehrgang. Nur Tamashi und ein Bauer fehlen, sie sind noch am Teehaus. Vor der Mauer steht eine Wand aus Nebel, rot gefärbt vom Licht der aufgehenden Sonne.",
   "goalText": "Zwei Aufgaben zugleich: Kokoro und die anderen halten Mauer und Tor. Tamashi läuft durch die Stadt und holt Verstärkung mit Kristallwaffen: erst bei der Bogenmacherin, dann im Dōjō, dann in der Kaserne und am Fuchsschrein am Hafen. Nur Tamashi kennt die Leute dort. Sieg: Der Jadegeneral fällt und das Teehaus ist gehalten. Niederlage: Ein Feind betritt das Teehaus, oder Kokoro fällt.",
   "startTrig": true,
   "captures": [{"id": "bogen", "nr": 1, "c": 33, "r": 20, "name": "Bogenmacherin", "who": "tamashi_k", "crysAllies": true, "allies": [["yumi", 33, 20], ["yumi", 34, 20]], "img": "yumi", "place": "Bei der Bogenmacherin", "title": "Brandpfeile", "text": "In der kleinen Werkstatt riecht es nach Harz und Pech. Die Bogenmacherin erkennt Tamashi sofort und ruft zwei junge Schützinnen herbei.<br><br>„Holz brennt“, sagt sie und reicht ihnen Köcher voller Brandpfeile mit Kristallspitzen. „Und dieser Rammbock ist aus Holz.“<br><br><small>Zwei Bogenschützinnen mit Brandpfeilen schließen sich an. Weiter zum Dōjō!</small>", "deco": "bogenmacher"}, {"id": "dojo", "nr": 2, "c": 24, "r": 20, "name": "Dōjō", "who": "tamashi_k", "needs": ["bogen"], "crysAllies": true, "allies": [["samurai", 24, 20], ["samurai", 25, 20]], "img": "samurai", "place": "Im Dōjō", "title": "Die Klingen des reinen Blutes", "text": "Im Dōjō knien zwei Samurai vor einem kleinen Altar. Vor ihnen liegen Schwerter, deren Klingen wie Eis schimmern.<br><br>„Wir haben auf diesen Tag gewartet“, sagt der Ältere und erhebt sich. „Kristall schneidet, wo Stahl nur abprallt.“<br><br><small>Zwei Samurai mit Kristallklingen schließen sich an. Weiter zur Kaserne am Hafen!</small>", "deco": "dojo"}, {"id": "kaserne", "nr": 3, "c": 19, "r": 24, "name": "Kaserne am Hafen", "who": "tamashi_k", "needs": ["dojo"], "crysAllies": true, "allies": [["ritter", 19, 24], ["ritter", 20, 24]], "img": "ritter", "place": "In der Kaserne", "title": "Die Ritter des reinen Blutes", "text": "Im Hof der alten Kaserne scharren zwei weiße Pferde. Ihre Reiter tragen Lanzen mit Spitzen aus Kristall.<br><br>„Der Jadegeneral reitet nie allein“, sagt einer. „Aber diesmal reiten wir ihm entgegen.“<br><br><small>Zwei Ritter mit Kristalllanzen schließen sich an. Ganz in der Nähe leuchtet der Fuchsschrein …</small>", "deco": "kaserne"}, {"id": "fuchs", "nr": 4, "c": 26, "r": 25, "name": "Fuchsschrein", "deco": "fuchsschrein", "who": "tamashi_k", "needs": ["dojo"], "allies": [["kitsune", 26, 25]], "crystalize": ["yumi", "honoo"], "img": "kitsune", "place": "Am Fuchsschrein", "title": "Der Fuchs ist zurück!", "text": "Am Fuchsschrein flackert eine Kerze. Dann sitzt da plötzlich ein Fuchs mit drei Schwänzen und grinst.<br><br>„Habt ihr mich vermisst? Ich hab doch gesagt, ich komme wieder.“ Er schnippt mit dem Schwanz, und die Pfeile in allen Köchern beginnen zu glitzern.<br><br><small>Kitsune ist zurück! Alle Bogenschützinnen und Honoo haben jetzt Kristallpfeile.</small>"}],
-  "triggers": [{"id": "vorhang", "turn": 1, "curtain": true, "look": [26, 4], "lookR": 5, "img": "jadegeneral", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Der Vorhang geht auf", "text": "Langsam lichtet sich der rote Nebel, wie ein Vorhang im Theater.<br><br>Auf einem entfernten Hügel steht der <b>Jadegeneral</b>, begleitet von seinen Reitern. Davor rückt das Fußvolk an: Holzkrieger, Steinkrieger, Armbrustschützen, und in ihrer Mitte rollt ein <b>Rammbock</b> auf das Tor zu.<br><br><small>Haltet das Tor! Brandpfeile setzen dem Rammbock zu. Tamashi: Lauf zur Bogenmacherin!</small>"}, {"id": "welle2", "turn": 4, "spawn": [["holz", 18, 3], ["holz", 19, 3], ["holz", 33, 3], ["stein", 20, 3], ["lava", 32, 3], ["lava", 34, 3]], "danger": true, "look": [26, 4], "lookR": 3, "img": "lava", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Die zweite Welle", "text": "Hörner dröhnen über die Reisfelder. Eine zweite Welle rückt an: Holzkrieger, ein Steinkrieger und <b>Lava-Krieger</b>, deren Pfeile wie glühende Kohlen fliegen.<br><br><small>Samurai mit Kristallklingen wären jetzt Gold wert. Tamashi: ab ins Dōjō!</small>"}, {"id": "torbruch", "allyGone": "stadttor", "wake": true, "danger": true, "look": [26, 16], "img": "jadegeneral", "imgSide": 1, "place": "Am Stadttor", "title": "Das Tor ist gebrochen!", "text": "Mit einem letzten Krachen zersplittert das Tor. Auf dem Hügel hebt der Jadegeneral sein Schwert, und seine Reiter preschen los.<br><br><small>Schützt das Teehaus! Gegen Jade helfen nur Kristallwaffen.</small>"}, {"id": "angriff", "turn": 10, "unless": "torbruch", "wake": true, "danger": true, "look": [26, 2], "img": "jadegeneral", "imgSide": 1, "place": "Auf dem Hügel", "title": "Der General reitet an", "text": "Dem Jadegeneral dauert das alles zu lange. Er hebt sein Schwert, und mit seinen Reitern donnert er den Hügel hinab.<br><br><small>Gegen Jade helfen nur Kristallwaffen!</small>"}, {"id": "sieg", "typeGone": "jadegeneral", "win": true, "look": [26, 10], "place": "Vor der Stadtmauer", "title": "Der General ist gefallen!", "text": "Der Jadegeneral stürzt, und sein grüner Panzer zerspringt in tausend Splitter. Was von seinem Heer übrig ist, flieht in die Reisfelder."}],
+  "triggers": [{"id": "vorhang", "turn": 1, "curtain": true, "look": [26, 4], "lookR": 5, "img": "jadegeneral", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Der Vorhang geht auf", "text": "Langsam lichtet sich der rote Nebel, wie ein Vorhang im Theater.<br><br>Auf einem entfernten Hügel steht der <b>Jadegeneral</b>, begleitet von seinen Reitern. Davor rückt das Fußvolk an: Holzkrieger, Steinkrieger, Armbrustschützen, und in ihrer Mitte rollt ein <b>Rammbock</b> auf das Tor zu.<br><br><small>Haltet das Tor! Brandpfeile setzen dem Rammbock zu. Tamashi: Lauf zur Bogenmacherin!</small>"}, {"id": "welle2", "turn": 3, "spawn": [["holz", 18, 3], ["holz", 19, 3], ["holz", 20, 4], ["holz", 33, 3], ["holz", 32, 4], ["stein", 20, 3], ["lava", 32, 3], ["lava", 34, 3], ["armbrust", 19, 4]], "danger": true, "look": [26, 4], "lookR": 3, "img": "lava", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Die zweite Welle", "text": "Hörner dröhnen über die Reisfelder. Eine zweite Welle rückt an: Holzkrieger, ein Steinkrieger und <b>Lava-Krieger</b>, deren Pfeile wie glühende Kohlen fliegen.<br><br><small>Samurai mit Kristallklingen wären jetzt Gold wert. Tamashi: ab ins Dōjō!</small>"}, {"id": "welle3", "turn": 6, "spawn": [["rammbock", 26, 3], ["stein", 25, 3], ["stein", 27, 3], ["holz", 24, 4], ["holz", 28, 4], ["holz", 22, 3], ["lava", 30, 3], ["lava", 21, 4]], "danger": true, "look": [26, 4], "lookR": 3, "img": "rammbock", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Ein zweiter Rammbock", "text": "Aus dem Rauch der brennenden Kirschbäume rollt ein <b>zweiter Rammbock</b> heran, geschützt von Steinkriegern. Hinter ihnen spannen Lava-Krieger ihre Bögen.<br><br><small>Das Tor hält nicht ewig. Haltet die Mauer!</small>"}, {"id": "torbruch", "allyGone": "stadttor", "wake": true, "danger": true, "look": [26, 16], "img": "jadegeneral", "imgSide": 1, "place": "Am Stadttor", "title": "Das Tor ist gebrochen!", "text": "Mit einem letzten Krachen zersplittert das Tor. Auf dem Hügel hebt der Jadegeneral sein Schwert, und seine Reiter preschen los.<br><br><small>Schützt das Teehaus! Gegen Jade helfen nur Kristallwaffen.</small>"}, {"id": "angriff", "turn": 8, "unless": "torbruch", "wake": true, "danger": true, "look": [26, 2], "img": "jadegeneral", "imgSide": 1, "place": "Auf dem Hügel", "title": "Der General reitet an", "text": "Dem Jadegeneral dauert das alles zu lange. Er hebt sein Schwert, und mit seinen Reitern donnert er den Hügel hinab.<br><br><small>Gegen Jade helfen nur Kristallwaffen!</small>"}, {"id": "sieg", "typeGone": "jadegeneral", "win": true, "look": [26, 10], "place": "Vor der Stadtmauer", "title": "Der General ist gefallen!", "text": "Der Jadegeneral stürzt, und sein grüner Panzer zerspringt in tausend Splitter. Was von seinem Heer übrig ist, flieht in die Reisfelder."}],
   "outro": "Die Stadt jubelt. Die Menschen von Yumenoshima kommen aus ihren Häusern, umarmen die Bauern, die Samurai, die Ritter, sogar den Fuchs.<br><br>Nur {HERO} lacht nicht. Sie steht auf der Mauer und schaut nach Norden, dorthin, wo hinter den Bergen der Kalte König wartet.<br><br>„Er wird wiederkommen. Mit mehr als einem General.“ Sie dreht sich zu den anderen um. „<b>Wir müssen uns zurückziehen.</b>“<br><br>Onkel Takeo nickt langsam. „Dann ist es Zeit für das Schiff.“",
   "reward": [],
   "softHills": true,
@@ -3808,6 +3808,7 @@ function moveCost(u, c, r) {
   const t = terr(c, r);
   if (S && S.boats && u.side === 0 && t === 'w') return 1; // im Boot über das Wasser
   if (TYPES[u.type].swim) return t === 'w' || t === 'u' ? 1 : Infinity; // schwimmt nur im Fluss
+  if (t === 'M' && u.side !== 0 && isLadder(c, r) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
   if ((t === 'M' || t === 'T') && u.side !== 0) return Infinity; // Wehrgang und Türme: nur für die Verteidiger
   if (TYPES[u.type].fly) return 1; // fliegt über alles hinweg, auch über Mauern, Türme und Häuser
   if (t === 'n' && !GATE_OPEN) return Infinity;
@@ -3820,6 +3821,7 @@ function moveCost(u, c, r) {
   return TER[t].cost;
 }
 // Stadtmauer: vom Wehrgang oder Turm kommt man nicht nach draußen; durchs Tor nur, wenn es offen (zerstört) ist
+const isLadder = (c, r) => { const W = S && S.mission && S.mission.wall; return !!(W && W.ladders && r === W.row && W.ladders.includes(c)); };
 function overWall(c, r, nc, nr) {
   const W = S && S.mission && S.mission.wall; if (!W || !W.onRow || nr >= W.row || r < W.row) return false;
   const t = terr(c, r); if (t === 'M' || t === 'T') return true;
@@ -3937,7 +3939,7 @@ function calcDmg(att, ac, ar, def, dc, dr, opt = {}) {
   if (!opt.counter && !A.hero && S.units.some(h => h.hp > 0 && h.side === att.side && TYPES[h.type].hero && hexDist(h.c, h.r, ac, ar) === 1)) atk += 1;
   const [cbA, cbD] = catBonus(att, def); atk += cbA;
   if (A.pick && D.stone) atk += 5;
-  if (aCr && D.jadeSkin) atk += 22;
+  if (aCr && D.jadeSkin) atk += A.crystal ? 22 : 8; // Tamashis Kristallschwert ist stark, die Kristallwaffen der Helfer (Samurai, Pfeile) nur etwas
   if (A.fire && D.wood) atk += 3;
   let d = D.def + def.lvl + cbD, tdef = TER[terr(dc, dr)].def;
   if (A.magic) { d = Math.floor(d / 2); tdef = 0; }
@@ -8196,6 +8198,14 @@ function drawTownWall(g, W) {
       for (let y = top + 4; y < bot - 1; y += 5) { const f = (y - top) / (bot - top); g.moveTo(x - hw + tilt * f, y); g.lineTo(x + hw + tilt * f, y); }
       g.stroke();
     }
+    // Sturmleitern der Seelenlosen an der Außenseite (Norden): dort klettert das Fußvolk auf die Mauer
+    for (const lc of W.ladders || []) { const i = pts.findIndex(o => o.c === lc); if (i < 0 || !pts[i + 1]) continue;
+      const x = (pts[i].x + pts[i + 1].x) / 2, crest = (pts[i].y + pts[i + 1].y) / 2 + 6 - mh * 0.95, foot = center(lc, W.row - 1).y + R * 0.2, hw = 5;
+      shadowEll(g, x, foot + 2, 9, 2.5, 0.3); g.lineCap = 'round';
+      g.strokeStyle = '#2e2620'; g.lineWidth = 2.8; g.beginPath(); g.moveTo(x - hw - 2, foot); g.lineTo(x - hw, crest - 6); g.moveTo(x + hw + 2, foot); g.lineTo(x + hw, crest - 6); g.stroke();
+      g.strokeStyle = '#4a3a2c'; g.lineWidth = 1.8; g.beginPath(); for (let y = foot + 3; y < crest - 7; y += 5) { const f = (y - foot) / (crest - foot); g.moveTo(x - hw - 2 + 2 * f, y); g.lineTo(x + hw + 2 - 2 * f, y); } g.stroke();
+      g.fillStyle = '#9a2a1e'; g.fillRect(x - 1, crest - 16, 2, 10); g.beginPath(); g.moveTo(x + 1, crest - 16); g.lineTo(x + 10, crest - 13); g.lineTo(x + 1, crest - 10); g.fill(); // rotes Fähnchen
+    }
     for (const gc of W.gates || []) { const i = pts.findIndex(o => o.c === gc); if (i >= 0 && pts[i + 1]) {
       const x = (pts[i].x + pts[i + 1].x) / 2, y = (pts[i].y + pts[i + 1].y) / 2 + 6, gw = W.gateW ? L * (2 * W.gateW + 1) * 0.86 : GI.naturalWidth * sc * 1.15, gh = W.gateW ? gw * GI.naturalHeight / GI.naturalWidth * 0.82 : GI.naturalHeight * sc * 1.15;
       if (W.gateW) shadowEll(g, x, y, gw * 0.5, 7, 0.3);
@@ -8807,6 +8817,7 @@ function updateUI() {
     const sec = secretAt(hov.c, hov.r);
     const G = S.mission.goal;
     if (G && G.c === hov.c && G.r === hov.r) html += `<div class="terrain" style="color:#ffe27a">⚑ Ziel: <b>${G.name}</b> · Zieh eine Einheit hierher, um es zu erobern!</div>`;
+    if (isLadder(hov.c, hov.r)) html += `<div class="terrain" style="color:#ff9a8a">⚠ Sturmleiter: Hier klettern Feinde auf die Mauer!</div>`;
     const HM = S.mission.hold;
     if (HM && HM[0] === hov.c && HM[1] === hov.r) html += `<div class="terrain" style="color:#9cd0ff">⚐ Missionsziel: <b>${S.mission.holdName || 'Dieser Ort'}</b> gehört uns · haltet es, kein Feind darf hinein!</div>`;
     const cf = capAt(hov.c, hov.r);
