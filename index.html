@@ -3818,6 +3818,13 @@ function moveCost(u, c, r) {
   if (t === 'e' && TYPES[u.type].cav) return Infinity; // Reiter kommen nicht über die Dächer
   return TER[t].cost;
 }
+// Stadtmauer: vom Wehrgang oder Turm kommt man nicht nach draußen; durchs Tor nur, wenn es offen (zerstört) ist
+function overWall(c, r, nc, nr) {
+  const W = S && S.mission && S.mission.wall; if (!W || !W.onRow || nr >= W.row || r < W.row) return false;
+  const t = terr(c, r); if (t === 'M' || t === 'T') return true;
+  if (t === 'G') { const g = unitAt(c, r); return !!(g && TYPES[g.type].gate); }
+  return false;
+}
 function inZoc(u, c, r) {
   if (u.peace) return false;
   return neighbors(c, r).some(([nc, nr]) => { const o = unitAt(nc, nr); return o && o.side !== u.side && !o.peace; });
@@ -3835,6 +3842,7 @@ function reachable(u) {
     for (const [nc, nr] of neighbors(n.c, n.r)) {
       const o = unitAt(nc, nr);
       if (o && o.side !== u.side && !T.fly) continue;
+      if (!T.fly && overWall(n.c, n.r, nc, nr)) continue;
       const mp = n.mp - moveCost(u, nc, nr);
       if (mp < 0) continue;
       const nk = K(nc, nr), ex = res.get(nk);
