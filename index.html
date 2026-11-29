@@ -7507,7 +7507,11 @@ function igniteAllee(c, r) {
 }
 const treeBurning = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] < TREE_BURN;
 const treeBurnt = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] >= TREE_BURN;
+// Gemalte verkohlte Kirschbäume (Michi, Gemini)
+const VERKOHLT_IMG = [0, 1, 2, 3].map(i => { const im = new Image(); lazySrc(im, `img/sonne/verkohlt-${i}.webp`); return im; });
 function charredTree(g, x, y, s) {
+  const vi = VERKOHLT_IMG[Math.floor(hash(x | 0, y | 0, 83) * 4) % 4];
+  if (vi && vi.complete && vi.naturalWidth) { const h = s * 2.4 + 6, w = h * vi.naturalWidth / vi.naturalHeight, flip = hash(x | 0, y | 0, 84) > 0.5; g.save(); g.translate(x, y + 3); if (flip) g.scale(-1, 1); g.drawImage(vi, -w / 2, -h, w, h); g.restore(); return; }
   g.save(); g.lineCap = 'round'; g.strokeStyle = '#1c1612';
   g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.05, y - s * 1.3); g.stroke();
   g.lineWidth = s * 0.1; g.beginPath();
@@ -7526,7 +7530,7 @@ function drawTreeFires(now) {
     if (treeBurnt(tr.k)) {
       if (tr.moving) charredTree(ctx, tr.x, tr.y, s);
       if (S.mission.alleeBanners) { // rote Stoffbanner wehen an den verkohlten Ästen (Michi: Erinnerung an die Schlacht)
-        const side = hash(tr.x | 0, tr.y | 0, 31) > 0.5 ? 1 : -1, bx = tr.x + side * s * 0.58, by = tr.y - s * (side > 0 ? 1.68 : 1.53), L = s * 1.5, W2 = s * 0.27;
+        const side = hash(tr.x | 0, tr.y | 0, 31) > 0.5 ? 1 : -1, bx = tr.x + side * s * 0.58, by = tr.y - (VERKOHLT_IMG[0].naturalWidth ? (s * 2.4 + 6) * 0.62 : s * (side > 0 ? 1.68 : 1.53)), L = s * 1.5, W2 = s * 0.27;
         ctx.strokeStyle = '#1c1612'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx - W2, by); ctx.lineTo(bx + W2, by); ctx.stroke();
         ctx.fillStyle = '#c0281c'; ctx.beginPath(); ctx.moveTo(bx - W2, by);
         const N = 6, pts = [];
