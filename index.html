@@ -544,6 +544,8 @@ const TYPES = {
   schatten:{ name: 'Schattenrufer', icon: '💀', hp: 16, atk: 9, def: 1, mv: 3, rng: 2, counter: 0.5, magic: true,
              desc: 'Dunkle Magie auf 2 Felder. Ignoriert Geländeschutz und halbe Rüstung.' },
   // Land der roten Sonne
+  kokoro_r: { name: 'Heldin zu Pferd', icon: '🐎', hp: 44, atk: 11, def: 6, mv: 6, rng: 1, counter: 1.0, hero: true, art: 'Die',
+             desc: 'Kokoro in der Samurai-Rüstung, die Meister Ryūjin ihr geschenkt hat, auf einem schnellen Pferd. Sie kämpft mit der Naginata ihres Großvaters. Fällt Kokoro, ist die Schlacht verloren!' },
   kokoro:  { name: 'Heldin', icon: '🌸', hp: 38, atk: 9, def: 4, mv: 4, rng: 1, counter: 1.0, hero: true, art: 'Die',
              desc: 'Kokoro aus Kirisato kämpft mit der Naginata ihres Großvaters, einer langen Stangenwaffe mit gebogener Klinge. Einheiten direkt neben ihr greifen mit +1 an. Fällt Kokoro, ist die Schlacht verloren!' },
   reisbauer: { name: 'Reisbauer', icon: '🎋', hp: 22, atk: 6, def: 2, mv: 3, rng: 1, counter: 0.7,
@@ -554,6 +556,8 @@ const TYPES = {
              desc: 'Ein Seelenloser aus dunklem Holz, die leichteste der drei Rüstungen. Statt eines Gesichts trägt er eine glatte Maske. Holz brennt: Brandpfeile setzen ihn in Flammen.' },
   stein:   { name: 'Steinkrieger', icon: '🗿', hp: 36, atk: 8, def: 6, mv: 2, rng: 1, counter: 1.0, stone: true,
              desc: 'Ein Seelenloser aus grauem Stein, härter als Holz: langsam, aber kaum zu verwunden. Pfeile prallen fast wirkungslos ab. Netze machen ihn noch langsamer, Spitzhacken zertrümmern ihn.' },
+  honoo_r: { name: 'Honoo zu Pferd', icon: '🏇', hp: 26, atk: 7, def: 3, mv: 7, rng: 3, counter: 0.5, fire: true, art: 'Die',
+             desc: 'Bei den Nomaden hat Honoo ein schnelles Steppenpferd bekommen. Sie schießt jetzt vom Sattel aus Brandpfeile bis 3 Felder weit: Holzkrieger fangen Feuer und brennen 3 Runden lang. Gegen Stein prallen ihre Pfeile ab.' },
   honoo:   { name: 'Honoo', icon: '🔥', hp: 22, atk: 7, def: 2, mv: 3, rng: 3, counter: 0.5, hill: true, fire: true, art: 'Die',
              desc: 'Kokoros Freundin. Ihr Name heißt „Flamme“. Schießt Brandpfeile bis 3 Felder weit: Holzkrieger fangen Feuer, nehmen +3 Schaden und brennen 3 Runden lang weiter (4 Schaden pro Runde). Gegen Stein prallen ihre Pfeile ab.' },
   tamashi: { name: 'Tamashi', icon: '🏮', hp: 26, atk: 3, def: 1, mv: 0, rng: 1, counter: 0.4, protect: true, art: 'Die',
@@ -562,6 +566,8 @@ const TYPES = {
              desc: 'Flinker Bauer aus Kirisato mit Fischernetz und Spitzhacke. Sein Netz macht Gegner langsamer (zwei Netze halten einen Steinkrieger fast fest). Mit der Spitzhacke +5 Angriff gegen Stein.' },
   jade:    { name: 'Jadekrieger', icon: '💠', hp: 40, atk: 10, def: 8, mv: 3, rng: 2, counter: 0.8, magic: true, bolt: '#7dffc4', jadeSkin: true,
              desc: 'Der stärkste Seelenlose, aus leuchtender grüner Jade, geboren aus grünem Nebel. Spezialfähigkeit: schleudert grüne Blitze 2 Felder weit, die Häuser in Brand setzen. Gewöhnliche Waffen prallen an ihm ab. Nur eine kristallklare Klinge kann ihn brechen.' },
+  tamashi_s: { name: 'Tamashi', icon: '🗡️', hp: 34, atk: 8, def: 5, mv: 3, rng: 1, counter: 0.6, protect: true, crystal: true, art: 'Die',
+             desc: 'Kokoros Mutter in der Samurai-Rüstung, die Meister Ryūjin ihr geschenkt hat, mit dem Schwert mit der kristallklaren Klinge. Nur dieses Schwert durchdringt Jade. Wird Tamashi geholt, ist die Mission verloren!' },
   tamashi_k: { name: 'Tamashi', icon: '🗡️', hp: 30, atk: 8, def: 3, mv: 3, rng: 1, counter: 0.6, protect: true, crystal: true, art: 'Die',
              desc: 'Kokoros Mutter mit dem Schwert mit der kristallklaren Klinge. Nur dieses Schwert durchdringt Jade, und es fängt die Hälfte seiner Blitze ab. Wird Tamashi geholt, ist die Mission verloren!' },
   kitsune: { name: 'Kitsune', icon: '🦊', hp: 18, atk: 7, def: 2, mv: 5, rng: 2, counter: 0.5, magic: true, forest: true, art: 'Die',
@@ -819,6 +825,8 @@ async function fireEvent(T) {
     }
     if (T.sanctuary) S.sanctuary = T.sanctuary;
     // Kristallpfeile: diese Einheiten bekommen Kristallwaffen
+    if (T.upgrade) for (const u of alive(0)) if (T.upgrade[u.type]) { const f = u.hp / maxHp(u); u.type = T.upgrade[u.type]; u.spr = null; u.hp = Math.max(1, Math.round(maxHp(u) * f)); fxText(u, 'Zu Pferd!', '#ffd27a'); }
+    if (T.sharpen) for (const u of alive(0)) if (u.crys || u.dull) { u.crys = true; u.dull = false; u.wear = S.mission.crysWear; fxText(u, 'Frisch geschärft!', '#c8f4ff'); first = first || u; }
     if (T.crystalize) for (const u of alive(0)) if (T.crystalize.includes(u.type)) { u.crys = true; fxText(u, 'Kristallpfeile!', '#c8f4ff'); }
     if (T.win) S.goalReached = true;
     for (const [t, c, r] of T.neutral || []) { const u = addUnit(t, 2, c, r, true); u.peace = true; u.moved = u.acted = true; } // friedliches Wesen taucht auf
@@ -853,6 +861,7 @@ async function tryCapture(u, quiet) {
   const miss = (f.needs || []).filter(id => !S.captured[id]).map(id => S.mission.captures.find(x => x.id === id).name);
   if (miss.length) { if (!quiet) { log(`${f.name}: erst ${miss.join(' und ')} erobern!`, 'e'); fxText(u, 'Noch nicht!', '#ffd27a'); } return false; }
   if (f.who && u.type !== f.who) { if (!quiet) { log(`${f.name}: Nur ${TYPES[f.who].name} kennt die Leute hier!`, 'e'); fxText(u, 'Nur ' + TYPES[f.who].name + '!', '#ffd27a'); } return false; }
+  if (f.clear && alive(1).some(e => !e.wild && hexDist(e.c, e.r, f.c, f.r) <= f.clear)) { if (!quiet) { log(`${f.name} ist erst frei, wenn kein Seelenloser mehr in der Nähe steht!`, 'e'); fxText(u, 'Noch besetzt!', '#ffd27a'); } return false; }
   if (f.guarded && alive(1).some(e => e.guard)) { if (!quiet) { log(`${f.name} ist erst frei, wenn die Wächter gefallen sind!`, 'e'); fxText(u, 'Bewacht!', '#ffd27a'); } return false; }
   S.captured[f.id] = S.turn; u.undo = null;
   fxText(u, 'Erobert!', '#9cd0ff');
@@ -3341,14 +3350,15 @@ const SONNE_MISSIONS = [
   "startTrig": true,
   "captures": [{"id": "bogen", "nr": 1, "c": 33, "r": 20, "name": "Bogenmacherin", "who": "tamashi_k", "crysAllies": true, "allies": [["yumi", 33, 20], ["yumi", 34, 20]], "img": "yumi", "place": "Bei der Bogenmacherin", "title": "Brandpfeile", "text": "In der kleinen Werkstatt riecht es nach Harz und Pech. Die Bogenmacherin erkennt Tamashi sofort und ruft zwei junge Schützinnen herbei.<br><br>„Holz brennt“, sagt sie und reicht ihnen Köcher voller Brandpfeile mit Kristallspitzen. „Und dieser Rammbock ist aus Holz.“<br><br><small>Zwei Bogenschützinnen mit Brandpfeilen schließen sich an. Weiter zum Dōjō!</small>", "deco": "bogenmacher"}, {"id": "dojo", "nr": 2, "c": 24, "r": 20, "name": "Dōjō", "who": "tamashi_k", "needs": ["bogen"], "crysAllies": true, "allies": [["samurai", 24, 20], ["samurai", 25, 20]], "img": "samurai", "place": "Im Dōjō", "title": "Die Klingen des reinen Blutes", "text": "Im Dōjō knien zwei Samurai vor einem kleinen Altar. Vor ihnen liegen Schwerter, deren Klingen wie Eis schimmern.<br><br>„Wir haben auf diesen Tag gewartet“, sagt der Ältere und erhebt sich. „Kristall schneidet, wo Stahl nur abprallt.“<br><br><small>Zwei Samurai mit Kristallklingen schließen sich an. Weiter zur Kaserne am Hafen!</small>", "deco": "dojo"}, {"id": "kaserne", "nr": 3, "c": 19, "r": 24, "name": "Kaserne am Hafen", "who": "tamashi_k", "needs": ["dojo"], "crysAllies": true, "allies": [["ritter", 19, 24], ["ritter", 20, 24]], "img": "ritter", "place": "In der Kaserne", "title": "Die Ritter des reinen Blutes", "text": "Im Hof der alten Kaserne scharren zwei weiße Pferde. Ihre Reiter tragen Lanzen mit Spitzen aus Kristall.<br><br>„Der Jadegeneral reitet nie allein“, sagt einer. „Aber diesmal reiten wir ihm entgegen.“<br><br><small>Zwei Ritter mit Kristalllanzen schließen sich an. Ganz in der Nähe leuchtet der Fuchsschrein …</small>", "deco": "kaserne"}, {"id": "fuchs", "nr": 4, "c": 26, "r": 25, "name": "Fuchsschrein", "deco": "fuchsschrein", "who": "tamashi_k", "needs": ["dojo"], "allies": [["kitsune", 26, 25]], "crystalize": ["yumi", "honoo"], "img": "kitsune", "place": "Am Fuchsschrein", "title": "Der Fuchs ist zurück!", "text": "Am Fuchsschrein flackert eine Kerze. Dann sitzt da plötzlich ein Fuchs mit drei Schwänzen und grinst.<br><br>„Habt ihr mich vermisst? Ich hab doch gesagt, ich komme wieder.“ Er schnippt mit dem Schwanz, und die Pfeile in allen Köchern beginnen zu glitzern.<br><br><small>Kitsune ist zurück! Alle Bogenschützinnen und Honoo haben jetzt Kristallpfeile.</small>"}],
   "triggers": [{"id": "vorhang", "turn": 1, "curtain": true, "look": [26, 4], "lookR": 5, "img": "jadegeneral", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Der Vorhang geht auf", "text": "Langsam lichtet sich der rote Nebel, wie ein Vorhang im Theater.<br><br>Auf einem entfernten Hügel steht der <b>Jadegeneral</b>, begleitet von seinen Reitern. Davor rückt das Fußvolk an: Holzkrieger, Steinkrieger, Armbrustschützen, und in ihrer Mitte rollt ein <b>Rammbock</b> auf das Tor zu.<br><br><small>Haltet das Tor! Brandpfeile setzen dem Rammbock zu. Tamashi: Lauf zur Bogenmacherin!</small>"}, {"id": "welle2", "turn": 3, "spawn": [["holz", 18, 3], ["holz", 19, 3], ["holz", 20, 4], ["holz", 33, 3], ["holz", 32, 4], ["stein", 20, 3], ["lava", 32, 3], ["lava", 34, 3], ["armbrust", 19, 4]], "danger": true, "look": [26, 4], "lookR": 3, "img": "lava", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Die zweite Welle", "text": "Hörner dröhnen über die Reisfelder. Eine zweite Welle rückt an: Holzkrieger, ein Steinkrieger und <b>Lava-Krieger</b>, deren Pfeile wie glühende Kohlen fliegen.<br><br><small>Samurai mit Kristallklingen wären jetzt Gold wert. Tamashi: ab ins Dōjō!</small>"}, {"id": "welle3", "turn": 6, "spawn": [["rammbock", 26, 3], ["stein", 25, 3], ["stein", 27, 3], ["holz", 24, 4], ["holz", 28, 4], ["holz", 22, 3], ["lava", 30, 3], ["lava", 21, 4]], "danger": true, "look": [26, 4], "lookR": 3, "img": "rammbock", "imgSide": 1, "place": "Vor der Stadtmauer", "title": "Ein zweiter Rammbock", "text": "Aus dem Rauch der brennenden Kirschbäume rollt ein <b>zweiter Rammbock</b> heran, geschützt von Steinkriegern. Hinter ihnen spannen Lava-Krieger ihre Bögen.<br><br><small>Das Tor hält nicht ewig. Haltet die Mauer!</small>"}, {"id": "torbruch", "allyGone": "stadttor", "wake": true, "danger": true, "look": [26, 16], "img": "jadegeneral", "imgSide": 1, "place": "Am Stadttor", "title": "Das Tor ist gebrochen!", "text": "Mit einem letzten Krachen zersplittert das Tor. Auf dem Hügel hebt der Jadegeneral sein Schwert, und seine Reiter preschen los.<br><br><small>Schützt das Teehaus! Gegen Jade helfen nur Kristallwaffen.</small>"}, {"id": "angriff", "turn": 8, "unless": "torbruch", "wake": true, "danger": true, "look": [26, 2], "img": "jadegeneral", "imgSide": 1, "place": "Auf dem Hügel", "title": "Der General reitet an", "text": "Dem Jadegeneral dauert das alles zu lange. Er hebt sein Schwert, und mit seinen Reitern donnert er den Hügel hinab.<br><br><small>Gegen Jade helfen nur Kristallwaffen!</small>"}, {"id": "sieg", "typeGone": "jadegeneral", "win": true, "look": [26, 10], "place": "Vor der Stadtmauer", "title": "Der General ist gefallen!", "text": "Der Jadegeneral stürzt, und sein grüner Panzer zerspringt in tausend Splitter. Was von seinem Heer übrig ist, flieht in die Reisfelder."}],
-  "outro": "Die Stadt jubelt. Die Menschen von Yumenoshima kommen aus ihren Häusern, umarmen die Bauern, die Samurai, die Ritter, sogar den Fuchs.<br><br>Nur {HERO} lacht nicht. Sie steht auf der Mauer und schaut nach Norden, dorthin, wo hinter den Bergen der Kalte König wartet.<br><br>„Er wird wiederkommen. Mit mehr als einem General.“ Sie dreht sich zu den anderen um. „<b>Wir müssen uns zurückziehen.</b>“<br><br>Onkel Takeo nickt langsam. „Dann ist es Zeit für das Schiff.“",
+  "outro": "Die Stadt jubelt. Die Menschen von Yumenoshima kommen aus ihren Häusern, umarmen die Bauern, die Samurai, die Ritter, sogar den Fuchs.<br><br>Nur {HERO} lacht nicht. Sie steht auf der Mauer und schaut nach Norden, dorthin, wo hinter den Bergen der Kalte König wartet.<br><br>„Er wird wiederkommen. Mit mehr als einem General.“ Sie dreht sich zu den anderen um. „<b>Wir müssen uns zurückziehen.</b>“<br><br>Da tritt der Anführer der Samurai neben sie. „Zurückziehen?“, fragt er leise. „Lass uns heute Nacht darüber reden.“",
   "reward": [],
   "softHills": true,
   "burnAllee": true,
   "straightBridges": true,
   "outroImg": "img/bilder/m5-sieg.webp",
   "allee": [[26, 5], [26, 6], [26, 7], [26, 8], [26, 9], [26, 10], [26, 11], [26, 12], [26, 13], [26, 14]]
- }
+ },
+ {"id": "s6", "style": "sonne", "introImg": "img/bilder/m6-falke.webp", "upgrade": {"kokoro": "kokoro_r"}, "title": "Jagd!", "sub": "", "map": ["hhhhhhhhhhh.....hhhhhhhhhh", "hhhhhhhhhh.......hhhhhhhhh", "hhhhhhhhh.........hhhhhhhh", "hhhhhhhh.f.........hhhhhhh", "hhhhhhhwf.f.vvv.....hhhhhh", "hhh....w....vv.......f.hhh", "hhh...ww...vvvvv.......hhh", "hhh.f.w....RvvvR.....f.hhh", "hhffffw.....Rvd.......ffhh", "hhfffw...............fffhh", "hhfffw............h..f.fhh", "h.ff.wu...f.....hhh..ff..h", "......u..fff.....h..fff...", "....h.w..f......v.vRR.f...", "...hh..w......R.vvvfRfff..", "....h..w.ff...R.vvvff.f...", "........wfff.RR.vvvvR.f...", "........wff....Rv.v.R.h...", ".........w......R....h....", ".........ww...........h...", ".f.f.......ww...ww........", "ffff........wbww.wbw......", ".ffff...............ww.ff.", ".f............f......wwwf.", ".f.f..........f......fffww", "..ff..RRvv...........ffff.", "..ff.hh.vvvvR.........ff..", "..f...hvvvvvd.............", ".....hh..vv.........ff....", "......RR.vv.....f..f.f....", ".ff.............f.f.f....f", "f................f.....ff.", ".ff.....................ff", "TTMMMMMTTMMMMGMMMMTTMMMMTT", "vvvvv...vvv..d.v.vvvvv.v..", "v.vvvvv.vvvv.d.vvvvvvv.vv.", "v..vvvv.vv.v.dv...vvvv.vvv", "vv..vvv..v.v.dv..v.v.vvvvv", "vvvv.v.vvvvv.dvv.vvvvv.vv.", "v.vv.v.vvvvvvd.v.vvvvvv.vv"], "river": [[7, 4], [7, 5], [7, 6], [6, 6], [6, 7], [6, 8], [5, 9], [5, 10], [5, 11], [6, 11], [6, 12], [6, 13], [7, 14], [7, 15], [8, 16], [8, 17], [9, 18], [9, 19], [10, 19], [11, 20], [12, 20], [12, 21], [13, 21], [14, 21], [15, 21], [16, 20], [17, 20], [17, 21], [18, 21], [19, 21], [20, 22], [21, 22], [21, 23], [22, 23], [23, 23], [24, 24], [25, 24]], "trails": [[[13, 34], [13, 33], [13, 32], [13, 31], [13, 30], [13, 29], [13, 28], [12, 27], [11, 27], [10, 27], [9, 27], [10, 26], [10, 25], [11, 24], [11, 23], [12, 22], [13, 21], [13, 20], [14, 19], [15, 18], [16, 17], [16, 16], [17, 15], [17, 14], [16, 13], [16, 12], [15, 11], [15, 10], [14, 9], [14, 8], [13, 7], [13, 6], [13, 5], [13, 4], [13, 3], [12, 2], [13, 1], [13, 0]]], "wall": {"row": 33, "c0": 0, "c1": 25, "gates": [13], "gateW": 1, "onRow": true, "broken": true, "towers": [[0, 1], [7, 8], [18, 19], [24, 25]]}, "townHouses": [13, 37, 6], "ruins": [[11, 35], [16, 35], [9, 36], [17, 37], [15, 38], [10, 38]], "slots": [[13, 34], [12, 34], [14, 34], [13, 35], [12, 35], [14, 35], [11, 34], [15, 34], [11, 35], [15, 35], [13, 36], [12, 36], [14, 36], [10, 34], [16, 34], [10, 35]], "joinUnits": ["tamashi_s", "samurai"], "join": [[13, 36], [12, 36]], "decos": [["brunnen", 11, 26], ["fische", 6, 8], ["fische", 8, 17], ["fische", 17, 20], ["fische", 22, 23], ["steine", 5, 10], ["steine", 12, 20], ["steine", 20, 22], ["schilf", 7, 14], ["schilf", 16, 20], ["schilf", 24, 24], ["weide", 8, 6], ["weide", 10, 18], ["weide", 11, 21], ["weide", 15, 20], ["weide", 22, 22], ["weide", 8, 15], ["pferde1", 20, 26], ["pferde0", 18, 28], ["pferde3", 18, 26], ["pferde2", 2, 16], ["pferde0", 2, 18], ["pferde3", 3, 15], ["reisspeicher", 19, 16], ["bergschrein", 15, 5]], "enemy": [["holz", 8, 27, "guard"], ["holz", 10, 27, "guard"], ["holz", 9, 26, "guard"], ["kappa", 8, 28, "guard"], ["kappa", 11, 28, "guard"], ["armbrust", 9, 28, "guard"], ["oger", 17, 16, "guard"], ["stein", 16, 15, "guard"], ["stein", 18, 15, "guard"], ["armbrust", 17, 14, "guard"], ["armbrust", 18, 14, "guard"], ["seelendieb", 16, 14, "guard"], ["holz", 16, 16, "guard"], ["holz", 18, 16, "guard"], ["jade", 12, 6, "guard", 1], ["jade", 14, 6, "guard", 1], ["lava", 12, 5, "guard", 1], ["lava", 13, 5, "guard", 1], ["seelendieb", 14, 5, "guard", 1], ["stein", 12, 7, "guard", 1], ["stein", 14, 7, "guard", 1], ["stein", 12, 24, "rock"], ["stein", 7, 23, "rock"], ["stein", 15, 12, "rock"], ["stein", 18, 9, "rock"], ["spaeher", 14, 23, "wait"], ["spaeher", 10, 12, "wait"], ["spaeher", 20, 15, "wait"], ["spaeher", 22, 25, "wait"], ["kaltwind", 4, 16, "guard"], ["kaltwind", 5, 18, "guard"]], "secrets": [], "secretDeck": [], "critters": [["reh", 5, 30], ["hase", 21, 31], ["fasan", 15, 24], ["reh", 22, 13], ["hase", 8, 20], ["fasan", 4, 11]], "foeLvl": 2, "foeUp": 0, "intro": "In der Nacht nach der Schlacht sitzen {HERO}, Honoo, Tamashi und Onkel Takeo im Dōjō zusammen, mit dem Anführer der Samurai, <b>Meister Ryūjin</b>. Draußen feiert die Stadt, drinnen ist es still.<br><br>„Zurückziehen?“ Ryūjin schüttelt den Kopf. „Der General ist gefallen. Seine Armee ist zerstreut. So eine Gelegenheit kommt nie wieder.“<br><br>Sie reden bis spät in die Nacht. Dann ist es beschlossen: Sie werden das Land befreien. Dorf für Dorf, bis hinauf in die Berge.<br><br>Ryūjin steht auf und winkt {HERO} zu sich. In einer Truhe liegt eine Rüstung aus rotem und dunkelblauem Lack. „Sie gehörte meiner Tochter. Jetzt gehört sie dir. Und draußen wartet ein Pferd.“ Auch für Tamashi hat er eine Rüstung, schlicht und dunkelrot. „Wer das Kristallschwert trägt, braucht einen guten Panzer.“<br><br>„Bei Sonnenaufgang reiten wir. Die Jagd beginnt.“<br><br><i>Im ersten Morgenlicht</i> öffnet sich das Stadttor. Sie reiten und marschieren hindurch, vorbei an den verkohlten Kirschbäumen der Allee. An jedem schwarzen Ast hat jemand in der Nacht ein rotes Band gebunden, und alle wehen im Wind nach Norden.", "goalText": "Zieht durch das Stadttor nach Norden und befreit die drei Dörfer: erst das Kirschdorf und das Reisdorf, dann das Bergdorf am Pass. Ein Dorf ist frei, wenn kein Seelenloser mehr in seiner Nähe steht und eure Einheit auf dem Banner steht. Die Seelenlosen verteidigen ihre Dörfer, sie kommen euch nicht entgegen. Kristallwaffen werden an Jade stumpf (4 Treffer), im Reisdorf lebt ein Schmied. Haltet auch die rote Brücke und die Furt, dort wartet eine Begegnung. In zwei Nomadenlagern warten die Reiter des Südwindes auf euch, und ein Pferd für Honoo.", "dragonFollow": true, "music": "steppe", "crysWear": 4, "crysTypes": ["samurai", "ritter", "yumi", "honoo"], "alertLeash": 6, "allee": [[13, 30], [13, 29], [13, 28]], "alleeBurnt": true, "alleeBanners": true, "burnAllee": true, "triggers": [{"id": "drache", "captured": "bruecke", "unless": "drache2", "neutral": [["flussdrache", 9, 18]], "look": [11, 20], "lookR": 3, "portrait": "img/bilder/m6-drache.webp", "img": "flussdrache", "imgSide": 0, "place": "Am Fluss", "title": "Der Wasserdrache", "log": "Im Fluss schwimmt etwas Großes, silbern wie der Mond …", "text": "Oben aus den Bergen kommt etwas den Fluss herab, lang und silbern wie der Mond. Der <b>Wasserdrache</b>! Derselbe, der ihnen in der Nacht im Traumwald begegnet ist.<br><br>Plötzlich steigt er aus dem Fluss empor, hoch in die Luft, und gleitet in einem weiten Bogen genau über Tamashi hinweg. Wasser tropft aus seinen silbernen Schuppen auf sie herab, kühl und glitzernd wie Tau. Dabei schaut er sie an, lange, mit seinem goldenen Auge. Dann taucht er zurück ins Wasser.<br><br>Tamashi steht ganz still, das Gesicht nass. „Er kennt mich“, flüstert sie. „Ich weiß nicht, woher. Aber er kennt mich.“<br><br><small>Der Wasserdrache ist friedlich. Er schwimmt den Fluss hinab und greift niemanden an.</small>"}, {"id": "drache2", "captured": "furt", "unless": "drache", "neutral": [["flussdrache", 6, 7]], "look": [6, 10], "lookR": 3, "portrait": "img/bilder/m6-drache.webp", "img": "flussdrache", "imgSide": 0, "place": "Am Fluss", "title": "Der Wasserdrache", "log": "Im Fluss schwimmt etwas Großes, silbern wie der Mond …", "text": "Oben aus den Bergen kommt etwas den Fluss herab, lang und silbern wie der Mond. Der <b>Wasserdrache</b>! Derselbe, der ihnen in der Nacht im Traumwald begegnet ist.<br><br>Plötzlich steigt er aus dem Fluss empor, hoch in die Luft, und gleitet in einem weiten Bogen genau über Tamashi hinweg. Wasser tropft aus seinen silbernen Schuppen auf sie herab, kühl und glitzernd wie Tau. Dabei schaut er sie an, lange, mit seinem goldenen Auge. Dann taucht er zurück ins Wasser.<br><br>Tamashi steht ganz still, das Gesicht nass. „Er kennt mich“, flüstert sie. „Ich weiß nicht, woher. Aber er kennt mich.“<br><br><small>Der Wasserdrache ist friedlich. Er schwimmt den Fluss hinab und greift niemanden an.</small>"}], "captures": [{"id": "dorf1", "nr": 1, "c": 9, "r": 27, "name": "Kirschdorf", "clear": 3, "heal": 3, "allies": [["reisbauer", 9, 27], ["reisbauer", 10, 26]], "img": "reisbauer", "place": "Im Kirschdorf", "title": "Das erste Dorf ist frei!", "text": "Die Kirschbäume stehen in voller Blüte, doch die Türen waren lange verriegelt. Jetzt gehen sie auf, eine nach der anderen. Eine alte Frau tritt heraus, schaut auf die zerbrochenen Holzkrieger und dann auf {HERO}.<br><br>„Ihr seid die aus Yumenoshima? Dann nehmt meine Enkel mit. Sie wollen schon lange kämpfen.“<br><br><small>Zwei Reisbauern schließen sich an. Weiter nach Norden über die Brücke zum Reisdorf!</small>"}, {"id": "lager_ost", "c": 19, "r": 27, "name": "Nomadenlager (Ost)", "deco": "jurte", "allies": [["suedwind", 19, 27], ["suedwind", 20, 27]], "upgrade": {"honoo": "honoo_r"}, "img": "suedwind", "place": "Im Nomadenlager", "title": "Die Reiter des Südwindes", "text": "Zwischen runden Filzzelten grasen kleine, zähe Pferde. Die Nomaden ziehen jeden Sommer mit dem warmen Südwind durchs Land, und sie hassen die Seelenlosen, die ihre Weiden verwüsten.<br><br>„Ihr wollt nach Norden? Wir sind schneller als jeder Holzkrieger“, sagt ihre Anführerin und schwingt sich aufs Pferd.<br><br>Dann mustert sie Honoo und ihren Bogen. „Eine Bogenschützin zu Fuß? Das geht doch nicht.“ Sie pfeift, und ein kleines, zähes Steppenpferd trabt herbei.<br><br><small>Zwei Reiter des Südwindes schließen sich an: sehr schnell, mit Bogen. Ist Honoo dabei, bekommt sie ein eigenes Pferd!</small>"}, {"id": "bruecke", "c": 13, "r": 22, "name": "Rote Brücke", "heal": 2, "img": "samurai", "place": "An der roten Brücke", "title": "Die Brücke ist unser!", "text": "Die alte rote Brücke hält noch. Die Samurai stellen sich auf beiden Seiten auf, damit niemand sie hinter euch zerstört.<br><br><small>Der Weg über den Fluss nach Norden ist frei.</small>"}, {"id": "furt", "c": 7, "r": 12, "name": "Furt", "heal": 2, "img": "suedwind", "place": "An der Furt", "title": "Die Furt", "text": "Hier ist der Fluss flach, das Wasser reicht den Pferden nur bis an die Knie. Ein guter Weg, um den Seelenlosen in die Flanke zu fallen.<br><br><small>Durch Furten kommt jeder, aber langsam.</small>"}, {"id": "dorf2", "nr": 2, "c": 17, "r": 15, "name": "Reisdorf", "clear": 3, "heal": 3, "allies": [["netzbauer", 17, 15], ["netzbauer", 16, 16]], "sharpen": true, "img": "netzbauer", "place": "Im Reisdorf", "title": "Das Reisdorf ist frei!", "text": "Der Oger liegt im Reisfeld wie ein umgestürzter Felsen. Aus den Häusern kommen die Bauern mit Netzen und Spitzhacken.<br><br>„Das Bergdorf oben am Pass“, sagt einer und zeigt nach Norden. „Dort halten sie die Stärksten. Jadekrieger bewachen es.“<br><br>Am Dorfrand glüht noch eine Esse. Der alte Schmied des Reisdorfs nimmt eure Kristallklingen und Pfeilspitzen, und mit jedem Hammerschlag funkeln sie heller.<br><br><small>Zwei Bauern mit Netzen schließen sich an, und alle Kristallwaffen sind wieder scharf. Hinauf zum Bergdorf!</small>"}, {"id": "lager_west", "c": 3, "r": 17, "name": "Nomadenlager (West)", "deco": "jurte", "clear": 2, "allies": [["suedwind", 3, 17], ["suedwind", 3, 18]], "upgrade": {"honoo": "honoo_r"}, "img": "suedwind", "place": "Im Nomadenlager", "title": "Wind gegen Wind", "text": "Die Reiter des kalten Windes sind geschlagen. Aus den Zelten kommen die Nomaden, die sie belagert hatten, und satteln ihre Pferde.<br><br>„Kalter Wind gegen warmen Wind“, lacht ein junger Reiter. „Heute hat der Süden gewonnen.“<br><br><small>Zwei weitere Reiter des Südwindes schließen sich an. Ist Honoo noch zu Fuß, bekommt sie hier ein Pferd.</small>"}, {"id": "dorf3", "nr": 3, "c": 13, "r": 6, "name": "Bergdorf", "clear": 3, "needs": ["dorf1", "dorf2"], "win": true, "heal": 4, "img": "jade", "imgSide": 1, "place": "Im Bergdorf", "title": "Das Tor zu den Bergen", "text": "Der letzte Jadekrieger zerspringt in tausend grüne Splitter. Das Bergdorf ist frei, und mit ihm das ganze Tal bis hinunter nach Yumenoshima."}], "outro": "Vom Bergdorf aus sieht man weit nach Norden. Hinter dem Pass, zwischen schneebedeckten Gipfeln, liegt eine große Stadt. Über ihren Mauern wehen die schwarzen Banner des Kalten Königs.<br><br>Meister Ryūjin legt {HERO} die Hand auf die Schulter. „Dort oben ist es schwerer. Viel schwerer.“<br><br>{HERO} schaut lange auf die schwarzen Banner. „Dann werden wir stärker sein.“", "reward": []}
 ];
 
 const NAME_KEY = 'eldmark-heldname', PICK_KEY = 'pocket-kampagne';
@@ -3426,8 +3436,62 @@ var BGM = (function () {
     n.connect(bp); bp.connect(ng); ng.connect(musicBus);
     o.start(t); lfo.start(t); n.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1); n.stop(t + dur + 0.1);
   }
+  // ---- Steppe (M.music = 'steppe'): Pferdekopfgeige, Kehlkopfgesang, galoppierende Hufe, Trommel ----
+  const STEP = [0, 3, 5, 7, 10], sfreq = d => { const o = Math.floor(d / 5), i = ((d % 5) + 5) % 5; return BASE * Math.pow(2, o + STEP[i] / 12); };
+  function morin(t, f, dur, vel, slideFrom) { // Pferdekopfgeige: zwei Saiten aus Rosshaar, Holzkörper mit Fell, rauer Bogen, tief und nasal
+    f *= 0.5; const f0 = slideFrom ? slideFrom * 0.5 : f * 0.96, end = t + dur;
+    const str = ctx.createGain(); str.gain.value = 1;
+    const os = [-7, 0, 6].map(dt => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = dt; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f, t + Math.min(0.16, dur * 0.35)); o.connect(str); return o; });
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.6; const ld = ctx.createGain(); ld.gain.setValueAtTime(0, t); ld.gain.setValueAtTime(0, t + Math.min(0.3, dur * 0.4)); ld.gain.linearRampToValueAtTime(f * 0.016, t + dur * 0.85); lfo.connect(ld); os.forEach(o => ld.connect(o.frequency));
+    const dr = ctx.createOscillator(); dr.type = 'sawtooth'; dr.frequency.value = BASE * 0.75; const dg = ctx.createGain(); dg.gain.value = 0.32; dr.connect(dg); dg.connect(str); // zweite, leere Saite klingt mit
+    const rough = ctx.createGain(); rough.gain.value = 1; str.connect(rough); // Rosshaar: der Bogen haftet und rutscht, die Lautstärke flattert leicht
+    const jn = noise(), jl = ctx.createBiquadFilter(); jl.type = 'lowpass'; jl.frequency.value = 35; const jg = ctx.createGain(); jg.gain.value = 0.9; jn.connect(jl); jl.connect(jg); jg.connect(rough.gain);
+    const out = ctx.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(vel * 0.75, t + 0.09); out.gain.linearRampToValueAtTime(vel, t + Math.min(0.5, dur * 0.5)); out.gain.setValueAtTime(vel, end - 0.08); out.gain.linearRampToValueAtTime(0, end + 0.06);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5; rough.connect(lp); lp.connect(out); // gedämpfter, warmer Grundklang
+    [[290, 2.2, 1.1], [720, 2.8, 0.9], [1650, 3.5, 0.45]].forEach(([fq, q, g0]) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fq; bp.Q.value = q; const g = ctx.createGain(); g.gain.value = g0; rough.connect(bp); bp.connect(g); g.connect(out); }); // Holzkörper mit Fell: nasale Klangfarbe
+    panTo(out, 0.1, musicBus);
+    const n = noise(), nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 3200; nb.Q.value = 1.2; const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(vel * 0.5, t + 0.02); ng.gain.linearRampToValueAtTime(vel * 0.06, t + 0.12); ng.gain.setValueAtTime(vel * 0.06, end - 0.05); ng.gain.linearRampToValueAtTime(0, end + 0.05); // Bogenansatz kratzt kurz
+    n.connect(nb); nb.connect(ng); ng.connect(musicBus);
+    [...os, lfo, dr, jn, n].forEach(x => { x.start(t, x === jn || x === n ? Math.random() : undefined); x.stop(end + 0.12); });
+  }
+  function hoof(t, v, pan) { const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 320 + Math.random() * 220; bp.Q.value = 1.6; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); n.connect(bp); bp.connect(g); panTo(g, pan, natBus); n.start(t, Math.random()); n.stop(t + 0.13); } // Hufe auf weicher Steppe
+  function drum(t, v) { const o = ctx.createOscillator(); o.frequency.setValueAtTime(85, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.35); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(lp); lp.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.75); } // weiche Rahmentrommel
+  const BEAT = 0.47; let stepBar = 0;
+  function gallop() { // ein Takt im Voraus: Reiter ziehen heran und wieder davon, nie ganz gleichmäßig
+    if (!running || mode !== 'steppe') return;
+    const t0 = ctx.currentTime + 0.1, herd = Math.max(0, Math.sin(stepBar / 7) * 0.8 + 0.25), pan = Math.sin(stepBar / 11) * 0.6, j = () => (Math.random() - 0.5) * 0.03;
+    if (herd > 0.05) for (let b = 0; b < 4; b++) { const t = t0 + b * BEAT; [0, 0.09, 0.19].forEach((d, i) => hoof(t + d + j(), (i === 2 ? 0.3 : 0.18) * herd * (0.7 + Math.random() * 0.5), pan)); if (herd > 0.5 && Math.random() < 0.7) [0.05, 0.15, 0.26].forEach((d, i) => hoof(t + d + j(), (i === 2 ? 0.2 : 0.12) * herd * (0.6 + Math.random() * 0.5), pan + 0.2)); }
+    if (stepBar % 2 === 0 && Math.random() < 0.8) drum(t0 + j(), 0.16 + Math.random() * 0.08);
+    if (Math.random() < 0.3) drum(t0 + 2 * BEAT + j(), 0.1);
+    if (Math.random() < 0.12) { const p = Math.random() * 1.4 - 0.7, t = t0 + Math.random() * 1.2; chirp(t, 3000, 2300, 0.55, 0.035, p); chirp(t + 0.7, 2900, 2100, 0.7, 0.03, p); } // Falke
+    if (stepBar % 3 === 0) { const n = noise(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(400, t0); bp.frequency.linearRampToValueAtTime(700 + Math.random() * 500, t0 + 2); bp.frequency.linearRampToValueAtTime(350, t0 + 4.5); const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.09, t0 + 2); g.gain.linearRampToValueAtTime(0, t0 + 4.5); n.connect(bp); bp.connect(g); panTo(g, Math.random() - 0.5, natBus); n.start(t0, Math.random()); n.stop(t0 + 4.6); } // Steppenwind
+    stepBar++; later(gallop, 4 * BEAT - 0.05);
+  }
+  function steppePhrase() { // Melodie der Pferdekopfgeige: kurze Läufe, dann ein langer, gleitender Ton
+    if (!running || mode !== 'steppe') return;
+    let t = ctx.currentTime + 0.1, prev = null;
+    const run = 3 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < run; i++) {
+      deg = Math.max(4, Math.min(12, deg + [-2, -1, 1, 1, 2, -1][Math.floor(Math.random() * 6)]));
+      const f = sfreq(deg), d = BEAT * (Math.random() < 0.3 ? 1 : 0.5);
+      if (Math.random() < 0.25) { morin(t, sfreq(deg + 1), 0.07, 0.11); t += 0.07; } // Verzierung
+      morin(t, f, d * 0.95, 0.15, prev && Math.random() < 0.3 ? prev : null); prev = f; t += d;
+    }
+    const long = BEAT * (2 + Math.floor(Math.random() * 3)); morin(t, sfreq(Math.random() < 0.5 ? 5 : 7), long, 0.17, prev); t += long;
+    if (Math.random() < 0.35) deg = 5 + Math.floor(Math.random() * 3);
+    phraseNo++;
+    later(steppePhrase, (t - ctx.currentTime) + BEAT * (Math.random() < 0.5 ? 1 : 2));
+  }
+  function steppeDrone() { // Kehlkopfgesang: tiefer Grundton, ein Pfeifen wandert über die Obertöne
+    const f = BASE / 2, g = ctx.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 3);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const o5 = ctx.createOscillator(); o5.type = 'triangle'; o5.frequency.value = f * 1.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; o.connect(lp); lp.connect(g); const g5 = ctx.createGain(); g5.gain.value = 0.4; o5.connect(g5); g5.connect(g);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 28; bp.frequency.value = f * 8; const wg = ctx.createGain(); wg.gain.value = 0.9; o.connect(bp); bp.connect(wg); wg.connect(g);
+    const sweep = () => { if (!drone || drone.g !== g) return; const h = [6, 8, 9, 10, 12][Math.floor(Math.random() * 5)]; bp.frequency.setTargetAtTime(f * h, ctx.currentTime, 0.4); later(sweep, 1.5 + Math.random() * 2.5); };
+    g.connect(musicBus); o.start(); o5.start(); drone = { g, os: [o, o5] }; sweep();
+  }
   function startDrone() {
-    stopDrone(); const g = ctx.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 4);
+    stopDrone(); if (mode === 'steppe') return steppeDrone(); const g = ctx.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 4);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400;
     const os = [BASE / 2, BASE * 0.75].map((f, i) => { const o = ctx.createOscillator(); o.frequency.value = f; o.detune.value = i ? 3 : -3; o.connect(lp); o.start(); return o; });
     lp.connect(g); g.connect(musicBus); drone = { g, os };
@@ -3435,6 +3499,7 @@ var BGM = (function () {
   function stopDrone() { if (!drone) return; const d = drone; drone = null; d.g.gain.cancelScheduledValues(ctx.currentTime); d.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => d.os.forEach(o => o.stop()), 2000); }
   function phrase() {
     if (!running) return;
+    if (mode === 'steppe') return steppePhrase();
     const slow = mode === 'nebel' ? 2.1 : mode === 'nacht' ? 1.7 : 1, soft = mode === 'nebel' ? 0.6 : mode === 'nacht' ? 0.75 : 1, top = mode === 'tal' ? 12 : 10;
     let t = ctx.currentTime + 0.1;
     if (phraseNo % 2 === 0) koto(t, freq(Math.random() < 0.6 ? 0 : 3), 0.55, -0.3);
@@ -3506,6 +3571,7 @@ var BGM = (function () {
   }
   function nature() {
     if (!running) return; const t = ctx.currentTime + 0.05;
+    if (mode === 'steppe') { stepBar = 0; return gallop(); }
     if (mode === 'nebel') { wave(t); if (Math.random() < 0.4) chime(t + 0.5 + Math.random() * 3); if (Math.random() < 0.12) gull(t + 1 + Math.random() * 3); if (Math.random() < 0.06) bell(t + 2); later(nature, 4 + Math.random() * 3); return; }
     if (mode === 'tal') bird(t); else { cricket(t); if (Math.random() < 0.04) owl(ctx.currentTime + 0.6); }
     later(nature, mode === 'tal' ? 2 + Math.random() * 5 : 0.8 + Math.random() * 2);
@@ -3535,7 +3601,7 @@ var BGM = (function () {
   // gesture = true, wenn der Aufruf aus einer Berührung kommt (iPhone erlaubt Ton erst dann)
   function update(gesture) {
     button();
-    const M = S && S.mission, m = M && M.seaMist ? 'nebel' : M && M.dusk ? 'nacht' : 'tal';
+    const M = S && S.mission, m = M && M.music ? M.music : M && M.seaMist ? 'nebel' : M && M.dusk ? 'nacht' : 'tal';
     if (m !== mode) { mode = m; if (running) { timers.forEach(clearTimeout); timers = []; startDrone(); phrase(); nature(); } seaMode(); }
     if (!wanted()) { if (ctx) stop(); return; }
     if (ctx || gesture) start();
@@ -3573,6 +3639,7 @@ function setupBattle(M, roster) {
         busy: false, hover: null, fx: [], proj: null, nextId: 1, aiActive: null, goalReached: false, captured: {},
         fog: (M.tutorial || !M.skirmish) && M.fog !== false, seen: new Set(), vis: new Set(), fogSig: '' };
   // Beleuchtete Häuser (M.lit = [[c, r, Radius], …]): ihr Laternenlicht hält die Umgebung dauerhaft sichtbar
+  if (M.alleeBurnt && M.allee) { S.treeBurn = {}; for (const [c, r] of M.allee) S.treeBurn[K(c, r)] = -99; } // Kirschallee von der letzten Schlacht: nur noch schwarze Stämme
   if (M.lit) { S.scouted = new Set(); for (const [lc, lr, ld] of M.lit) for (const hx of HEX.values()) if (hexDist(lc, lr, hx.c, hx.r) <= ld) S.scouted.add(K(hx.c, hx.r)); }
   for (const G of (M.goal ? [M.goal] : []).concat(M.captures || [])) for (const [c, r] of [[G.c, G.r], ...neighbors(G.c, G.r)]) S.seen.add(K(c, r));
   S.secrets = makeSecretsFor(M.secrets || [], M.secretDeck);
@@ -3592,12 +3659,12 @@ function setupBattle(M, roster) {
     };
     S.reserve = [];
     if (M.vanguard) { const keep = new Set(); roster.forEach((v, i) => { if (M.vanguard.includes(v.type) && ![...keep].some(j => roster[j].type === v.type)) keep.add(i); }); roster = roster.filter((v, i) => { if (keep.has(i)) return true; S.reserve.push(v); return false; }); }
-    roster.forEach((v, i) => { const sp = spotFor(i); if (!sp) return; taken.add(K(sp[0], sp[1])); const u = addUnit(v.type, 0, sp[0], sp[1]); u.xp = u.xp0 = v.xp; u.lvl = u.lvl0 = v.lvl; u.kills = u.k0 = v.kills || 0; u.hp = maxHp(u); });
-    (M.joinUnits || []).forEach((t, i) => { const [c, r] = M.join[i]; addUnit(t, 0, c, r); });
+    roster.forEach((v, i) => { const sp = spotFor(i); if (!sp) return; taken.add(K(sp[0], sp[1])); const u = addUnit((M.upgrade && M.upgrade[v.type]) || v.type, 0, sp[0], sp[1]); u.xp = u.xp0 = v.xp; u.lvl = u.lvl0 = v.lvl; u.kills = u.k0 = v.kills || 0; if (v.crys || (M.crysTypes && M.crysTypes.includes(v.type))) u.crys = true; u.hp = maxHp(u); }); // crysTypes: ältere Spielstände aus M5 hatten die Kristallwaffen noch nicht gespeichert
+    (M.joinUnits || []).forEach((t, i) => { const [c, r] = M.join[i]; const u = addUnit(t, 0, c, r); if (M.crysTypes && M.crysTypes.includes(t)) u.crys = true; });
     for (const [t, c, r] of M.ensure || []) if (!S.units.some(u => u.side === 0 && u.type === t)) { const sp = unitAt(c, r) ? freeNear(c, r) : [c, r]; if (sp) addUnit(t, 0, sp[0], sp[1]); } // Wegbegleiter, der sicher dabei sein muss
     S.fired = {};
     for (const [t, c, r] of M.neutral || []) { const u = addUnit(t, 2, c, r, true); u.peace = true; u.dir = 1; }
-    for (const [t, c, r, flag] of M.enemy) { const u = addUnit(t, 1, c, r, flag === 'wild'); if (flag === 'wild') u.waitR = 3; if (flag === 'guard') u.guard = true; if (flag === 'tower') { u.guard = true; u.tower = true; } if (flag === 'wait') u.waitR = 3; if (flag === 'camp') u.camp = true; if (flag === 'sally') u.sally = true; if (flag === 'dormant') u.dormant = true; if (flag === 'rock') u.dormant = u.rock = true; u.post = [c, r]; foeVet(u, M); }
+    for (const [t, c, r, flag, lv] of M.enemy) { const u = addUnit(t, 1, c, r, flag === 'wild'); if (flag === 'wild') u.waitR = 3; if (flag === 'guard') u.guard = true; if (flag === 'tower') { u.guard = true; u.tower = true; } if (flag === 'wait') u.waitR = 3; if (flag === 'camp') u.camp = true; if (flag === 'sally') u.sally = true; if (flag === 'dormant') u.dormant = true; if (flag === 'rock') u.dormant = u.rock = true; u.post = [c, r]; foeVet(u, M); if (lv !== undefined) { u.lvl = lv; u.xp = LEVELS[lv]; u.hp = maxHp(u); } }
   }
   document.getElementById('log').innerHTML = '';
   document.getElementById('overlay').classList.add('hidden');
@@ -3616,6 +3683,7 @@ function beginBattle() {
 }
 function introImg(id) {
   const I = { m1: [LINDENTAL_IMG, 'Zwei Gefährten blicken auf Lindenhain'], m2: [NEBEL_IMG, 'Zwei Gefährten blicken über die Nebelhügel'], m3: [WALD_IMG, 'Zwei Gefährten am Rand des Waldes'], m4: [NORDMAUER_IMG, 'Zwei Gefährten vor der Palisade von Eldor'], m5: [BERGFRIED_IMG, 'Zwei Gefährten in der Gasse unter dem Bergfried'] }[id];
+  const MI = MISSIONS && MISSIONS.find(m => m.id === id); if (!I && MI && MI.introImg) return `<img class="finale portrait" src="${MI.introImg}" alt="${MI.title}">`; // eigenes Einstiegsbild pro Mission
   if (!I && CUR_ID === 'sonne') return `<img class="finale portrait" src="${sonneTitleImg()}" alt="Land der roten Sonne">`;
   return I ? `<img class="finale portrait" src="${I[0]}" alt="${I[1]}">` : '';
 }
@@ -3627,7 +3695,7 @@ function startMission0(i) {
   CAMP.mission = i; CAMP.startRoster = JSON.parse(JSON.stringify(CAMP.roster)); saveCamp();
   setupBattle(M, CAMP.roster);
   const joinTxt = M.joinUnits ? '' : '';
-  showStory(`Mission ${i + 1} von ${MISSIONS.length} · ${M.sub}`, M.title,
+  showStory(`Mission ${i + 1} von ${MISSIONS.length}${M.sub ? ' · ' + M.sub : ''}`, M.title,
     `${introImg(M.id)}<p>${heroText(M.intro)}</p><div class="goal"><b>Ziel:</b> ${M.goalText}<br><b>Achtung:</b> Fällt ${HERO_NAME}, ist die Schlacht verloren.</div>${rosterHtml(CAMP.roster)}`,
     [{ label: 'Zur Schlacht!', main: true, fn: beginBattle }], CUR.heroType);
 }
@@ -3733,7 +3801,7 @@ function showMenu() {
   const cont = CAMP && CAMP.mission < MISSIONS.length, eld = CUR_ID === 'eldmark';
   const list = MISSIONS.map((m, i) => {
     const st = !CAMP ? '' : i < CAMP.mission ? '✔' : i === CAMP.mission ? '➜' : '';
-    return `<li class="${CAMP && i === CAMP.mission ? 'cur' : ''}"><span class="mk">${st}</span><b>${i + 1}. ${m.title}</b> <small>${m.sub}</small></li>`;
+    return `<li class="${CAMP && i === CAMP.mission ? 'cur' : ''}"><span class="mk">${st}</span><b>${i + 1}. ${m.title}</b> <small>${m.sub || ''}</small></li>`;
   }).join('') + (CUR.done ? '' : `<li><span class="mk"></span><i style="opacity:.75">Weitere Missionen folgen …</i></li>`);
   const btns = [], fight = S && S.live && S.mission && S.phase !== 'over';
   if (fight) { btns.push({ label: 'Zurück zur Schlacht', main: true }); btns.push({ label: 'Missionsziele', fn: showGoals }); }
@@ -3789,7 +3857,7 @@ function missionResult(win) {
   if (win) {
     const survivors = alive(0).filter(u => !u.wild && !TYPES[u.type].protect).concat(S.reserve || []).sort((a, b) => (TYPES[b.type].hero ? 1 : 0) - (TYPES[a.type].hero ? 1 : 0));
     const fallen = CAMP.startRoster.length + (M.joinUnits || []).length - survivors.filter(u => true).length;
-    CAMP.roster = survivors.map(u => ({ type: u.type, xp: u.xp, lvl: u.lvl, kills: u.kills })).concat((M.reward || []).map(vet));
+    CAMP.roster = survivors.map(u => ({ type: u.type, xp: u.xp, lvl: u.lvl, kills: u.kills, ...(u.crys || u.dull ? { crys: true } : {}) })).concat((M.reward || []).map(vet));
     CAMP.mission = i + 1; delete CAMP.startRoster; saveCamp();
     const last = i + 1 >= MISSIONS.length, fin = last && CUR.done;
     const newOnes = (M.reward || []).length ? `<div class="goal"><b>Neu im Heer:</b> ${(M.reward).map(unitNameT).join(', ')}</div>` : '';
@@ -3809,7 +3877,7 @@ const BOAT_MV = 4; // alle Boote sind gleich schnell
 function moveCost(u, c, r) {
   const t = terr(c, r);
   if (S && S.boats && u.side === 0 && t === 'w') return 1; // im Boot über das Wasser
-  if (TYPES[u.type].swim) return t === 'w' || t === 'u' ? 1 : Infinity; // schwimmt nur im Fluss
+  if (TYPES[u.type].swim) return t === 'w' || t === 'u' || (t === 'b' && u.peace) ? 1 : Infinity; // schwimmt nur im Fluss (der friedliche Drache taucht unter Brücken durch)
   if (t === 'M' && u.side !== 0 && isLadder(c, r) && !NO_LADDER.has(u.type) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
   if ((t === 'M' || t === 'T') && u.side !== 0) return Infinity; // Wehrgang und Türme: nur für die Verteidiger
   if (TYPES[u.type].fly) return 1; // fliegt über alles hinweg, auch über Mauern, Türme und Häuser
@@ -3885,7 +3953,7 @@ const CATS = {
 };
 const CAT_OF = { held: 'anf', aschfuerst: 'anf', miliz: 'plaenk', dryade: 'plaenk', schild: 'schwer', zwerg: 'schwer', asche: 'schwer', schwarzork: 'schwer',
   bogen: 'bogen', dorn: 'bogen', hirsch: 'reiter', wolf: 'reiter', stern: 'magier', schatten: 'magier',
-  greif: 'flieger', katapult: 'belag', kokoro: 'anf', honoo: 'bogen', tamashi: 'plaenk', tamashi_k: 'plaenk', netzbauer: 'plaenk', reisbauer: 'plaenk', yumi: 'bogen', holz: 'schwer', stein: 'schwer', jade: 'schwer', kitsune: 'magier', tanuki: 'plaenk', onibi: 'flieger', tsuru: 'flieger', jadekav: 'reiter', kaltwind: 'reiter', ritter: 'reiter', suedwind: 'reiter', shoki: 'monster', samurai: 'schwer', flussdrache: 'monster', terrakotta: 'monster', shuten: 'monster', oger: 'monster', oni_blau: 'monster', oni_rot: 'monster', seelendieb: 'magier', lava: 'bogen', kappa: 'plaenk', armbrust: 'bogen', koenig: 'anf', jadegeneral: 'anf', hanzaki: 'monster', spaeher: 'plaenk', baer: 'monster', eiche: 'monster', troll: 'monster', gruft: 'monster', dunkelwolf: 'monster' };
+  greif: 'flieger', katapult: 'belag', kokoro: 'anf', kokoro_r: 'anf', honoo: 'bogen', honoo_r: 'reiter', tamashi: 'plaenk', tamashi_k: 'plaenk', tamashi_s: 'plaenk', netzbauer: 'plaenk', reisbauer: 'plaenk', yumi: 'bogen', holz: 'schwer', stein: 'schwer', jade: 'schwer', kitsune: 'magier', tanuki: 'plaenk', onibi: 'flieger', tsuru: 'flieger', jadekav: 'reiter', kaltwind: 'reiter', ritter: 'reiter', suedwind: 'reiter', shoki: 'monster', samurai: 'schwer', flussdrache: 'monster', terrakotta: 'monster', shuten: 'monster', oger: 'monster', oni_blau: 'monster', oni_rot: 'monster', seelendieb: 'magier', lava: 'bogen', kappa: 'plaenk', armbrust: 'bogen', koenig: 'anf', jadegeneral: 'anf', hanzaki: 'monster', spaeher: 'plaenk', baer: 'monster', eiche: 'monster', troll: 'monster', gruft: 'monster', dunkelwolf: 'monster' };
 const catOf = type => CAT_OF[type] || 'schwer';
 // Nebel des Krieges: leichte Späher sehen weit, schwere Truppen kurz
 const SIGHT = { plaenk: 5, reiter: 5, flieger: 6, magier: 4, bogen: 4, anf: 4, schwer: 3, belag: 3, monster: 3 };
@@ -4005,7 +4073,7 @@ const rnd = () => 0.85 + Math.random() * 0.3;
 // Angriff auf einen Horde-Krieger weckt die Wartenden in der Nähe
 function alarm(def) {
   for (const e of alive(1)) if (e.waitR && hexDist(e.c, e.r, def.c, def.r) <= 5) { e.waitR = 0; fxText(e, '!', '#ffb0a8'); }
-  for (const e of alive(1)) if (e.guard && !e.tower && hexDist(e.c, e.r, def.c, def.r) <= 4) e.alert = true;
+  for (const e of alive(1)) if (e.guard && !e.tower && hexDist(e.c, e.r, def.c, def.r) <= (S.mission.alertLeash ? 6 : 4)) { if (!e.alert && S.mission.alertLeash) fxText(e, '!', '#ffb0a8'); e.alert = true; }
 }
 async function coverFire(att, def) {
   const sh = S.units.find(b => b.hp > 0 && b !== def && b.side === def.side && catOf(b.type) === 'bogen' && b.coverAt !== S.turn
@@ -4059,6 +4127,11 @@ function onHit(att, def) {
   if (A.net) { def.netted = Math.min(2, (def.netted || 0) + 1); fxText(def, def.netted > 1 ? 'Fest im Netz!' : 'Im Netz!', '#e8dcc0', 250); log(`${uname(def)} verheddert sich im Netz.`, att.side === 0 ? 'p' : 'e'); }
   if (catOf(att.type) === 'bogen' && D.stone) fxText(def, 'Prallt ab!', '#d8d4cc', 250);
   if (D.jadeSkin && !(A.crystal || att.crys) && !A.magic) fxText(def, 'Prallt ab!', '#9affd0', 250);
+  if (D.jadeSkin && att.crys && !A.crystal && S.mission.crysWear) { // Kristallwaffen nutzen sich an Jade ab (M6, Michis Idee)
+    att.wear = (att.wear ?? S.mission.crysWear) - 1;
+    if (att.wear <= 0) { att.crys = false; att.dull = true; fxText(att, 'Klinge stumpf!', '#c8f4ff', 400); log(`Die Kristallwaffe von ${uname(att)} ist stumpf.`, 'e'); }
+    else fxText(att, `Kristall: noch ${att.wear}`, '#c8f4ff', 400);
+  }
   if (A.bolt) { // grüne Blitze setzen Häuser in Brand
     const h = [[def.c, def.r], ...neighbors(def.c, def.r)].find(([c, r]) => terr(c, r) === 'v' && !(S.fires || []).includes(K(c, r)));
     if (h) { S.fires = (S.fires || []).concat(K(h[0], h[1])); log('Ein Haus fängt Feuer!', 'e'); }
@@ -4245,7 +4318,9 @@ async function aiAct(u) {
   const reach = reachable(u);
   if (u.waitR && alive(0).some(p => hexDist(p.c, p.r, u.c, u.r) <= u.waitR)) u.waitR = 0;
   if (u.camp && u.side === 1 && alive(0).some(p => hexDist(p.c, p.r, u.c, u.r) <= 2)) u.camp = false;
-  const guardLeash = u.guard && !u.tower ? (u.type === 'aschfuerst' ? 1 : u.alert ? 3 : 2) : 0;
+  const AL = S.mission.alertLeash; // M6: angegriffene Dorfwachen stürmen heraus (Michi: zu passiv)
+  if (AL && u.guard && !u.alert && alive(0).some(p => !p.wild && hexDist(p.c, p.r, (u.post || [u.c, u.r])[0], (u.post || [u.c, u.r])[1]) <= 4)) u.alert = true;
+  const guardLeash = u.guard && !u.tower ? (u.type === 'aschfuerst' ? 1 : u.alert ? (AL || 3) : 2) : 0;
   const holding = u.camp || (u.guard && !guardLeash) || (u.sally && !GATE_OPEN) || u.waitR || (S.lost && S.lost[u.type] > S.turn);
   const post = u.post || [u.c, u.r];
   let cands = holding ? [[sk, reach.get(sk)]] : standable(u, reach);
@@ -4290,8 +4365,8 @@ async function aiAct(u) {
     await doAttack(u, best.t);
     return;
   }
-  // Wachen kehren auf ihren Posten zurück
-  if (guardLeash) {
+  // Wachen kehren auf ihren Posten zurück (alarmierte Wachen mit alertLeash rücken stattdessen vor)
+  if (guardLeash && !(AL && u.alert && alive(0).some(p => !p.wild && hexDist(p.c, p.r, post[0], post[1]) <= AL + 2))) {
     const pk = K(post[0], post[1]);
     if (pk !== sk && reach.has(pk) && !unitAt(post[0], post[1])) await moveUnit(u, reach, pk);
     return;
@@ -4309,12 +4384,13 @@ async function aiAct(u) {
 // Neutrale Wesen (Flussdrache) ziehen friedlich den Fluss auf und ab
 async function neutralAct(u) {
   const reach = reachable(u), sk = K(u.c, u.r);
-  const ok = [...reach.entries()].filter(([k, n]) => k !== sk && terr(n.c, n.r) === 'w' && !unitAt(n.c, n.r));
+  const RV = CUR_M && CUR_M.river && CUR_M.dragonFollow ? new Map(CUR_M.river.map(([c, r], i) => [K(c, r), i])) : null; // Drache folgt dem Flusslauf (auch unter Brücken durch)
+  const ok = [...reach.entries()].filter(([k, n]) => k !== sk && (terr(n.c, n.r) === 'w' || (RV && RV.has(k))) && !unitAt(n.c, n.r));
   let best = null;
-  for (const [k, n] of ok) { const g = n.r - u.r; if (g > 0 && (!best || g > best.g)) best = { k, g }; }
+  for (const [k, n] of ok) { const g = RV ? (RV.has(k) ? RV.get(k) - (RV.get(sk) ?? -1) : -1) : n.r - u.r; if (g > 0 && (!best || g > best.g)) best = { k, g }; }
   if (best) await moveUnit(u, reach, best.k);
-  else if (u.r >= Math.max(...[...HEX.values()].map(h => h.r))) { // am Südrand angekommen: er schwimmt davon
-    fxText(u, 'Platsch!', '#9ad8ff'); log(`${uname(u)} schwimmt nach Süden davon.`, 's'); await sleep(500);
+  else if (RV ? RV.get(sk) >= CUR_M.river.length - 2 : u.r >= Math.max(...[...HEX.values()].map(h => h.r))) { // am Südrand angekommen: er schwimmt davon
+    fxText(u, 'Platsch!', '#9ad8ff'); log(`${uname(u)} schwimmt davon.`, 's'); await sleep(500);
     S.units.splice(S.units.indexOf(u), 1); updateUI(); return;
   }
   u.moved = u.acted = true;
@@ -4601,9 +4677,13 @@ function buildTerrain0() {
     if (h.t !== 'b') continue;
     const c0 = center(h.c, h.r); let best = null, bd = 1e9;
     for (const pts of chains) for (let i = 1; i < pts.length - 1; i++) { const d = (pts[i][0] - c0.x) ** 2 + (pts[i][1] - c0.y) ** 2; if (d < bd) { bd = d; best = [pts, i]; } }
-    if (!best) continue;
-    const [pts, i] = best, a = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]);
-    g.save(); g.translate(pts[i][0], pts[i][1]); g.rotate(a);
+    let px, py, a;
+    if (best && bd < (R * 1.2) ** 2) { const [pts, i] = best; px = pts[i][0]; py = pts[i][1]; a = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]); }
+    else { // Brücke ohne Weg: quer über den Fluss
+      const j = MAP_RIVER.findIndex(([c, r]) => c === h.c && r === h.r); if (j < 1 || j >= MAP_RIVER.length - 1) continue;
+      const p0 = center(...MAP_RIVER[j - 1]), p1 = center(...MAP_RIVER[j + 1]); px = c0.x; py = c0.y; a = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
+    }
+    g.save(); g.translate(px, py); g.rotate(a);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-R * 1.05, -6, R * 2.1, 15);
     for (let k = -R * 1.05; k < R * 1.05; k += 5) { g.fillStyle = Math.round(k / 5) % 2 ? '#9a6b3a' : '#a8784a'; g.fillRect(k, -8, 4.4, 16); g.strokeStyle = '#4a3018'; g.lineWidth = 0.7; g.strokeRect(k, -8, 4.4, 16); }
     g.fillStyle = '#b8322a'; g.fillRect(-R * 1.05, -10, R * 2.1, 2.6); g.fillRect(-R * 1.05, 7.4, R * 2.1, 2.6);
@@ -4659,11 +4739,12 @@ function buildTerrain0() {
   for (const h of hexes) { const { x, y } = center(h.c, h.r); fairyDetails(g, h, x, y); }
   if (STYLE === 'sonne') { drawSeaBoats(g); drawHarbor(g); }
   if (STYLE === 'sonne' && CUR_M && CUR_M.wall) drawTownWall(g, CUR_M.wall);
+  if (STYLE === 'sonne' && CUR_M && CUR_M.ruins) for (const [c, r] of [...CUR_M.ruins].sort((a, b) => a[1] - b[1])) { const p = center(c, r); objImg(g, 'ruine' + Math.floor(hash(c, r, 68) * 3), p.x, p.y + R * 0.6, R * 2.6); } // abgebrannte Häuser (Michi, Gemini)
   // gemalte rote Holzbrücken (Michis Bild) über Kanäle in der Roten Sonne
   if (STYLE === 'sonne' && !MAP_RIVER) for (const h of hexes) if (h.t === 'b') { const bp = center(h.c, h.r); if (!(CUR_M && CUR_M.straightBridges && objImg(g, 'bruecke_gerade', bp.x, bp.y + R * 1.12, R * 1.95))) objImg(g, 'bruecke', bp.x, bp.y + R * 0.62, R * 2.5); } // gerade Brücke: führt von Norden nach Süden über den Kanal
   // Kirschallee (M.allee = Felder): rechts und links vom Weg je ein Kirschbaum
   if (STYLE === 'sonne' && CUR_M && CUR_M.allee) { const ts = []; for (const [c, r] of CUR_M.allee) { const p = center(c, r); for (const sd of [-1, 1]) ts.push([p.x + sd * R * 0.62 + (hash(c, r, 140 + sd) - 0.5) * 4, p.y + (sd < 0 ? -R * 0.2 : R * 0.25), 15 + hash(c, r, 150 + sd) * 3, K(c, r)]); } ts.sort((p, q) => p[1] - q[1]); ALLEE_TREES = ts.map(([x, y, z, k]) => ({ x, y, s: z, k })); for (const [x, y, z] of ts) kirsche(g, x, y, z); }
-  for (const [kind, G] of MAP_GOALDECO) { const gp = center(G.c, G.r); if (kind === 'torii') torii(g, gp.x, gp.y + 4, false); else if (kind === 'leuchtturm') leuchtturm(g, gp.x, gp.y); else if (kind === 'huette') fischerhuette(g, gp.x, gp.y); else if (kind === 'baumhaus' || kind === 'fuchsbau') continue; else if (OBJ_SRC[kind] && objImg(g, kind, gp.x, gp.y + R * 0.8, R * (kind === 'netze' ? 2 : kind === 'wal' ? 2 : 3))) continue; else boote(g, gp.x, gp.y); }
+  for (const [kind, G] of MAP_GOALDECO) { const gp = center(G.c, G.r); if (kind === 'torii') torii(g, gp.x, gp.y + 4, false); else if (kind === 'leuchtturm') leuchtturm(g, gp.x, gp.y); else if (kind === 'huette') fischerhuette(g, gp.x, gp.y); else if (kind === 'jurte') jurten(g, gp.x, gp.y); else if (kind === 'baumhaus' || kind === 'fuchsbau') continue; else if (FLUSS_DECO[kind]) { const [w, dy, al] = FLUSS_DECO[kind]; g.globalAlpha = al; objImg(g, kind, gp.x, gp.y + R * dy, R * w); g.globalAlpha = 1; } else if (OBJ_SRC[kind] && objImg(g, kind, gp.x, gp.y + R * 0.8, R * (kind === 'netze' ? 2 : kind === 'wal' ? 2 : kind.startsWith('pferde') ? 1.75 : 3))) continue; else boote(g, gp.x, gp.y); }
   // 6) Feines Raster
   g.strokeStyle = 'rgba(20,30,10,0.16)'; g.lineWidth = 1;
   for (const h of hexes) { const { x, y } = center(h.c, h.r); hexPath(g, x, y, R - 0.5); g.stroke(); }
@@ -7496,7 +7577,11 @@ function igniteAllee(c, r) {
 }
 const treeBurning = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] < TREE_BURN;
 const treeBurnt = k => S.treeBurn && S.treeBurn[k] != null && S.turn - S.treeBurn[k] >= TREE_BURN;
+// Gemalte verkohlte Kirschbäume (Michi, Gemini)
+const VERKOHLT_IMG = [0, 1, 2, 3].map(i => { const im = new Image(); lazySrc(im, `img/sonne/verkohlt-${i}.webp`); return im; });
 function charredTree(g, x, y, s) {
+  const vi = VERKOHLT_IMG[Math.floor(hash(x | 0, y | 0, 83) * 4) % 4];
+  if (vi && vi.complete && vi.naturalWidth) { const h = s * 2.4 + 6, w = h * vi.naturalWidth / vi.naturalHeight, flip = hash(x | 0, y | 0, 84) > 0.5; g.save(); g.translate(x, y + 3); if (flip) g.scale(-1, 1); g.drawImage(vi, -w / 2, -h, w, h); g.restore(); return; }
   g.save(); g.lineCap = 'round'; g.strokeStyle = '#1c1612';
   g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 0.05, y - s * 1.3); g.stroke();
   g.lineWidth = s * 0.1; g.beginPath();
@@ -7514,6 +7599,18 @@ function drawTreeFires(now) {
     const s = tr.s, ty = tr.y - s * 1.2;
     if (treeBurnt(tr.k)) {
       if (tr.moving) charredTree(ctx, tr.x, tr.y, s);
+      if (S.mission.alleeBanners) { // rote Stoffbanner wehen an den verkohlten Ästen (Michi: Erinnerung an die Schlacht)
+        const side = hash(tr.x | 0, tr.y | 0, 31) > 0.5 ? 1 : -1, bx = tr.x + side * s * 0.58, by = tr.y - (VERKOHLT_IMG[0].naturalWidth ? (s * 2.4 + 6) * 0.62 : s * (side > 0 ? 1.68 : 1.53)), L = s * 1.5, W2 = s * 0.27;
+        ctx.strokeStyle = '#1c1612'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx - W2, by); ctx.lineTo(bx + W2, by); ctx.stroke();
+        ctx.fillStyle = '#c0281c'; ctx.beginPath(); ctx.moveTo(bx - W2, by);
+        const N = 6, pts = [];
+        for (let i = 1; i <= N; i++) { const f = i / N, w = Math.sin(t * 3 + f * 3 + tr.x * 0.1) * s * 0.16 * f + Math.sin(t * 1.3 + tr.y) * s * 0.05 * f; pts.push([bx + w, by + f * L]); }
+        for (const [px, py] of pts) ctx.lineTo(px - W2 * (1 - 0.15 * (py - by) / L), py);
+        for (let i = pts.length - 1; i >= 0; i--) { const [px, py] = pts[i]; ctx.lineTo(px + W2 * (1 - 0.15 * (py - by) / L), py); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx - W2 * 0.3, by + 1, W2 * 0.25, L * 0.5);
+        continue;
+      }
       // dünner Rauch steigt noch auf
       for (let i = 0; i < 2; i++) { const f = (t * 0.25 + i * 0.5 + tr.x * 0.01) % 1; ctx.globalAlpha = 0.25 * (1 - f); ctx.fillStyle = '#5a5450'; ctx.beginPath(); ctx.arc(tr.x + Math.sin(t + i * 2 + tr.y) * 4 + f * 8, tr.y - s * 1.6 - f * 30, 3 + f * 7, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1; continue;
@@ -8035,11 +8132,46 @@ function bambus0(g, tx, ty, s) {
 const HAUS_IMG = ['img/sonne/haus-0.webp', 'img/sonne/haus-1.webp', 'img/sonne/haus-2.webp', 'img/sonne/haus-3.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && HAUS_IMG.every(i => i.complete)) scheduleRebuild(); }; lazySrc(im, src); return im; });
 // Gemalte Stadthäuser für Hafenstädte (M.townHouses): Händlerhaus, Lagerhaus, enges Stadthaus, Fischerhaus
 const STADT_IMG = ['img/sonne/stadt-0.webp', 'img/sonne/stadt-1.webp', 'img/sonne/stadt-2.webp', 'img/sonne/stadt-3.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.townHouses) scheduleRebuild(); }; lazySrc(im, src); return im; });
+// Aufgebrochenes Tor: dunkle Öffnung, zersplitterte Torflügel, Brandspuren
+function brokenGate(g, x, y, gw, gh) {
+  const dw = gw * 0.2, top = y - gh * 0.46, bot = y - gh * 0.02;
+  g.save();
+  const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#0e0b09'); gr.addColorStop(1, '#2a2119');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - dw, bot); g.lineTo(x - dw, top + dw * 0.5); g.quadraticCurveTo(x, top - dw * 0.15, x + dw, top + dw * 0.5); g.lineTo(x + dw, bot); g.closePath(); g.fill();
+  g.globalAlpha = 0.45; g.fillStyle = '#1a120c'; g.beginPath(); g.ellipse(x, top + dw * 0.2, dw * 1.5, dw * 0.9, 0, 0, 7); g.fill(); g.globalAlpha = 1; // Ruß über dem Tor
+  const plank = (px, py, w, h, a, col) => { g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = col; g.fillRect(-w / 2, -h, w, h); g.strokeStyle = '#1c1410'; g.lineWidth = 1; g.strokeRect(-w / 2, -h, w, h);
+    g.beginPath(); g.moveTo(-w / 2, -h); for (let i = 0; i <= 4; i++) g.lineTo(-w / 2 + w * i / 4, -h - (i % 2 ? 5 : 0)); g.stroke(); g.restore(); };
+  plank(x - dw * 0.95, bot, dw * 0.55, (bot - top) * 0.55, -0.35, '#5a4028'); // linker Flügel hängt schief
+  plank(x + dw * 0.7, bot + 2, (bot - top) * 0.5, dw * 0.4, 0.12, '#4a3420');  // rechter Flügel liegt am Boden
+  g.strokeStyle = '#2a1e14'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - dw * 0.2, bot); g.lineTo(x + dw * 0.35, bot - (bot - top) * 0.3); g.moveTo(x + dw * 0.1, bot); g.lineTo(x - dw * 0.3, bot - (bot - top) * 0.2); g.stroke(); // Splitter
+  g.restore();
+}
+// Abgebrannte Häuser (M.ruins = [[c, r], …]): nur noch schwarze Mauerreste und Balken
+let RUIN_TMP = null;
+function ruinHouse(g, x, y, s, hi) {
+  const ri = OBJ_IMG['ruine' + Math.floor(hash(x | 0, y | 0, 68) * 3)]; // gemalte Brandruinen (Michi, Gemini)
+  if (ri && ri.complete && ri.naturalWidth) {
+    const w = 25 * s, h = w * ri.naturalHeight / ri.naturalWidth;
+    shadowEll(g, x + 3, y + 1, w * 0.45, 4, 0.3);
+    g.save(); g.translate(x, y + 4); if (hash(x | 0, y | 0, 65) > 0.5) g.scale(-1, 1); g.drawImage(ri, -w / 2, -h, w, h); g.restore();
+    return;
+  }
+  const w = 21 * s, h = w * hi.naturalHeight / hi.naturalWidth;
+  RUIN_TMP = RUIN_TMP || document.createElement('canvas'); const c = RUIN_TMP; c.width = Math.ceil(w) + 2; c.height = Math.ceil(h) + 2; const t = c.getContext('2d');
+  t.clearRect(0, 0, c.width, c.height); t.drawImage(hi, 1, 1, w, h); t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(24,18,14,0.82)'; t.fillRect(0, 0, c.width, c.height); t.globalCompositeOperation = 'source-over';
+  shadowEll(g, x + 2, y + 1, w * 0.55, 5, 0.45);
+  g.fillStyle = 'rgba(70,64,60,0.55)'; g.beginPath(); g.ellipse(x, y, w * 0.5, 5, 0, 0, 7); g.fill(); // Asche
+  const keep = 0.55; // das Dach ist weg: nur der untere Teil steht noch
+  g.drawImage(c, 0, c.height * (1 - keep), c.width, c.height * keep, x - w / 2, y + 2 - h * keep, w, h * keep);
+  g.strokeStyle = '#1a120c'; g.lineCap = 'round'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x - w * 0.3, y - h * keep + 4); g.lineTo(x - w * 0.18, y - h * 0.85); g.moveTo(x + w * 0.25, y - h * keep + 2); g.lineTo(x + w * 0.05, y - h * 0.78); g.moveTo(x - w * 0.05, y - h * 0.5); g.lineTo(x + w * 0.32, y - h * 0.68); g.stroke();
+}
 function minka(g, x, y, s, k) {
   // townHouses: [c, r, Radius] – innen Stadthäuser, am Rand gemischt mit Landhäusern, außen nur Landhäuser
   let town = false;
   if (CUR_M && CUR_M.townHouses) { const [tc, tr, rad] = CUR_M.townHouses, tp = center(tc, tr), d = Math.hypot(x - tp.x, y - tp.y) / (R * 1.73); town = d < rad || (d < rad + 5 && hash(x | 0, y | 0, 67) > (d - rad) / 5); }
   const hi = town ? STADT_IMG[Math.floor(hash(x | 0, y | 0, 66) * 4)] : HAUS_IMG[(k > 0.45 ? 0 : 2) + (hash(x | 0, y | 0, 64) > 0.5 ? 1 : 0)];
+  if (hi && hi.complete && hi.naturalWidth && CUR_M && CUR_M.ruins && CUR_M.ruins.some(([rc, rr]) => { const q = center(rc, rr); return Math.hypot(x - q.x, y - q.y) < R * 0.95; })) { if (!OBJ_IMG.ruine0 || !OBJ_IMG.ruine0.naturalWidth) ruinHouse(g, x, y, s, hi); return; } // gemalte Ruinen kommen weiter unten, eine pro Feld
   if (hi && hi.complete && hi.naturalWidth) {
     const w = 21 * s, h = w * hi.naturalHeight / hi.naturalWidth;
     shadowEll(g, x + 4, y + 1, w * 0.45, 4, 0.3);
@@ -8213,7 +8345,9 @@ function drawTownWall(g, W) {
     for (const gc of W.gates || []) { const i = pts.findIndex(o => o.c === gc); if (i >= 0 && pts[i + 1]) {
       const x = (pts[i].x + pts[i + 1].x) / 2, y = (pts[i].y + pts[i + 1].y) / 2 + 6, gw = W.gateW ? L * (2 * W.gateW + 1) * 0.86 : GI.naturalWidth * sc * 1.15, gh = W.gateW ? gw * GI.naturalHeight / GI.naturalWidth * 0.82 : GI.naturalHeight * sc * 1.15;
       if (W.gateW) shadowEll(g, x, y, gw * 0.5, 7, 0.3);
-      g.drawImage(GI, x - gw / 2, y - gh, gw, gh);
+      const BI = W.broken && OBJ_IMG.tor_kaputt; // gemaltes, zerstörtes Tor (Michi, Gemini)
+      if (ok(BI)) { const bw = gw * 1.12, bh = bw * BI.naturalHeight / BI.naturalWidth; g.drawImage(BI, x - bw / 2, y + bh * 0.06 - bh, bw, bh); }
+      else { g.drawImage(GI, x - gw / 2, y - gh, gw, gh); if (W.broken) brokenGate(g, x, y, gw, gh); } // aufgebrochenes Tor (nach der Schlacht in M5)
     } }
     // große Türme (Michi: 4 Felder): Spalten c0..c1 auf der Mauer, eine Reihe tief in die Stadt
     if (W.towers) for (const [c0, c1] of W.towers) { const a = pts.find(o => o.c === c0), b = pts.find(o => o.c === c1 + 1); if (!a || !b) continue; const x = (a.x + b.x) / 2, y = center(c0, W.row + 1).y + R * 0.55, w = (b.x - a.x) * 1.3, h = w * TI.naturalHeight / TI.naturalWidth; shadowEll(g, x, y, w * 0.5, 9, 0.32); g.drawImage(TI, x - w / 2, y + 6 - h, w, h); }
@@ -8281,8 +8415,26 @@ function boote(g, x, y) {
 }
 // Banner auf Eroberungs-Feldern: golden = frei, blau = erobert
 // Gemalte Kartenobjekte (Michi, Gemini): Baumhaus, Wegweiser, Fischerhütte, Leuchtturm, Felsen
+// Dinge am Fluss (Michi, Gemini): Breite in R, Fußpunkt unter der Feldmitte in R, Deckkraft (Fische schimmern durchs Wasser)
+const FLUSS_DECO = { weide: [1.9, 0.75, 1], steine: [1.45, 0.55, 1], fische: [1.15, 0.5, 0.8], schilf: [1.45, 0.6, 1] };
 const OBJ_SRC = {
   baumhaus: 'img/sonne/baumhaus.webp',
+  jurte: 'img/sonne/jurte.webp',
+  brunnen: 'img/sonne/brunnen.webp',
+  reisspeicher: 'img/sonne/reisspeicher.webp',
+  bergschrein: 'img/sonne/bergschrein.webp',
+  tor_kaputt: 'img/sonne/tor-kaputt.webp',
+  weide: 'img/sonne/weide.webp',
+  steine: 'img/sonne/steine.webp',
+  fische: 'img/sonne/fische.webp',
+  schilf: 'img/sonne/schilf.webp',
+  pferde0: 'img/sonne/pferde-0.webp',
+  pferde1: 'img/sonne/pferde-1.webp',
+  pferde2: 'img/sonne/pferde-2.webp',
+  pferde3: 'img/sonne/pferde-3.webp',
+  ruine0: 'img/sonne/ruine-0.webp',
+  ruine1: 'img/sonne/ruine-1.webp',
+  ruine2: 'img/sonne/ruine-2.webp',
   fuchsbau: 'img/sonne/fuchsbau.webp',
   wegweiser: 'img/sonne/wegweiser.webp',
   huette: 'img/sonne/huette.webp',
@@ -8377,6 +8529,21 @@ function leuchtturm(g, x, y) {
   g.fillStyle = '#2e2a26'; g.beginPath(); g.moveTo(-6, -47); g.lineTo(0, -53); g.lineTo(6, -47); g.closePath(); g.fill();
   g.restore();
 }
+// Nomadenlager (Reiter des Südwindes): runde Filzzelte, Pfahl mit Wimpel, Pferdepflock
+function jurten(g, x, y) {
+  if (objImg(g, 'jurte', x, y + R * 0.9, R * 3.2)) return;
+  const yurt = (cx, cy, s) => {
+    shadowEll(g, cx, cy + 2, 15 * s, 4.5 * s, 0.3);
+    g.fillStyle = '#e8dcc0'; g.strokeStyle = '#7a6448'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx - 13 * s, cy); g.lineTo(cx - 13 * s, cy - 10 * s); g.quadraticCurveTo(cx, cy - 25 * s, cx + 13 * s, cy - 10 * s); g.lineTo(cx + 13 * s, cy); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#b0402c'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(cx - 13 * s, cy - 7 * s); g.quadraticCurveTo(cx, cy - 4 * s, cx + 13 * s, cy - 7 * s); g.stroke();
+    g.fillStyle = '#a8342a'; g.fillRect(cx - 3 * s, cy - 8 * s, 6 * s, 8 * s);
+    g.fillStyle = '#5a4630'; g.beginPath(); g.ellipse(cx, cy - 18.5 * s, 3 * s, 1.4 * s, 0, 0, 7); g.fill();
+  };
+  yurt(x - 15, y - 6, 0.8); yurt(x + 14, y - 4, 0.9); yurt(x, y + 8, 1);
+  g.strokeStyle = '#4a3624'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 26, y + 12); g.lineTo(x + 26, y - 22); g.stroke();
+  g.fillStyle = '#d8a020'; g.beginPath(); g.moveTo(x + 26, y - 22); g.lineTo(x + 40, y - 18); g.lineTo(x + 26, y - 14); g.fill();
+}
 function fischerhuette(g, x, y) {
   if (objImg(g, 'huette', x - 2, y + 20, 74)) return;
   g.save(); g.translate(x - 2, y + 8); g.scale(1.2, 1.2);
@@ -8409,7 +8576,9 @@ const PAINTED = {
   rammbock: { img: ['img/einheiten/rammbock-ruhe.webp', 'img/einheiten/rammbock-ruhe.webp'], h: [46, 46], ax: [0.5, 0.5] },
   holz: { img: ['img/einheiten/holz-ruhe.webp', 'img/einheiten/holz-schlag.webp'], h: [50, 54.2] },
   kokoro: { img: ['img/einheiten/kokoro-ruhe.webp', 'img/einheiten/kokoro-schlag.webp'], h: [62, 45.3], ax: [0.43, 0.53] },
+  kokoro_r: { img: ['img/einheiten/kokoro_r-ruhe.webp', 'img/einheiten/kokoro_r-schlag.webp'], h: [62, 62], ax: [0.5, 0.42] },
   honoo: { img: ['img/einheiten/honoo-ruhe.webp', 'img/einheiten/honoo-schlag.webp'], h: [56.3, 70], ax: [0.49, 0.41] },
+  honoo_r: { img: ['img/einheiten/honoo_r-ruhe.webp', 'img/einheiten/honoo_r-schlag.webp'], h: [58, 58], ax: [0.5, 0.45] },
   tamashi: { img: ['img/einheiten/tamashi-ruhe.webp', 'img/einheiten/tamashi-schlag.webp'], h: [52, 48.8], ax: [0.32, 0.33] },
   reisbauer: { img: ['img/einheiten/reisbauer-ruhe.webp', 'img/einheiten/reisbauer-schlag.webp'], h: [52.4, 45.9], ax: [0.46, 0.28] },
   netzbauer: { img: ['img/einheiten/netzbauer-ruhe.webp', 'img/einheiten/netzbauer-schlag.webp'], h: [52.0, 55.8], ax: [0.46, 0.52] },
@@ -8440,7 +8609,8 @@ const PAINTED = {
   suedwind: { img: ['img/einheiten/suedwind-ruhe.webp', 'img/einheiten/suedwind-schlag.webp'], h: [51.7, 53.2], ax: [0.5, 0.5] },
   jadekav: { img: ['img/einheiten/jadekav-ruhe.webp', 'img/einheiten/jadekav-schlag.webp'], h: [57.7, 49.3], ax: [0.55, 0.47] },
   kaltwind: { img: ['img/einheiten/kaltwind-ruhe.webp', 'img/einheiten/kaltwind-schlag.webp'], h: [50.6, 48.1], ax: [0.55, 0.55] },
-  tamashi_k: { img: ['img/einheiten/tamashi_k-ruhe.webp', 'img/einheiten/tamashi_k-schlag.webp'], h: [53.6, 48.8], ax: [0.27, 0.25] }
+  tamashi_k: { img: ['img/einheiten/tamashi_k-ruhe.webp', 'img/einheiten/tamashi_k-schlag.webp'], h: [53.6, 48.8], ax: [0.27, 0.25] },
+  tamashi_s: { img: ['img/einheiten/tamashi_s-ruhe.webp', 'img/einheiten/tamashi_s-schlag.webp'], h: [54, 54], ax: [0.5, 0.45] }
 };
 // Figurenbilder erst laden, wenn die Mission (oder die Einheit) sie braucht
 function paintedImgs(type) {
@@ -8771,7 +8941,7 @@ function zoomImg(img) {
   d.onclick = () => d.remove(); document.body.appendChild(d);
 }
 function unitImg(type) {
-  return { wolf: WOLFSREITER_IMG, greif: GREIF_IMG, dunkelwolf: WOLF_IMG, eiche: FANGRON_IMG, zwerg: ZWERG_IMG, asche: ASCHE_IMG, kokoro: KOKORO_IMG, honoo: HONOO_IMG, tamashi: TAMASHI_IMG, tamashi_k: TAMASHI_K_IMG, netzbauer: BAUER_IMG, holz: HOLZ_IMG, stein: STEIN_IMG, jade: JADE_IMG }[type] || null;
+  return { wolf: WOLFSREITER_IMG, greif: GREIF_IMG, dunkelwolf: WOLF_IMG, eiche: FANGRON_IMG, zwerg: ZWERG_IMG, asche: ASCHE_IMG, kokoro: KOKORO_IMG, kokoro_r: 'img/bilder/kokoro-r.jpg', honoo: HONOO_IMG, honoo_r: 'img/bilder/honoo-r.jpg', tamashi: TAMASHI_IMG, tamashi_k: TAMASHI_K_IMG, tamashi_s: 'img/bilder/tamashi-s.jpg', oger: 'img/bilder/oger.jpg', tanuki: 'img/bilder/tanuki.jpg', netzbauer: BAUER_IMG, holz: HOLZ_IMG, stein: STEIN_IMG, jade: JADE_IMG }[type] || null;
 }
 function unitHtml(u) {
   const T = TYPES[u.type], st = statsOf(u), mh = maxHp(u);
@@ -8785,6 +8955,7 @@ function unitHtml(u) {
   return `<div class="uhead"><img class="uicon s${u.wild ? 2 : u.side}" src="${figIcon(u.type, u.wild ? 2 : u.side)}" alt=""><div><h3>${uname(u)} <span class="stars">${'★'.repeat(u.lvl)}</span></h3><small>${factionOf(u)} · Stufe ${u.lvl + 1}</small><div class="catline"><span class="catb" style="background:${CATS[catOf(u.type)].col}">${CATS[catOf(u.type)].s}</span> ${CATS[catOf(u.type)].n}</div></div></div>
   <div>Lebenspunkte: <b>${Math.max(0, u.hp)} / ${mh}</b></div><div class="bar"><div style="width:${ratio * 100}%;background:${hpCol}"></div></div>
   <div>Erfahrung: <b>${xpTxt}</b></div><div class="bar"><div style="width:${Math.min(1, xpRatio) * 100}%;background:#c9a2ff"></div></div>
+  ${u.crys || u.dull ? `<div style="color:#c8f4ff">Kristallwaffe: <b>${u.dull ? 'stumpf' : S.mission.crysWear ? '◆'.repeat(u.wear ?? S.mission.crysWear) + '◇'.repeat(S.mission.crysWear - (u.wear ?? S.mission.crysWear)) : 'scharf'}</b></div>` : ''}
   <table class="st"><tr><td>Angriff</td><td>${st.atk}</td><td>Verteidigung</td><td>${st.def}</td></tr>
   <tr><td>Bewegung</td><td>${st.mv}</td><td>Reichweite</td><td>${st.rng}</td></tr></table>
   ${unitImg(u.type) ? `<img class="uimg" src="${unitImg(u.type)}" alt="${T.name}" title="Antippen zum Vergrößern" onclick="zoomImg(this)">` : ''}<small>${T.desc}</small><div class="cattxt"><small><b>${CATS[catOf(u.type)].n}:</b> ${CATS[catOf(u.type)].txt}</small></div>${state ? `<div style="margin-top:4px"><small><i>${state}</i></small></div>` : ''}`;
