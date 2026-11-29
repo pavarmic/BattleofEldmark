@@ -8130,9 +8130,21 @@ function drawTownWall(g, W) {
     const L = Math.abs(pts[1].x - pts[0].x), sc = L * 1.04 / MI.naturalWidth, mh = MI.naturalHeight * sc;
     for (let i = 0; i < pts.length - 1; i++) {
       const p = pts[i], q = pts[i + 1], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 + 6;
-      if (W.onRow && (terr(p.c, W.row) === 'T' || (W.gates || []).some(gc => Math.abs(p.c - gc) <= (W.gateW || 0)))) continue;
+      if (W.onRow && ((terr(p.c, W.row) === 'T' && !W.towers) || (W.gates || []).includes(p.c))) continue; // neben dem Tor Mauer dahinter, damit keine Lücke zum Turm bleibt
       shadowEll(g, mx, my, L * 0.6, 5, 0.25);
       g.drawImage(MI, mx - L * 0.52, my - mh, L * 1.04, mh);
+    }
+    // Holzleitern an der Innenseite (Süden), damit man sieht, wie die Verteidiger auf den Wehrgang kommen
+    if (W.onRow) for (let i = 0; i < pts.length - 1; i++) {
+      const p = pts[i], q = pts[i + 1]; if (terr(p.c, W.row) !== 'M' || (p.c - W.c0) % 4 !== 2) continue;
+      if ((W.gates || []).some(gc => Math.abs(p.c - gc) <= 1) || [p.c - 1, p.c + 1].some(c => terr(c, W.row) === 'T')) continue;
+      const k = hash(p.c, W.row, 77), x = (p.x + q.x) / 2 + (k - 0.5) * L * 0.4, top = (p.y + q.y) / 2 + 6 - mh * 0.92, bot = (p.y + q.y) / 2 + 6 + R * 0.45, tilt = (k > 0.5 ? 1 : -1) * 3, hw = 4.2;
+      shadowEll(g, x + tilt, bot, 7, 2, 0.3);
+      g.lineCap = 'round'; g.strokeStyle = '#5a3c22'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(x - hw, top); g.lineTo(x - hw + tilt, bot); g.moveTo(x + hw, top); g.lineTo(x + hw + tilt, bot); g.stroke();
+      g.strokeStyle = '#7a5532'; g.lineWidth = 1.5; g.beginPath();
+      for (let y = top + 4; y < bot - 1; y += 5) { const f = (y - top) / (bot - top); g.moveTo(x - hw + tilt * f, y); g.lineTo(x + hw + tilt * f, y); }
+      g.stroke();
     }
     for (const gc of W.gates || []) { const i = pts.findIndex(o => o.c === gc); if (i >= 0 && pts[i + 1]) {
       const x = (pts[i].x + pts[i + 1].x) / 2, y = (pts[i].y + pts[i + 1].y) / 2 + 6, gw = W.gateW ? L * (2 * W.gateW + 1) * 0.86 : GI.naturalWidth * sc * 1.15, gh = W.gateW ? gw * GI.naturalHeight / GI.naturalWidth * 0.82 : GI.naturalHeight * sc * 1.15;
