@@ -3346,6 +3346,7 @@ const SONNE_MISSIONS = [
   "softHills": true,
   "burnAllee": true,
   "straightBridges": true,
+  "outroImg": "img/bilder/m5-sieg.webp",
   "allee": [[26, 5], [26, 6], [26, 7], [26, 8], [26, 9], [26, 10], [26, 11], [26, 12], [26, 13], [26, 14]]
  }
 ];
@@ -3793,7 +3794,7 @@ function missionResult(win) {
     const last = i + 1 >= MISSIONS.length, fin = last && CUR.done;
     const newOnes = (M.reward || []).length ? `<div class="goal"><b>Neu im Heer:</b> ${(M.reward).map(unitNameT).join(', ')}</div>` : '';
     showStory(fin ? 'Kampagne gewonnen!' : `Mission ${i + 1} gewonnen!`, fin ? 'Eldor ist frei!' : last ? 'Fortsetzung folgt …' : 'Sieg!',
-      `${M.id === 'm1' ? `<img class="finale" src="${LINDEN_IMG}" alt="Der Befreier von Lindenhain">` : ''}<p>${heroText(M.outro)}</p>${battleStats()}${fin ? `<p class="finale-cap">Am Abend, in der Schenke von Eldor …</p><img class="finale" src="${FINALE_IMG}" alt="Der Werbär und ${HERO_NAME} stoßen in der Schenke an">` : ''}${newOnes}<p><small>Dein Heer (${CAMP.roster.length} Einheiten) zieht weiter. Gefallene Kämpfer bleiben zurück.</small></p>${rosterHtml(CAMP.roster)}`,
+      `${M.id === 'm1' ? `<img class="finale" src="${LINDEN_IMG}" alt="Der Befreier von Lindenhain">` : M.outroImg ? `<img class="finale" src="${M.outroImg}" alt="${M.title}">` : ''}<p>${heroText(M.outro)}</p>${battleStats()}${fin ? `<p class="finale-cap">Am Abend, in der Schenke von Eldor …</p><img class="finale" src="${FINALE_IMG}" alt="Der Werbär und ${HERO_NAME} stoßen in der Schenke an">` : ''}${newOnes}<p><small>Dein Heer (${CAMP.roster.length} Einheiten) zieht weiter. Gefallene Kämpfer bleiben zurück.</small></p>${rosterHtml(CAMP.roster)}`,
       last ? [{ label: 'Zum Menü', main: true, fn: showMenu }] : [{ label: `Weiter: ${MISSIONS[i + 1].title}`, main: true, fn: () => startMission(i + 1) }, { label: 'Menü', fn: showMenu }], last ? CUR.heroType : ((M.reward || [])[0] || CUR.heroType));
   } else {
     const heroDead = !alive(0).some(u => TYPES[u.type].hero);
