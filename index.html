@@ -3863,7 +3863,7 @@ function pathTo(reach, k) {
 }
 function standable(u, reach) {
   const sk = K(u.c, u.r);
-  return [...reach.entries()].filter(([k, n]) => k === sk || (!unitAt(n.c, n.r) && (isFinite(TER[terr(n.c, n.r)].cost) || (S.boats && u.side === 0 && terr(n.c, n.r) === 'w')) && !(terr(n.c, n.r) === 'n' && !GATE_OPEN)));
+  return [...reach.entries()].filter(([k, n]) => k === sk || (!unitAt(n.c, n.r) && (isFinite(TER[terr(n.c, n.r)].cost) || ((S.boats && u.side === 0 || TYPES[u.type].fly) && terr(n.c, n.r) === 'w')) && !(terr(n.c, n.r) === 'n' && !GATE_OPEN)));
 }
 
 // ---------- Kampf ----------
