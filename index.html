@@ -3951,7 +3951,7 @@ function calcDmg(att, ac, ar, def, dc, dr, opt = {}) {
   let dmg = (atk * 2 - d - tdef) * (0.55 + 0.45 * Math.max(0, hp) / maxHp(att));
   if (opt.counter) dmg *= A.counter;
   if (catOf(att.type) === 'bogen' && D.stone) dmg *= 0.3; // Pfeile prallen von Stein ab
-  if (D.jadeSkin && !aCr) dmg *= 0.15;                  // gewöhnliche Waffen prallen an Jade ab
+  if (D.jadeSkin && !aCr && !A.magic) dmg *= 0.15;      // gewöhnliche Waffen prallen an Jade ab (Magie nicht)
   if ('MT'.includes(terr(dc, dr)) && !'MT'.includes(terr(ac, ar))) dmg *= A.rng >= 2 ? 0.75 : 0.6; // Schutz hinter den Zinnen
   if (A.ram) dmg *= D.gate ? 3 : 0.2;                          // der Rammbock bricht Tore, gegen Kämpfer taugt er kaum
   else if (D.gate) dmg *= 0.5;                                 // das schwere Tor hält viel aus
@@ -4057,7 +4057,7 @@ function onHit(att, def) {
   if (A.fire && D.wood) { def.burn = 3; def.burnBy = att; fxText(def, 'Brennt!', '#ffb050', 250); log(`${uname(def)} fängt Feuer!`, att.side === 0 ? 'p' : 'e'); }
   if (A.net) { def.netted = Math.min(2, (def.netted || 0) + 1); fxText(def, def.netted > 1 ? 'Fest im Netz!' : 'Im Netz!', '#e8dcc0', 250); log(`${uname(def)} verheddert sich im Netz.`, att.side === 0 ? 'p' : 'e'); }
   if (catOf(att.type) === 'bogen' && D.stone) fxText(def, 'Prallt ab!', '#d8d4cc', 250);
-  if (D.jadeSkin && !(A.crystal || att.crys)) fxText(def, 'Prallt ab!', '#9affd0', 250);
+  if (D.jadeSkin && !(A.crystal || att.crys) && !A.magic) fxText(def, 'Prallt ab!', '#9affd0', 250);
   if (A.bolt) { // grüne Blitze setzen Häuser in Brand
     const h = [[def.c, def.r], ...neighbors(def.c, def.r)].find(([c, r]) => terr(c, r) === 'v' && !(S.fires || []).includes(K(c, r)));
     if (h) { S.fires = (S.fires || []).concat(K(h[0], h[1])); log('Ein Haus fängt Feuer!', 'e'); }
