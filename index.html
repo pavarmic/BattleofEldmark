@@ -3617,6 +3617,7 @@ function beginBattle() {
 }
 function introImg(id) {
   const I = { m1: [LINDENTAL_IMG, 'Zwei Gefährten blicken auf Lindenhain'], m2: [NEBEL_IMG, 'Zwei Gefährten blicken über die Nebelhügel'], m3: [WALD_IMG, 'Zwei Gefährten am Rand des Waldes'], m4: [NORDMAUER_IMG, 'Zwei Gefährten vor der Palisade von Eldor'], m5: [BERGFRIED_IMG, 'Zwei Gefährten in der Gasse unter dem Bergfried'] }[id];
+  const MI = MISSIONS && MISSIONS.find(m => m.id === id); if (!I && MI && MI.introImg) return `<img class="finale portrait" src="${MI.introImg}" alt="${MI.title}">`; // eigenes Einstiegsbild pro Mission
   if (!I && CUR_ID === 'sonne') return `<img class="finale portrait" src="${sonneTitleImg()}" alt="Land der roten Sonne">`;
   return I ? `<img class="finale portrait" src="${I[0]}" alt="${I[1]}">` : '';
 }
