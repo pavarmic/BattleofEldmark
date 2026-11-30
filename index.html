@@ -4683,6 +4683,12 @@ function buildTerrain0() {
       const j = MAP_RIVER.findIndex(([c, r]) => c === h.c && r === h.r); if (j < 1 || j >= MAP_RIVER.length - 1) continue;
       const p0 = center(...MAP_RIVER[j - 1]), p1 = center(...MAP_RIVER[j + 1]); px = c0.x; py = c0.y; a = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
     }
+    const BG = STYLE === 'sonne' && OBJ_IMG.bruecke_gerade;
+    if (BG && BG.complete && BG.naturalWidth) { // gemalte rote Brücke (Michis Bild), in Wegrichtung gedreht
+      let rr = a + Math.PI / 2; while (rr > Math.PI / 2) rr -= Math.PI; while (rr < -Math.PI / 2) rr += Math.PI; rr = Math.max(-0.55, Math.min(0.55, rr));
+      const w = R * 1.95, h = w * BG.naturalHeight / BG.naturalWidth;
+      g.save(); g.translate(px, py); g.rotate(rr); shadowEll(g, 3, R * 1.0, w * 0.45, 5, 0.25); g.drawImage(BG, -w / 2, R * 1.12 - h, w, h); g.restore(); continue;
+    }
     g.save(); g.translate(px, py); g.rotate(a);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-R * 1.05, -6, R * 2.1, 15);
     for (let k = -R * 1.05; k < R * 1.05; k += 5) { g.fillStyle = Math.round(k / 5) % 2 ? '#9a6b3a' : '#a8784a'; g.fillRect(k, -8, 4.4, 16); g.strokeStyle = '#4a3018'; g.lineWidth = 0.7; g.strokeRect(k, -8, 4.4, 16); }
