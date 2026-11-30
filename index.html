@@ -4683,11 +4683,12 @@ function buildTerrain0() {
       const j = MAP_RIVER.findIndex(([c, r]) => c === h.c && r === h.r); if (j < 1 || j >= MAP_RIVER.length - 1) continue;
       const p0 = center(...MAP_RIVER[j - 1]), p1 = center(...MAP_RIVER[j + 1]); px = c0.x; py = c0.y; a = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI / 2;
     }
-    const BG = STYLE === 'sonne' && OBJ_IMG.bruecke_gerade;
-    if (BG && BG.complete && BG.naturalWidth) { // gemalte rote Brücke (Michis Bild), in Wegrichtung gedreht
-      let rr = a + Math.PI / 2; while (rr > Math.PI / 2) rr -= Math.PI; while (rr < -Math.PI / 2) rr += Math.PI; rr = Math.max(-0.55, Math.min(0.55, rr));
-      const w = R * 1.95, h = w * BG.naturalHeight / BG.naturalWidth;
-      g.save(); g.translate(px, py); g.rotate(rr); shadowEll(g, 3, R * 1.0, w * 0.45, 5, 0.25); g.drawImage(BG, -w / 2, R * 1.12 - h, w, h); g.restore(); continue;
+    const BG = STYLE === 'sonne' && OBJ_IMG.bruecke_oben;
+    if (BG && BG.complete && BG.naturalWidth) { // gemalte Brücke von oben (Michis Gemini-Bild), in Wegrichtung gedreht
+      const len = R * 2.5, w = len * BG.naturalWidth / BG.naturalHeight * 1.15;
+      g.save(); g.translate(px, py); g.rotate(a + Math.PI / 2);
+      g.fillStyle = 'rgba(10,30,40,0.25)'; g.fillRect(-w / 2 + 3, -len * 0.3, w, len * 0.6); // Schatten aufs Wasser
+      g.drawImage(BG, -w / 2, -len / 2, w, len); g.restore(); continue;
     }
     g.save(); g.translate(px, py); g.rotate(a);
     g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(-R * 1.05, -6, R * 2.1, 15);
@@ -8481,6 +8482,7 @@ const OBJ_SRC = {
   tier_fasan: 'img/sonne/tier_fasan.webp',
   bruecke: 'img/sonne/bruecke.webp',
   bruecke_gerade: 'img/sonne/bruecke-gerade.webp',
+  bruecke_oben: 'img/sonne/bruecke-oben.webp',
   fischmarkt: 'img/sonne/fischmarkt.webp',
   bogenmacher: 'img/sonne/bogenmacher.webp',
   dojo: 'img/sonne/dojo.webp',
