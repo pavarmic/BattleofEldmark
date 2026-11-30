@@ -8132,6 +8132,26 @@ function bambus0(g, tx, ty, s) {
 const HAUS_IMG = ['img/sonne/haus-0.webp', 'img/sonne/haus-1.webp', 'img/sonne/haus-2.webp', 'img/sonne/haus-3.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && HAUS_IMG.every(i => i.complete)) scheduleRebuild(); }; lazySrc(im, src); return im; });
 // Gemalte Stadthäuser für Hafenstädte (M.townHouses): Händlerhaus, Lagerhaus, enges Stadthaus, Fischerhaus
 const STADT_IMG = ['img/sonne/stadt-0.webp', 'img/sonne/stadt-1.webp', 'img/sonne/stadt-2.webp', 'img/sonne/stadt-3.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.townHouses) scheduleRebuild(); }; lazySrc(im, src); return im; });
+// Mauer nach der Schlacht (W.broken): verrußt, angekohlt, Risse, Schutt; je näher am Tor, desto schlimmer
+let BURN_TMP = null;
+function burntWall(g, MI, mx, my, L, mh, c, W) {
+  const w = Math.ceil(L * 1.04), h = Math.ceil(mh), gd = Math.min(...(W.gates || [c]).map(gc => Math.abs(c - gc))), near = Math.max(0, 1 - gd / 9);
+  BURN_TMP = BURN_TMP || document.createElement('canvas'); const t = BURN_TMP.getContext('2d'); BURN_TMP.width = w; BURN_TMP.height = h;
+  t.clearRect(0, 0, w, h); t.drawImage(MI, 0, 0, w, h); t.globalCompositeOperation = 'source-atop';
+  t.fillStyle = `rgba(38,28,20,${0.08 + near * 0.14})`; t.fillRect(0, 0, w, h); // Staub und Rauch überall
+  for (let i = 0; i < 2 + Math.round(near * 4); i++) { // Rußflecken, nach oben verlaufend
+    const k = hash(c, i, 91), bx = w * (0.1 + 0.8 * k), by = h * (0.45 + 0.4 * hash(c, i, 92)), r = h * (0.35 + 0.5 * hash(c, i, 93)) * (0.6 + near);
+    const gr = t.createRadialGradient(bx, by, 0, bx, by - r * 0.4, r); gr.addColorStop(0, `rgba(14,10,8,${0.3 + near * 0.3})`); gr.addColorStop(1, 'rgba(14,10,8,0)');
+    t.fillStyle = gr; t.beginPath(); t.ellipse(bx, by - r * 0.4, r * 0.7, r, 0, 0, 7); t.fill();
+  }
+  if (near > 0.4) { const gr = t.createLinearGradient(0, 0, 0, h * 0.5); gr.addColorStop(0, `rgba(10,7,5,${near * 0.55})`); gr.addColorStop(1, 'rgba(10,7,5,0)'); t.fillStyle = gr; t.fillRect(0, 0, w, h * 0.5); } // angekohlte Dachkante
+  t.globalCompositeOperation = 'source-over';
+  t.strokeStyle = 'rgba(20,14,10,0.75)'; t.lineWidth = 1.1; t.lineCap = 'round'; // Risse im Putz und in den Steinen
+  for (let i = 0; i < Math.round(1 + near * 3); i++) { let x = w * (0.15 + 0.7 * hash(c, i, 94)), y = h * (0.3 + 0.3 * hash(c, i, 95)); t.beginPath(); t.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (hash(c, i * 7 + j, 96) - 0.5) * 7; y += h * 0.1; t.lineTo(x, y); } t.stroke(); }
+  if (near > 0.75 && hash(c, 0, 100) > 0.4) for (let i = 0; i < 1; i++) { const ex = w * (0.2 + 0.6 * hash(c, i, 97)), ey = h * (0.5 + 0.3 * hash(c, i, 98)), er = 1.5 + 2 * hash(c, i, 99); const gr = t.createRadialGradient(ex, ey, 0, ex, ey, er * 3); gr.addColorStop(0, 'rgba(255,170,60,0.85)'); gr.addColorStop(0.4, 'rgba(200,70,20,0.4)'); gr.addColorStop(1, 'rgba(200,70,20,0)'); t.fillStyle = gr; t.beginPath(); t.arc(ex, ey, er * 3, 0, 7); t.fill(); } // Glut
+  g.drawImage(BURN_TMP, mx - L * 0.52, my - mh, L * 1.04, mh);
+  if (near > 0.2) for (let i = 0; i < Math.round(2 + near * 6); i++) { const rx = mx + (hash(c, i, 101) - 0.5) * L, ry = my + 2 + hash(c, i, 102) * 6, rr = 1.5 + hash(c, i, 103) * 3.5; g.fillStyle = hash(c, i, 104) > 0.5 ? '#7d7770' : '#5c5650'; g.beginPath(); g.ellipse(rx, ry, rr * 1.3, rr, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(20,14,10,0.35)'; g.fillRect(rx - rr, ry, rr * 2, 1); } // Schutt am Fuß der Mauer
+}
 // Aufgebrochenes Tor: dunkle Öffnung, zersplitterte Torflügel, Brandspuren
 function brokenGate(g, x, y, gw, gh) {
   const dw = gw * 0.2, top = y - gh * 0.46, bot = y - gh * 0.02;
@@ -8166,10 +8186,17 @@ function ruinHouse(g, x, y, s, hi) {
   g.strokeStyle = '#1a120c'; g.lineCap = 'round'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(x - w * 0.3, y - h * keep + 4); g.lineTo(x - w * 0.18, y - h * 0.85); g.moveTo(x + w * 0.25, y - h * keep + 2); g.lineTo(x + w * 0.05, y - h * 0.78); g.moveTo(x - w * 0.05, y - h * 0.5); g.lineTo(x + w * 0.32, y - h * 0.68); g.stroke();
 }
+function inTowerFoot(x, y) {
+  const W = CUR_M.wall, TI = OBJ_IMG.turm; if (!W.onRow) return false;
+  const hw = (center(1, W.row).x - center(0, W.row).x) / 2;
+  return W.towers.some(([c0, c1]) => { const ax = center(c0, W.row).x - hw, bx = center(c1 + 1, W.row).x - hw, tx = (ax + bx) / 2, ty = center(c0, W.row + 1).y + R * 0.55, w = (bx - ax) * 1.3, h = TI && TI.naturalWidth ? w * TI.naturalHeight / TI.naturalWidth : w;
+    return Math.abs(x - tx) < w * 0.5 && y > ty - h * 0.55 && y < ty + R * 0.7; });
+}
 function minka(g, x, y, s, k) {
   // townHouses: [c, r, Radius] – innen Stadthäuser, am Rand gemischt mit Landhäusern, außen nur Landhäuser
   let town = false;
   if (CUR_M && CUR_M.townHouses) { const [tc, tr, rad] = CUR_M.townHouses, tp = center(tc, tr), d = Math.hypot(x - tp.x, y - tp.y) / (R * 1.73); town = d < rad || (d < rad + 5 && hash(x | 0, y | 0, 67) > (d - rad) / 5); }
+  if (CUR_M && CUR_M.wall && CUR_M.wall.towers && inTowerFoot(x, y)) return; // kein Haus unter den großen Mauertürmen
   const hi = town ? STADT_IMG[Math.floor(hash(x | 0, y | 0, 66) * 4)] : HAUS_IMG[(k > 0.45 ? 0 : 2) + (hash(x | 0, y | 0, 64) > 0.5 ? 1 : 0)];
   if (hi && hi.complete && hi.naturalWidth && CUR_M && CUR_M.ruins && CUR_M.ruins.some(([rc, rr]) => { const q = center(rc, rr); return Math.hypot(x - q.x, y - q.y) < R * 0.95; })) { if (!OBJ_IMG.ruine0 || !OBJ_IMG.ruine0.naturalWidth) ruinHouse(g, x, y, s, hi); return; } // gemalte Ruinen kommen weiter unten, eine pro Feld
   if (hi && hi.complete && hi.naturalWidth) {
@@ -8320,7 +8347,7 @@ function drawTownWall(g, W) {
       const p = pts[i], q = pts[i + 1], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 + 6;
       if (W.onRow && ((terr(p.c, W.row) === 'T' && !W.towers) || (W.gates || []).includes(p.c))) continue; // neben dem Tor Mauer dahinter, damit keine Lücke zum Turm bleibt
       shadowEll(g, mx, my, L * 0.6, 5, 0.25);
-      g.drawImage(MI, mx - L * 0.52, my - mh, L * 1.04, mh);
+      if (W.broken) burntWall(g, MI, mx, my, L, mh, p.c, W); else g.drawImage(MI, mx - L * 0.52, my - mh, L * 1.04, mh);
     }
     // Holzleitern an der Innenseite (Süden), damit man sieht, wie die Verteidiger auf den Wehrgang kommen
     if (W.onRow) for (let i = 0; i < pts.length - 1; i++) {
@@ -8346,7 +8373,7 @@ function drawTownWall(g, W) {
       const x = (pts[i].x + pts[i + 1].x) / 2, y = (pts[i].y + pts[i + 1].y) / 2 + 6, gw = W.gateW ? L * (2 * W.gateW + 1) * 0.86 : GI.naturalWidth * sc * 1.15, gh = W.gateW ? gw * GI.naturalHeight / GI.naturalWidth * 0.82 : GI.naturalHeight * sc * 1.15;
       if (W.gateW) shadowEll(g, x, y, gw * 0.5, 7, 0.3);
       const BI = W.broken && OBJ_IMG.tor_kaputt; // gemaltes, zerstörtes Tor (Michi, Gemini)
-      if (ok(BI)) { const bw = gw * 1.12, bh = bw * BI.naturalHeight / BI.naturalWidth; g.drawImage(BI, x - bw / 2, y + bh * 0.06 - bh, bw, bh); }
+      if (ok(BI)) { const bw = gw * 1.12, bh = bw * BI.naturalHeight / BI.naturalWidth; g.save(); g.translate(x, y); g.transform(1, 0.3, 0, 1, 0, 0); g.drawImage(BI, -bw / 2, bh * 0.02 - bh, bw, bh); g.restore(); } // das Bild ist schräg von der Seite gemalt: gerade scheren, damit es in der Mauerlinie steht
       else { g.drawImage(GI, x - gw / 2, y - gh, gw, gh); if (W.broken) brokenGate(g, x, y, gw, gh); } // aufgebrochenes Tor (nach der Schlacht in M5)
     } }
     // große Türme (Michi: 4 Felder): Spalten c0..c1 auf der Mauer, eine Reihe tief in die Stadt
