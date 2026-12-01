@@ -4522,7 +4522,7 @@ const GROUND = { 'S': [222, 208, 164], 'R': [104, 150, 128], 'o': [136, 158, 84]
   'b': [56, 118, 176], 'd': [116, 166, 78], 's': [150, 146, 136], 'x': [150, 146, 136], 'm': [140, 138, 132], 't': [140, 138, 132], 'k': [154, 150, 140], 'z': [170, 150, 98],
   'c': [132, 164, 80], 'g': [118, 96, 62], 'y': [118, 96, 62], 'p': [126, 112, 70], 'q': [126, 112, 70], 'n': [126, 112, 70], 'r': [134, 116, 84], 'e': [120, 128, 84], 'a': [112, 158, 80], 'j': [128, 158, 84], 'i': [60, 122, 170], 'l': [146, 152, 88], 'W': [146, 152, 88], 'N': [126, 112, 70], 'B': [150, 146, 104], 'V': [150, 146, 104], 'K': [150, 146, 104], 'H': [118, 164, 76], 'F': [132, 150, 80], 'I': [116, 166, 78] };
 // Land der roten Sonne: helleres, türkises Grün und hellgraue Berge
-const GROUND_SONNE = { 'M': [128, 194, 164], 'T': [128, 194, 164], 'G': [168, 146, 98], 'S': [226, 214, 176], '.': [128, 194, 164], 'd': [128, 194, 164], 'o': [136, 196, 166], 'v': [138, 196, 166], 'f': [84, 150, 124], 'h': [186, 192, 188], 'R': [122, 182, 168], 'w': [60, 132, 170], 'b': [60, 132, 170], 'u': [96, 164, 184] };
+const GROUND_SONNE = { 'p': [128, 194, 164], 'M': [128, 194, 164], 'T': [128, 194, 164], 'G': [168, 146, 98], 'S': [226, 214, 176], '.': [128, 194, 164], 'd': [128, 194, 164], 'o': [136, 196, 166], 'v': [138, 196, 166], 'f': [84, 150, 124], 'h': [186, 192, 188], 'R': [122, 182, 168], 'w': [60, 132, 170], 'b': [60, 132, 170], 'u': [96, 164, 184] };
 const groundOf = t => (STYLE === 'sonne' && GROUND_SONNE[t]) || GROUND[t];
 const SOFT = new Set(['S', '.', 'f', 'h', 'v', 'd', 'z', 'o', 'c', 'a', 'j', 'l', 'W', 'I', 'H']), WET = new Set(['w', 'u', 'b', 'i']), ROADS = new Set(['d', 's', 'b', 't', 'k', 'y', 'n']);
 const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -5353,7 +5353,7 @@ function eldorGround(g, h, x, y) {
       }
     }
   } else if (h.t === 'r') cobbleDeco(g, h, x, y);
-  else if (WALLISH.has(h.t)) {
+  else if (WALLISH.has(h.t) && !(STYLE === 'sonne' && h.t === 'p')) {
     // Erdwall unter der Palisade
     g.fillStyle = 'rgba(110,84,52,0.55)'; g.beginPath(); g.ellipse(x, y + 3, R * 0.9, R * 0.55, 0, 0, 7); g.fill();
   }
@@ -5383,8 +5383,22 @@ function palisadeRun(g, h, x, y, links, skipR = 0) {
   for (const [dx, dy] of links) { const L = Math.hypot(dx, dy), s0 = Math.min(1, skipR / L); for (const off of [-8, -17]) { g.strokeStyle = '#5a3a1c'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + dx * s0, y + off + 6 + dy * s0); g.lineTo(x + dx, y + dy + off + 6); g.stroke(); } }
   pts.forEach(([sx, sy]) => stake(g, sx, sy, hash(Math.round(sx), Math.round(sy), 3)));
 }
+// Gemalte Palisade (Michi, Gemini): ein Stück pro Feld, nahtlos nach der x-Position; an den Enden das Endstück (links gespiegelt)
+function paintedPalisade(g, h, x, y) {
+  const PI = OBJ_IMG.palisade; if (!PI || !PI.complete || !PI.naturalWidth) return false;
+  const hw = (center(1, h.r).x - center(0, h.r).x) / 2, ht = R * 3.2, sc = ht / PI.naturalHeight, texLen = PI.naturalWidth * sc, foot = y + R * 0.45;
+  const isP = c => { const n = HEX.get(K(c, h.r)); return n && n.t === 'p'; }, L = isP(h.c - 1), Rt = isP(h.c + 1), EI = OBJ_IMG.palisade_ende, eok = EI && EI.complete && EI.naturalWidth;
+  shadowEll(g, x, foot - 2, hw * 1.05, 5, 0.22);
+  if ((!L || !Rt) && eok) { // Endstück
+    const eh = R * 3.0, ew = eh * EI.naturalWidth / EI.naturalHeight; g.save(); g.translate(x, 0); if (!L) g.scale(-1, 1); g.drawImage(EI, -hw - 1, foot + R * 0.05 - eh, ew, eh); g.restore(); return true;
+  }
+  const x0 = x - hw - 1, x1 = x + hw + 1; let xx = x0;
+  while (xx < x1) { const off = ((xx % texLen) + texLen) % texLen, w = Math.min(x1 - xx, texLen - off); g.drawImage(PI, off / sc, 0, w / sc, PI.naturalHeight, xx, foot - ht, w, ht); xx += w; }
+  return true;
+}
 function drawEldorTall(g, h, x, y) {
   const rn = n => hash(h.c, h.r, n);
+  if (h.t === 'p' && STYLE === 'sonne' && paintedPalisade(g, h, x, y)) return;
   if (h.t === 'p') {
     palisadeRun(g, h, x, y, wallLinks(h));
     if (MAP_BROOK && MAP_BROOK.some(([c, r]) => c === h.c && r === h.r)) {
@@ -8561,6 +8575,8 @@ const OBJ_SRC = {
   furt: 'img/sonne/furt.webp',
   kreuzung: 'img/sonne/kreuzung.webp',
   wassertor: 'img/sonne/wassertor.webp',
+  palisade: 'img/sonne/palisade.webp',
+  palisade_ende: 'img/sonne/palisade-ende.webp',
   graben: 'img/sonne/graben.webp'
 };
 const OBJ_IMG = {}; for (const k in OBJ_SRC) { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer) scheduleRebuild(); }; lazySrc(im, OBJ_SRC[k]); OBJ_IMG[k] = im; }
