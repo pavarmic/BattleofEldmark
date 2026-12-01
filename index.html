@@ -3712,6 +3712,7 @@ function introImg(id) {
   return I ? `<img class="finale portrait" src="${I[0]}" alt="${I[1]}">` : '';
 }
 function startMission(i) {
+  CAMP.roster = (CAMP.roster || []).filter(v => TYPES[v.type] && !TYPES[v.type].gate && !TYPES[v.type].ram); // ältere Spielstände hatten das eigene Stadttor (M5) im Heer
   ladeBilder(MISSIONS[i], CAMP.roster).then(() => startMission0(i));
 }
 function startMission0(i) {
