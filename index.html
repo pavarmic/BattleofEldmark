@@ -3789,17 +3789,18 @@ function reinforceSpots() {
   for (const [c, r] of S.mission.reinforce || []) if (HEX.has(K(c, r)) && isFinite(TER[terr(c, r)].cost) && !unitAt(c, r)) out.push([c, r]);
   return out;
 }
-function showReinforce() {
+function showReinforce(at) { // at = angetipptes Einstiegsfeld: dann landet die gewählte Einheit direkt dort
   const R0 = S.reserve || [], M = S.mission;
   const tile = (v, j) => { const t = (M.upgrade && M.upgrade[v.type]) || v.type; return `<div data-j="${j}" class="on"><img src="${figIcon(t, 0)}" alt=""><span>${unitNameT(t)}${v.lvl ? ' <b class="stars">' + '★'.repeat(v.lvl) + '</b>' : ''}</span></div>`; };
   const free = reinforceSpots().length;
   showStory(`Runde ${S.turn} · Reserve`, 'Nachschub holen',
-    free ? `<p>Wähle eine Einheit. Danach tippst du ein leuchtendes <b>Einstiegsfeld</b> auf der Karte an. Neue Einheiten dürfen erst in der nächsten Runde ziehen.</p><div class="pick">${R0.map(tile).join('')}</div>`
+    free ? `<p>Wähle eine Einheit.${at ? '' : ' Danach tippst du ein leuchtendes <b>Einstiegsfeld</b> auf der Karte an.'} Neue Einheiten dürfen erst in der nächsten Runde ziehen.</p><div class="pick">${R0.map(tile).join('')}</div>`
          : `<p>Alle Einstiegsfelder sind besetzt. Macht erst Platz!</p>`,
     [{ label: 'Zurück zur Schlacht', main: true }]);
   document.querySelectorAll('#story .pick div').forEach(d => d.onclick = () => {
     document.getElementById('story').classList.add('hidden');
     deselect(); S.placing = +d.dataset.j;
+    if (at) return reinforceClick(at);
     const z = reinforceSpots()[0]; if (z) ensureVisible(z[0], z[1]);
     showBanner('Nachschub', 'Tippe ein leuchtendes Einstiegsfeld an');
     updateUI();
@@ -4560,6 +4561,9 @@ function deselect() { S.sel = null; S.reach = null; S.shootSpots = null; S.targe
 async function onClick(h) {
   if (S && !S.busy && h && S.phase === 'deploy') return deployClick(h);
   if (S && !S.busy && S.phase === 'player' && S.placing != null) return h ? reinforceClick(h) : null;
+  // Freies Einstiegsfeld angetippt (und keine Einheit will dorthin ziehen): Liste der Reserve öffnen
+  if (S && !S.busy && S.phase === 'player' && h && S.mission.reinforce && S.reserve && S.reserve.length && !unitAt(h.c, h.r)
+      && reinforceSpots().some(([c, r]) => c === h.c && r === h.r) && !(S.sel && S.reach && S.reach.has(K(h.c, h.r)))) { deselect(); return showReinforce({ c: h.c, r: h.r }); }
   if (!S || S.busy || S.phase !== 'player' || !h) return;
   const u = unitAt(h.c, h.r);
   const s = S.sel;
