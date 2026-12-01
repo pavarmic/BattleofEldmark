@@ -8404,14 +8404,15 @@ function drawTownWall(g, W) {
   // gemalte Mauer und Tor von vorn (Michis Bild): Mauerstücke aneinandergereiht, Tor darüber, Ecktürme an den Enden
   const MI = OBJ_IMG.mauer2, TI = OBJ_IMG.turm, GI = OBJ_IMG.tor2, ok = im => im && im.complete && im.naturalWidth;
   if (ok(MI) && ok(TI) && ok(GI)) {
-    const L = Math.abs(pts[1].x - pts[0].x), sc = L * 1.04 / MI.naturalWidth, mh = MI.naturalHeight * sc;
+    const L = Math.abs(pts[1].x - pts[0].x), sc = L * 1.04 / MI.naturalWidth, mh = MI.naturalHeight * sc, wgs = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const p = pts[i], q = pts[i + 1], mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2 + 6;
       if (W.onRow && ((terr(p.c, W.row) === 'T' && !W.towers) || (W.gates || []).includes(p.c))) continue;
-      if ((W.waterGates || []).includes(p.c)) { waterGate(g, MI, mx, my, L, mh); continue; } // Wassertor: Bogen mit Gitter über dem Kanal // neben dem Tor Mauer dahinter, damit keine Lücke zum Turm bleibt
+      if ((W.waterGates || []).includes(p.c)) { wgs.push([mx, my]); continue; } // Wassertor: Bogen mit Gitter über dem Kanal // neben dem Tor Mauer dahinter, damit keine Lücke zum Turm bleibt
       shadowEll(g, mx, my, L * 0.6, 5, 0.25);
       if (W.broken) burntWall(g, MI, mx, my, L, mh, p.c, W); else g.drawImage(MI, mx - L * 0.52, my - mh, L * 1.04, mh);
     }
+    for (const [mx, my] of wgs) { const WI = OBJ_IMG.wassertor; if (ok(WI)) { g.save(); g.beginPath(); g.rect(mx - L * 0.52, my - mh, L * 1.04, mh * 0.5); g.clip(); g.drawImage(MI, mx - L * 0.52, my - mh, L * 1.04, mh); g.restore(); const h = mh * 0.62, w = h * WI.naturalWidth / WI.naturalHeight; g.drawImage(WI, mx - w / 2, my - h, w, h); } else waterGate(g, MI, mx, my, L, mh); } // Michis gemaltes Wassertor über die Nachbarstücke
     // Holzleitern an der Innenseite (Süden), damit man sieht, wie die Verteidiger auf den Wehrgang kommen
     if (W.onRow) for (let i = 0; i < pts.length - 1; i++) {
       const p = pts[i], q = pts[i + 1]; if (terr(p.c, W.row) !== 'M' || (p.c - W.c0) % 4 !== 2) continue;
@@ -8559,6 +8560,7 @@ const OBJ_SRC = {
   bach: 'img/sonne/bach.webp',
   furt: 'img/sonne/furt.webp',
   kreuzung: 'img/sonne/kreuzung.webp',
+  wassertor: 'img/sonne/wassertor.webp',
   graben: 'img/sonne/graben.webp'
 };
 const OBJ_IMG = {}; for (const k in OBJ_SRC) { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer) scheduleRebuild(); }; lazySrc(im, OBJ_SRC[k]); OBJ_IMG[k] = im; }
