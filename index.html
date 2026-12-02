@@ -739,7 +739,7 @@ async function exploreSecret(u) {
       nu.moved = nu.acted = true;
       fxText(nu, 'Verbündet!', '#9cff9c');
       img = { type: o.unit, side: 0 };
-      text = (o.unit === 'greif' ? `<img class="finale" src="${GREIF_IMG}" alt="Der Greif">` : '') + heroText(o.text || STORIES[o.unit]) + `<br><small>${TYPES[o.unit].art || 'Der'} ${TYPES[o.unit].name} kann ab der nächsten Runde handeln.</small>`;
+      text = (o.unit === 'greif' ? `<img class="finale" src="${GREIF_IMG}" alt="Der Greif">` : o.portrait ? `<img class="finale portrait tall" src="${o.portrait}" alt="${TYPES[o.unit].name}">` : '') + heroText(o.text || STORIES[o.unit]) + `<br><small>${TYPES[o.unit].art || 'Der'} ${TYPES[o.unit].name} kann ab der nächsten Runde handeln.</small>`;
       log(`${sec.name}: ${o.unit === 'shoki' ? '' : (TYPES[o.unit].art === 'Die' ? 'Eine ' : 'Ein ')}${TYPES[o.unit].name} schließt sich ${CUR_ID === 'eldmark' ? 'Eldmark' : 'euch'} an!`, 'p');
     } else text = STORIES.leer[0];
     title = 'Ein neuer Verbündeter!'; cls = 'ally';
