@@ -8402,11 +8402,12 @@ function inTowerFoot(x, y) {
 }
 // M8 (M.cityBlocks): große gemalte Stadtblöcke (Michis Gemini-Bilder), je einer füllt ein Häuserfeld
 const BLOCK_IMG = ['img/sonne/block-0.webp', 'img/sonne/block-1.webp', 'img/sonne/block-2.webp', 'img/sonne/block-3.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.cityBlocks) scheduleRebuild(); }; lazySrc(im, src); return im; });
+const RESIDENZ_IMG = (() => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.cityBlocks) scheduleRebuild(); }; lazySrc(im, 'img/sonne/residenz.webp'); return im; })();
 function cityBlock(g, h, x, y) {
   if (!CUR_M || !CUR_M.cityBlocks || hash(h.c, h.r, 240) > CUR_M.cityBlocks) return false;
-  const im = BLOCK_IMG[Math.floor(hash(h.c, h.r, 241) * BLOCK_IMG.length)]; if (!im || !im.complete || !im.naturalWidth) return false;
+  const rare = (h.c + h.r) % 2 === 0 && hash(h.c, h.r, 243) < 0.04, im = rare ? RESIDENZ_IMG : BLOCK_IMG[Math.floor(hash(h.c, h.r, 241) * BLOCK_IMG.length)]; if (!im || !im.complete || !im.naturalWidth) return false; // selten: Adelsresidenz
   if (CUR_M.wall && CUR_M.wall.towers && inTowerFoot(x, y + 14)) return false;
-  const w = R * 1.75, hh = w * im.naturalHeight / im.naturalWidth;
+  const w = R * (rare ? 1.95 : 1.75), hh = w * im.naturalHeight / im.naturalWidth;
   shadowEll(g, x + 5, y + 16, w * 0.48, 6, 0.32);
   g.save(); g.translate(x, y + 19); if (hash(h.c, h.r, 242) > 0.5) g.scale(-1, 1); g.drawImage(im, -w / 2, -hh, w, hh); g.restore();
   return true;
