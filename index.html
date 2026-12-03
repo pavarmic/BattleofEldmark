@@ -8401,7 +8401,7 @@ function inTowerFoot(x, y) {
     return Math.abs(x - tx) < w * 0.5 && y > ty - h * 0.55 && y < ty + R * 0.7; });
 }
 // M8 (M.cityBlocks): große gemalte Stadtblöcke (Michis Gemini-Bilder), je einer füllt ein Häuserfeld
-const BLOCK_IMG = ['img/sonne/block-0.webp', 'img/sonne/block-1.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.cityBlocks) scheduleRebuild(); }; lazySrc(im, src); return im; });
+const BLOCK_IMG = ['img/sonne/block-0.webp', 'img/sonne/block-1.webp', 'img/sonne/block-2.webp'].map(src => { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && CUR_M && CUR_M.cityBlocks) scheduleRebuild(); }; lazySrc(im, src); return im; });
 function cityBlock(g, h, x, y) {
   if (!CUR_M || !CUR_M.cityBlocks || hash(h.c, h.r, 240) > CUR_M.cityBlocks) return false;
   const im = BLOCK_IMG[Math.floor(hash(h.c, h.r, 241) * BLOCK_IMG.length)]; if (!im || !im.complete || !im.naturalWidth) return false;
