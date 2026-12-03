@@ -3628,7 +3628,7 @@ var BGM = (function () {
   }
   function unlock() { if (wanted()) update(true); }
   ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlock, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (wanted()) ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); if (song) song.pause(); } else if (wanted()) { ctx.resume(); if (running && mode === 'song') playSong(); } }); // iPhone hält den Song an, wenn man die App wechselt: beim Zurückkommen weiterspielen
   return { update };
 })();
 BGM.update();
