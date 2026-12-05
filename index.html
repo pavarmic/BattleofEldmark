@@ -3690,7 +3690,16 @@ function setupBattle(M, roster, opts) {
     roster.forEach((v, i) => { const sp = spotFor2(v, i); if (!sp) return; taken.add(K(sp[0], sp[1])); const u = addUnit((M.upgrade && M.upgrade[v.type]) || v.type, 0, sp[0], sp[1]); u.xp = u.xp0 = v.xp; u.lvl = u.lvl0 = v.lvl; u.kills = u.k0 = v.kills || 0; if (v.crys || (M.crysTypes && M.crysTypes.includes(v.type))) u.crys = true; u.hp = maxHp(u); }); // crysTypes: ältere Spielstände aus M5 hatten die Kristallwaffen noch nicht gespeichert
     (M.joinUnits || []).forEach((t, i) => { if (opts && opts.joins && !opts.joins.includes(i)) return; if (TYPES[t].protect && S.units.some(u => u.side === 0 && u.type === t)) return; const [c, r] = M.join[i]; const u = addUnit(t, 0, c, r); if (isAux(M, t)) u.aux = true; if (M.crysTypes && M.crysTypes.includes(t)) u.crys = true; });
     soulInit(M);
-    for (const [t, c, r] of M.ensure || []) if (!S.units.some(u => u.side === 0 && u.type === t)) { const sp = unitAt(c, r) ? freeNear(c, r) : [c, r]; if (sp) addUnit(t, 0, sp[0], sp[1]); } // Wegbegleiter, der sicher dabei sein muss
+    // Heldinnen nur einmal (Michi 2026-12-05: zwei Honoos): honoo/honoo_r, kokoro/kokoro_r, tamashi/_k/_s/_d zählen als dieselbe Person
+    const HFAM = t => /^(honoo|kokoro|tamashi)/.test(t) ? t.split('_')[0] : t;
+    for (const [t, c, r] of M.ensure || []) { // Wegbegleiter, der sicher dabei sein muss
+      if (S.units.some(u => u.side === 0 && HFAM(u.type) === HFAM(t))) continue;
+      const ri = S.reserve.findIndex(v => HFAM(v.type) === HFAM(t)), v = ri >= 0 ? S.reserve.splice(ri, 1)[0] : null; // steht sie in der Reserve, kommt sie mit
+      const sp = unitAt(c, r) ? freeNear(c, r) : [c, r]; if (!sp) continue;
+      const u = addUnit(t, 0, sp[0], sp[1]); if (v) { u.xp = u.xp0 = v.xp; u.lvl = u.lvl0 = v.lvl; u.kills = u.k0 = v.kills || 0; u.hp = maxHp(u); }
+    }
+    { const seenF = new Set(); S.units = S.units.filter(u => { if (u.side !== 0 || HFAM(u.type) === u.type && !/^(honoo|kokoro|tamashi)/.test(u.type)) return true; const f = HFAM(u.type); if (seenF.has(f)) return false; seenF.add(f); return true; });
+      S.reserve = S.reserve.filter(v => !/^(honoo|kokoro|tamashi)/.test(v.type) || !seenF.has(HFAM(v.type)) && (seenF.add(HFAM(v.type)), true)); }
     S.fired = {}; S.oniQ = []; S.banished = 0;
     for (const [t, c, r] of M.neutral || []) { const u = addUnit(t, 2, c, r, true); u.peace = true; u.dir = 1; }
     for (const [t, c, r, flag, lv] of M.enemy) { const u = addUnit(t, 1, c, r, flag === 'wild'); if (flag === 'wild') u.waitR = 3; if (flag === 'guard') u.guard = true; if (flag === 'tower') { u.guard = true; u.tower = true; } if (flag === 'wait') u.waitR = 3; if (flag === 'reserve') u.waitR = 6; /* Reserve hinter dem Fußvolk: schlägt zu, sobald der Kampf nah ist (M7) */ if (flag === 'camp') u.camp = true; if (flag === 'oni' || flag === 'oniHunt') { u.oni = true; if (flag === 'oni') u.guard = true; } /* Onis bewachen ihr Tor; wer zurückkehrt, jagt */ if (flag === 'jump') u.jump = true; /* M8: Onis kehren aus ihrem Dämonentor zurück, Schatten springen */ if (flag === 'sally') u.sally = true; if (flag === 'dormant') u.dormant = true; if (flag === 'rock') u.dormant = u.rock = true; u.post = [c, r]; foeVet(u, M); if (lv !== undefined) { u.lvl = lv; u.xp = LEVELS[lv]; u.hp = maxHp(u); } }
