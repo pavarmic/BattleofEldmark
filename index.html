@@ -8714,7 +8714,8 @@ function boote(g, x, y) {
 // Gemalte Kartenobjekte (Michi, Gemini): Baumhaus, Wegweiser, Fischerhütte, Leuchtturm, Felsen
 // Dinge am Fluss (Michi, Gemini): Breite in R, Fußpunkt unter der Feldmitte in R, Deckkraft (Fische schimmern durchs Wasser)
 const FLUSS_DECO = { weide: [1.9, 0.75, 1], steine: [1.45, 0.55, 1], fische: [1.15, 0.5, 0.8], schilf: [1.45, 0.6, 1] };
-const OBJ_SRC = {
+const OBJ_SRC = { stein0: 'img/sonne/seelenstein-0.webp', stein1: 'img/sonne/seelenstein-1.webp', stein2: 'img/sonne/seelenstein-2.webp', stein3: 'img/sonne/seelenstein-3.webp', blume0: 'img/sonne/blume-0.webp', blume1: 'img/sonne/blume-1.webp', blume2: 'img/sonne/blume-2.webp', blume3: 'img/sonne/blume-3.webp', // M9: Blumen aus Seelenkristallen (Michi, Gemini)
+
   baumhaus: 'img/sonne/baumhaus.webp',
   friedhof: 'img/sonne/friedhof.webp', // M8: Dämonentor am Friedhof (Michi, Gemini)
   tempeltor: 'img/sonne/tempel-tor.webp', // M8: Dämonentor im verfallenen Tempel (Michi, Gemini)
@@ -8984,13 +8985,13 @@ function figIcon(type, side) {
 }
 
 // ===== M9: Seelensteine (Michi): blaue Kristalle auf den Wiesen. Zieht Kokoro vorbei, werden sie zu Vögeln und fliegen davon =====
-function soulInit(M) { S.souls = (M.soulStones || []).map(([c, r]) => ({ c, r })); S.soulsFreed = 0; S.birds = []; }
+function soulInit(M) { S.souls = (M.soulStones || []).map(([c, r]) => ({ c, r })); S.soulsFreed = 0; S.birds = []; S.soulFlowers = []; }
 async function freeSouls(u, path) {
   if (!/^kokoro/.test(u.type)) return;
   const hit = S.souls.filter(s => path.some(([c, r]) => hexDist(c, r, s.c, s.r) <= 1));
   if (!hit.length) return;
   const now = performance.now();
-  hit.forEach((s, i) => { S.souls.splice(S.souls.indexOf(s), 1); S.soulsFreed++; soulBirds(s, now + i * 320); });
+  hit.forEach((s, i) => { S.souls.splice(S.souls.indexOf(s), 1); S.soulsFreed++; soulBirds(s, now + i * 320); S.soulFlowers.push({ c: s.c, r: s.r, t0: now + i * 320 + 500 }); }); // Michi: aus dem Kristall werden Blumen
   const tot = S.soulsFreed + S.souls.length;
   fxText(u, `Seele befreit! ${S.soulsFreed}/${tot}`, '#a8dcff');
   log(`${uname(u)} zieht an ${hit.length > 1 ? hit.length + ' Seelensteinen' : 'einem Seelenstein'} vorbei: blaue Vögel fliegen davon (${S.soulsFreed} von ${tot} befreit).`, 's');
@@ -9013,6 +9014,8 @@ function drawSouls(now) {
     rg.addColorStop(0, `rgba(150,215,255,${0.45 + 0.25 * pl})`); rg.addColorStop(1, 'rgba(120,190,255,0)');
     g.fillStyle = rg; g.beginPath(); g.arc(bx, by - 13, 34, 0, 7); g.fill();
     g.fillStyle = 'rgba(20,40,60,0.3)'; g.beginPath(); g.ellipse(bx + 2, by + 1, 15, 4.5, 0, 0, 7); g.fill();
+    const SI = OBJ_IMG['stein' + Math.floor(hash(s.c, s.r, 7) * 4)]; // Michis gemalte Seelenkristalle (Gemini)
+    if (SI && SI.complete && SI.naturalWidth) { const w = R * 1.3, h = w * SI.naturalHeight / SI.naturalWidth; g.drawImage(SI, bx - w / 2, by + 4 - h, w, h); continue; }
     for (const [dx, hgt, w, tilt] of [[-8, 18, 5.6, -0.32], [8, 15, 5.2, 0.3], [0, 27, 7, 0.04]]) {
       g.save(); g.translate(bx + dx, by); g.rotate(tilt);
       const cg = g.createLinearGradient(-w, 0, w, 0);
@@ -9022,6 +9025,17 @@ function drawSouls(now) {
       g.strokeStyle = `rgba(255,255,255,${0.5 + 0.4 * pl})`; g.beginPath(); g.moveTo(-w * 0.3, -2); g.lineTo(-w * 0.3, -hgt * 0.7); g.stroke();
       g.restore();
     }
+  }
+}
+function drawSoulFlowers(now) { // Michi: wo ein Seelenstein zersprungen ist, wachsen gemalte Blumen (Glockenblumen, Iris, Lilien, Vergissmeinnicht)
+  const g = ctx;
+  for (const f of S.soulFlowers) {
+    const { x, y } = center(f.c, f.r); if (!inView(x, y, 50)) continue;
+    const gr = Math.max(0, Math.min(1, (now - f.t0) / 1400)); if (!gr) continue;
+    const k = hash(f.c, f.r, 3), im = OBJ_IMG['blume' + Math.floor(hash(f.c, f.r, 7) * 4)];
+    if (!im || !im.complete || !im.naturalWidth) continue;
+    const e = 1 - (1 - gr) * (1 - gr), w = R * 1.7 * e, h = w * im.naturalHeight / im.naturalWidth, bx = x + (k - 0.5) * 12, by = y + 12;
+    g.save(); g.globalAlpha = Math.min(1, gr * 1.5); g.translate(bx, by); g.rotate(Math.sin(now / 1100 + k * 9) * 0.03); g.drawImage(im, -w / 2, -h, w, h); g.restore();
   }
 }
 function drawBirds(now) {
@@ -9143,6 +9157,7 @@ function render(now) {
   drawAmbientUnder(now);
   for (const g of S.mission.oniGates || []) { const gp = center(g.c, g.r); if (inView(gp.x, gp.y, 120)) drawOniGate(g, gp, now); }
   for (const sec of S.secrets) { const sp = center(sec.c, sec.r); if (inView(sp.x, sp.y)) drawSecret(sec, now); }
+  if (S.soulFlowers && S.soulFlowers.length) drawSoulFlowers(now);
   if (S.souls && S.souls.length) drawSouls(now);
   // Hohe Kartenobjekte (Baumhaus) über den Bäumen zeichnen
   for (const [kind, G] of MAP_GOALDECO) if (kind === 'baumhaus' || kind === 'fuchsbau') { const gp = center(G.c, G.r); if (inView(gp.x, gp.y, 140)) (kind === 'baumhaus' ? baumhaus : fuchsbau)(ctx, gp.x, gp.y); }
