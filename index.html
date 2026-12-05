@@ -3241,7 +3241,7 @@ const SONNE_MISSIONS = [
   "dusk": "nacht",
   "seaMist": true,
   "mist": true,
-  "boats": true,
+  "boats": true, "boatsOnce": true,
   "title": "Yumenoshima",
   "sub": "Der Hafen der Träume",
   "harbor": [12, 10, 22, 27],
@@ -4022,7 +4022,7 @@ function missionResult(win) {
 const BOAT_MV = 4; // alle Boote sind gleich schnell
 function moveCost(u, c, r) {
   const t = terr(c, r);
-  if (S && S.boats && u.side === 0 && t === 'w') return 1; // im Boot über das Wasser
+  if (S && S.boats && u.side === 0 && t === 'w') return u.ashore ? Infinity : 1; // im Boot über das Wasser (M4: wer an Land gegangen ist, bleibt an Land)
   if (TYPES[u.type].swim) return t === 'w' || t === 'u' || (t === 'b' && u.peace) ? 1 : Infinity; // schwimmt nur im Fluss (der friedliche Drache taucht unter Brücken durch)
   const WD = wallDef();
   if (TYPES[u.type].ram && S && S.mission && S.mission.ramRoad && 'db'.includes(t)) return 0.5; // M7: auf der Straße rollt der Rammbock schneller
@@ -4600,6 +4600,7 @@ async function moveUnit(u, reach, k) {
   await animMove(u, path);
   const n = reach.get(k);
   u.c = n.c; u.r = n.r; u.steps = n.steps; u.moved = true;
+  if (S.mission.boatsOnce && terr(u.c, u.r) !== 'w') u.ashore = true; // M4: Boote bleiben am Ufer liegen
   if (u.side === 0 && S.souls && S.souls.length) await freeSouls(u, path);
   if (u.side === 0) await exploreSecret(u);
   if (u.side === 0 && terr(u.c, u.r) === 'u' && S.mission && S.mission.wolves && !S.wolvesCalled) await callWolves();
