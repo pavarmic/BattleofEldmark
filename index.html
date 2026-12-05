@@ -92,6 +92,8 @@
   .story .pick img{width:44px;height:44px;border-radius:50%;background:radial-gradient(#fff6dc,#c9a85a)}
   .story .pick .stars{color:var(--gold)}
   .story .aux{color:#6f6f6f}.unitAux{color:#a8a8a8}
+  #reinfBtn{position:absolute;left:10px;top:10px;z-index:5;padding:9px 14px;border-radius:22px;background:linear-gradient(#4a9a55,#2b6234);color:#fff;border:2px solid #a8f0b0;font:bold 15px Georgia,serif;box-shadow:0 2px 10px #0008,0 0 12px #8fe39a88;cursor:pointer}
+  #reinfBtn.hidden{display:none}
   .story .pickCount{font-weight:bold;margin:6px 0}
   .story .missions li{padding:5px 8px;border-radius:6px}
   .story .missions li.cur{background:var(--panel2);border-left:3px solid var(--gold)}
@@ -328,6 +330,7 @@
     <div id="banner" class="banner"></div>
     <div id="event" class="event hidden"></div>
     <div class="zoom"><button id="zoomOut" title="Verkleinern">−</button><button id="zoomFit" title="Ganze Karte">⤢</button><button id="zoomIn" title="Vergrößern">+</button></div>
+    <button id="reinfBtn" class="reinf hidden">Nachschub</button>
     <div id="overlay" class="hidden"><div class="box"><h2 id="ovTitle"></h2><p id="ovText"></p><button class="main" id="ovBtn">Nochmal spielen</button></div></div>
   </div>
   <aside>
@@ -9281,8 +9284,8 @@ function render(now) {
     const act = S.placing != null, pl = 0.5 + 0.5 * Math.sin(now / 300);
     ctx.setLineDash([4, 3]);
     for (const [c, r] of S.mission.reinforce) { const p = center(c, r); if (!inView(p.x, p.y)) continue; hexPath(ctx, p.x, p.y, R - 4);
-      if (act && !unitAt(c, r)) { ctx.fillStyle = `rgba(140,255,160,${0.2 + 0.2 * pl})`; ctx.fill(); }
-      ctx.strokeStyle = act ? 'rgba(160,255,170,0.95)' : 'rgba(160,255,170,0.45)'; ctx.lineWidth = act ? 2.5 : 1.5; ctx.stroke(); }
+      if (!unitAt(c, r)) { ctx.fillStyle = `rgba(140,255,160,${(act ? 0.25 : 0.22) + (act ? 0.2 : 0.16) * pl})`; ctx.fill(); }
+      ctx.strokeStyle = act ? 'rgba(160,255,170,0.95)' : `rgba(160,255,170,${0.6 + 0.3 * pl})`; ctx.lineWidth = act ? 2.5 : 2; ctx.stroke(); }
     ctx.setLineDash([]);
   }
   const sel = S.sel;
@@ -9485,6 +9488,8 @@ function updateUI() {
     : `Runde ${S.turn} · Dein Zug · ${alive(0).filter(u => !isDone(u)).length} Einheiten bereit`);
   document.getElementById('endTurn').disabled = !(S.phase === 'player' || S.phase === 'deploy') || S.busy;
   document.getElementById('endTurn').innerHTML = S.phase === 'deploy' ? 'Aufstellung fertig' : 'Runde beenden <kbd>E</kbd>';
+  { const rb = document.getElementById('reinfBtn'), n = (S.mission && S.mission.reinforce && S.reserve && S.phase === 'player') ? S.reserve.length : 0;
+    rb.classList.toggle('hidden', !n); rb.textContent = `Nachschub (${n})`; rb.disabled = S.busy; }
   document.getElementById('undoBtn').disabled = !(S.sel && S.sel.undo && !S.sel.acted) || S.busy;
 
   const info = document.getElementById('info');
@@ -9558,6 +9563,7 @@ document.getElementById('zoomIn').onclick = () => setZoom(zoom * 1.25);
 document.getElementById('zoomOut').onclick = () => setZoom(zoom / 1.25);
 document.getElementById('zoomFit').onclick = () => setZoom(fitZoom());
 document.getElementById('undoBtn').onclick = undo;
+document.getElementById('reinfBtn').onclick = () => { if (S && !S.busy && S.phase === 'player') { S.placing = null; showReinforce(); } };
 document.getElementById('newGame').onclick = showMenu;
 
 const help = document.getElementById('help');
