@@ -3626,6 +3626,7 @@ var BGM = (function () {
     button();
     const M = S && S.mission, m = M && M.song ? 'song' : M && M.music ? M.music : M && M.seaMist ? 'nebel' : M && M.dusk ? 'nacht' : 'tal';
     if (m !== mode) { mode = m; if (running) { timers.forEach(clearTimeout); timers = []; startDrone(); phrase(); nature(); if (mode === 'song') playSong(); else stopSong(); } seaMode(); }
+    else if (mode === 'song' && running && song && song._src !== M.song) playSong(); // Mission mit anderem Song (M8 -> M9): Lied wechseln
     if (!wanted()) { if (ctx) stop(); return; }
     if (ctx || gesture) start();
   }
