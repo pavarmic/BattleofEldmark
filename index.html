@@ -3958,7 +3958,13 @@ function showMenu() {
   document.querySelectorAll('ol.missions li').forEach((li, i) => {
     if (i >= MISSIONS.length) return;
     li.style.cursor = 'pointer'; li.title = 'Antippen: direkt diese Mission spielen';
-    li.onclick = () => { if (!CAMP) newCampaign(); CAMP.mission = i; startMission(i); };
+    li.onclick = () => {
+      if (!CAMP) newCampaign();
+      // Mission 1 antippen mit Fortschritt: fragen, ob ganz neu (Heer auf 0) oder mit den Veteranen (Michi 2026-12-05)
+      if (i === 0 && (CAMP.mission > 0 || CAMP.roster.some(v => v.xp || v.lvl))) return showStory('Mission 1', 'Von vorne beginnen?', `<p>Dein Heer hat schon Veteranen mit Sternen. Willst du die Kampagne <b>ganz neu</b> beginnen (alle Sterne und Verbündeten weg), oder Mission 1 mit deinem jetzigen Heer spielen?</p>`,
+        [{ label: 'Ganz neu beginnen', main: true, fn: () => { newCampaign(); startMission(0); } }, { label: 'Mit meinem Heer spielen', fn: () => { CAMP.mission = 0; startMission(0); } }, { label: 'Abbrechen', fn: showMenu }]);
+      CAMP.mission = i; startMission(i);
+    };
   });
 }
 function battleStats() {
