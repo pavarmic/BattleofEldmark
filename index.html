@@ -4294,6 +4294,7 @@ async function coverFire(att, def) {
 }
 async function doAttack(att, def) {
   const cls = att.side === 0 ? 'p' : 'e';
+  if (def.rock && def.dormant) { def.dormant = false; fxText(def, 'Knirsch …', '#d8d4cc'); } // M6: angegriffener Felsen wird zum Steinkrieger
   if (def.side === 1 && att.side !== 1) alarm(def);
   await coverFire(att, def);
   if (att.hp <= 0) return;
