@@ -388,6 +388,22 @@
   <p>Auf der Karte liegen sechs geheimnisvolle Orte (Steinkreise, Ruinen, Höhlen), die violett schimmern. Zieh eine deiner Einheiten darauf, um sie zu erkunden. Vielleicht schließt sich euch ein Greif, ein Eichenhüter oder ein Werbär an … vielleicht weckt ihr aber auch einen Höhlentroll oder den Gruftfürsten. Und manche Orte sind einfach seit langer Zeit verlassen.</p>
   <h4>Erfahrung</h4>
   <p>Jeder verursachte Schadenspunkt bringt 1 Erfahrung, ein Sieg über eine Einheit +10. Mit 15, 40 und 75 Erfahrung steigt eine Einheit eine Stufe auf (★): +1 Angriff, +1 Verteidigung, +4 LP. Halte deine Veteranen am Leben!</p>
+  <h4>Land der roten Sonne: Sonderregeln ☀</h4>
+  <p style="margin:2px 0 6px">Zum Ausprobieren gibt es im Menü der Kampagne die <b>Lehrstunde der roten Sonne</b>.</p>
+  <ul>
+    <li>🔥 <b>Brandpfeile:</b> Honoo und die Bogenschützinnen treffen Holzkrieger stärker und setzen sie in Brand: 3 Runden lang je 4 Schaden.</li>
+    <li>🗿 <b>Steinhaut:</b> Pfeile richten gegen Steinkrieger nur ein Drittel aus. Die Spitzhacke des Bauern mit Netz schlägt gegen Stein viel stärker zu.</li>
+    <li>🕸️ <b>Netz:</b> Wer vom Netz getroffen wird, kommt ein Feld weniger weit (zwei Netze: zwei Felder). Jede Runde löst er sich ein Stück.</li>
+    <li>💠 <b>Jadehaut:</b> Gewöhnliche Waffen richten gegen Jade fast nichts aus. Kristallwaffen und Magie treffen voll. Jadeblitze reichen 2 Felder weit und setzen Häuser in Brand.</li>
+    <li>◆ <b>Kristallwaffen:</b> Tamashis Kristallschwert ist am stärksten und wird nie stumpf. Die Kristallwaffen der Helfer nutzen sich in manchen Missionen an Jade ab (Rauten im Infofeld). Ein Schmied schärft sie wieder.</li>
+    <li>🏮 <b>Heldinnen:</b> Fällt Kokoro oder Tamashi, ist die Schlacht verloren. Wer sonst noch überleben muss, steht in den Missionszielen.</li>
+    <li>⚑ <b>Banner erobern:</b> Zieh eine Einheit auf ein goldenes Banner, dann wird es blau. Manche Banner sind erst frei, wenn kein Seelenloser daneben steht, oder nach einem anderen Banner (Nummern).</li>
+    <li>⚔ <b>Armee auswählen und Aufstellung:</b> Vor manchen Missionen wählst du, wer mitzieht, und stellst sie auf die goldenen Startfelder (eigene Einheit antippen = Plätze tauschen). Hilfstruppen wie der Rammbock helfen nur in dieser Mission.</li>
+    <li>➕ <b>Nachschub:</b> Wer in der Reserve wartet, kommt über die grün leuchtenden Einstiegsfelder: freies grünes Feld antippen oder im Menü „Nachschub“. Neue Einheiten ziehen erst in der nächsten Runde.</li>
+    <li>🧱 <b>Mauern:</b> Wer auf den Zinnen steht, ist gut geschützt. Fußvolk klettert über Sturmleitern (blaue Fähnchen), Reiter nicht. Tore halten viel aus, der Rammbock bricht sie.</li>
+    <li>👹 <b>Onis</b> kehren nach zwei Runden aus ihrem Dämonentor zurück. Nur Shōki bannt sie für immer, wenn er den letzten Schlag führt.</li>
+    <li>Was in einer Mission sonst noch besonders ist, steht im Menü unter <b>Missionsziele</b>.</li>
+  </ul>
   <h4>Tipps</h4>
   <ul>
     <li>Stell Schildwachen nach vorn, sie schlagen mit voller Kraft zurück.</li>
@@ -882,6 +898,7 @@ async function tryCapture(u, quiet) {
   if (!f || S.captured[f.id]) return false;
   const miss = (f.needs || []).filter(id => !S.captured[id]).map(id => S.mission.captures.find(x => x.id === id).name);
   if (miss.length) { if (!quiet) { log(`${f.name}: erst ${miss.join(' und ')} erobern!`, 'e'); fxText(u, 'Noch nicht!', '#ffd27a'); } return false; }
+  if (f.after && !(f.after in S.fired)) { if (!quiet) { log(`${f.name} ist noch nicht dran!`, 'e'); fxText(u, 'Noch nicht!', '#ffd27a'); } return false; } // Banner erst nach einem Ereignis (Lehrstunde der roten Sonne)
   if (f.who && ![].concat(f.who).includes(u.type)) { const wn = TYPES[[].concat(f.who)[0]].name.split(' ')[0]; if (!quiet) { log(`${f.name}: Nur ${wn} kann hierher!`, 'e'); fxText(u, 'Nur ' + wn + '!', '#ffd27a'); } return false; }
   if (f.clear && alive(1).some(e => !e.wild && hexDist(e.c, e.r, f.c, f.r) <= f.clear)) { if (!quiet) { log(`${f.name} ist erst frei, wenn kein Seelenloser mehr in der Nähe steht!`, 'e'); fxText(u, 'Noch besetzt!', '#ffd27a'); } return false; }
   if (f.guarded && alive(1).some(e => e.guard)) { if (!quiet) { log(`${f.name} ist erst frei, wenn die Wächter gefallen sind!`, 'e'); fxText(u, 'Bewacht!', '#ffd27a'); } return false; }
@@ -3079,6 +3096,8 @@ const TUTORIAL = {
  },
  "outro": "Die Übungsgegner sind besiegt! {HERO} nickt zufrieden.<br><br>Du kennst jetzt alles Wichtige: Ziehen, Angreifen, Gelände, Heilen und geheime Orte. Die Eldmark wartet auf ihren Befreier."
 };
+// Lehrstunde der roten Sonne (Michi 2026-12-06: eigenes Tutorial für die vielen Sonderregeln)
+const TUTORIAL_SONNE = {"id": "tutorial_sonne", "style": "sonne", "title": "Die Lehrstunde der roten Sonne", "sub": "Übungshof vor Kirisato", "skirmish": true, "tutorial": true, "map": ["fffhh....ff...hhff", "f.......ffRR...h.f", "..v......fRR.....f", "..v...........h...", "..........h.......", "dddddddddddddddddd", "..........hh......", "......RR..........", "f.....RR..v...ff..", "ff...fff..vv.fff.f", "fff..ffff....fffff"], "crysWear": 3, "units": [["kokoro", 0, 3, 5], ["honoo", 0, 2, 4], ["tamashi_k", 0, 2, 6], ["netzbauer", 0, 4, 4], ["reisbauer", 0, 4, 6]], "reserve": [{"type": "samurai", "crys": true}, {"type": "yumi"}], "slots": [[1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [3, 4], [4, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [2, 6], [3, 6], [4, 6], [2, 7], [3, 7]], "reinforce": [[0, 4], [0, 5], [0, 6]], "enemy": [], "secrets": [], "secretDeck": [], "goal": null, "foeLvl": 0, "foeUp": 0, "decos": [], "startTrig": true, "intro": "Bevor Kokoro, Honoo und Tamashi gegen die Seelenlosen ziehen, üben sie auf dem Hof vor Kirisato. Tamashi hat aus Strohballen und alten Rüstungen Übungsgegner gebaut, und ein paar echte Seelenlose haben sich auch verirrt.<br><br>Hier lernst du die <b>Sonderregeln</b> der roten Sonne: Brandpfeile, Steinhaut, Netze, Jade und Kristall, Nachschub und Banner. Wie man zieht und angreift, zeigt dir die Lehrstunde der Eldmark.<br><br><b>Zuerst die Aufstellung:</b> Tippe eine deiner Einheiten an und dann ein <b>goldenes Startfeld</b>. Tippst du auf eine andere eigene Einheit, tauschen beide den Platz. Bist du zufrieden, drück <b>Aufstellung fertig</b>.", "goalText": "Lerne die Sonderregeln der roten Sonne und erobere zum Schluss das Banner am Dōjō. Fällt Tamashi, ist die Übung verloren.", "triggers": [{"id": "start", "turn": 1, "look": [11, 5], "lookR": 2, "spawn": [["holz", 11, 4], ["holz", 11, 6]], "shout": "Knarz!", "place": "Lehrstunde · Feuer", "title": "Holzkrieger!", "img": "holz", "imgSide": 1, "log": "Zwei Holzkrieger stapfen über den Hof!", "text": "Zwei <b>Holzkrieger</b> kommen über den Weg. Holz hat einen großen Feind: <b>Feuer</b>.<br><br><b>Brandpfeile:</b> Honoo und alle Bogenschützinnen schießen Brandpfeile. Gegen Holz treffen sie stärker, und der Holzkrieger <b>brennt</b> danach drei Runden lang, jede Runde 4 Schaden.<br><br><b>Tipp:</b> Erst anzünden, dann zurückziehen und das Feuer arbeiten lassen."}, {"id": "welle2", "after": "start", "cleared": true, "look": [14, 5], "lookR": 2, "spawn": [["stein", 14, 4], ["stein", 14, 6]], "shout": "Grrrmm", "place": "Lehrstunde · Stein", "title": "Steinkrieger!", "img": "stein", "imgSide": 1, "log": "Zwei Steinkrieger erwachen!", "text": "Jetzt kommen zwei <b>Steinkrieger</b>. Sie sind langsam, aber sehr zäh.<br><br><b>Steinhaut:</b> Pfeile prallen ab, sie richten nur ein Drittel aus. Feuer hilft hier nicht.<br><br><b>Spitzhacke:</b> Der <b>Bauer mit Netz</b> trägt auch eine Spitzhacke. Gegen Stein schlägt er viel stärker zu.<br><br><b>Netz:</b> Trifft der Bauer, verheddert sich der Gegner und kommt eine Runde lang langsamer voran. Zwei Netze halten ihn fast fest."}, {"id": "nachschub", "after": "welle2", "turn": 1, "look": [0, 5], "lookR": 1, "place": "Lehrstunde · Nachschub", "title": "Die Reserve", "img": "samurai", "log": "Nachschub wartet am Westrand.", "text": "Nicht alle Kämpfer sind gleich mitgezogen: Ein <b>Samurai</b> und eine <b>Bogenschützin</b> warten in der <b>Reserve</b>.<br><br>Ganz links leuchten <b>grüne Einstiegsfelder</b>. Tippe ein freies grünes Feld an und wähle, wer kommen soll. (Oder im Menü: <b>Nachschub</b>.) Neue Einheiten dürfen erst in der nächsten Runde ziehen.<br><br><small>In der Kampagne wählst du vor vielen Missionen selbst, wer mitzieht (<b>Armee auswählen</b>). Wer zu Hause bleibt, wartet genau so in der Reserve. Hilfstruppen wie der Rammbock helfen nur in einer Mission.</small>"}, {"id": "welle3", "after": "welle2", "cleared": true, "look": [15, 5], "lookR": 2, "spawn": [["jade", 15, 5], ["holz", 15, 3]], "shout": "…", "place": "Lehrstunde · Jade", "title": "Ein Jadekrieger!", "img": "jade", "imgSide": 1, "log": "Ein Jadekrieger formt sich aus grünem Nebel!", "text": "Aus grünem Nebel formt sich ein <b>Jadekrieger</b>, der stärkste der Seelenlosen.<br><br><b>Jadehaut:</b> Gewöhnliche Schwerter und Pfeile prallen fast ganz ab. Nur <b>Kristallwaffen</b> treffen voll, und Magie.<br><br><b>Kristallwaffen:</b> Tamashis Kristallschwert ist am stärksten und wird nie stumpf. Der Samurai aus der Reserve hat auch eine Kristallklinge, aber sie nutzt sich an Jade ab: Die blauen Rauten ◆ im Infofeld zeigen, wie viele Treffer sie noch hält. Der <b>Schmied</b> unten in der Werkstatt schärft sie wieder.<br><br><b>Jadeblitze:</b> Der Jadekrieger schießt 2 Felder weit. Tamashis Klinge fängt die Hälfte ab.<br><br><small>Aber Vorsicht: <b>Fällt Tamashi, ist die Schlacht verloren.</b> Das gilt in der ganzen Kampagne, genau wie für Kokoro.</small>"}, {"id": "ende", "after": "welle3", "cleared": true, "look": [16, 5], "lookR": 2, "place": "Lehrstunde · Banner", "title": "Erobert das Banner!", "img": "kokoro", "log": "Jetzt das Banner am Dōjō erobern!", "text": "Geschafft, der Hof ist frei! Fehlt nur noch eins: <b>Banner erobern</b>.<br><br>In vielen Missionen gewinnt ihr nicht, indem ihr alle Feinde besiegt, sondern indem ihr wichtige Orte erobert. Ein <b>goldenes Banner</b> ist noch frei, ein <b>blaues</b> gehört euch. Zieh einfach eine Einheit darauf.<br><br><small>Manche Banner sind erst frei, wenn kein Seelenloser mehr daneben steht, manche erst nach einem anderen (dann tragen sie Nummern). Was genau gilt, steht immer im Menü unter <b>Missionsziele</b>.</small>"}], "captures": [{"id": "schmied", "c": 10, "r": 8, "name": "Werkstatt des Schmieds", "deco": "werkstatt", "sharpen": true, "img": "netzbauer", "place": "In der Werkstatt", "title": "Der Schmied", "text": "In der Werkstatt glüht die Esse. Der alte Schmied nimmt eure Kristallklingen und Pfeilspitzen, und mit jedem Hammerschlag funkeln sie heller.<br><br><small>Alle Kristallwaffen sind wieder scharf. In der Kampagne gibt es so einen Schmied nur an wenigen Orten!</small>"}, {"id": "dojo", "c": 16, "r": 5, "name": "Dōjō", "deco": "dojo", "after": "ende", "win": true, "img": "tamashi_k", "place": "Am Dōjō", "title": "Bestanden!", "text": "Kokoro hisst das Banner über dem Dōjō. Tamashi nickt zufrieden und steckt das Kristallschwert in die Scheide."}], "tips": {"brand": {"title": "Es brennt!", "img": "honoo", "text": "Der Holzkrieger hat Feuer gefangen. Er verliert jetzt drei Runden lang jede Runde 4 Lebenspunkte, auch wenn ihn keiner mehr angreift."}, "netz": {"title": "Im Netz!", "img": "netzbauer", "text": "Der Gegner hängt im Netz und kommt in seiner nächsten Runde ein Feld weniger weit. Ein zweites Netz bremst ihn noch mehr. Jede Runde löst er sich ein Stück."}, "prallt": {"title": "Prallt ab!", "img": "yumi", "text": "Pfeile prallen an Steinhaut ab. Schick lieber den <b>Bauern mit der Spitzhacke</b> oder Kokoro mit dem Schwert."}, "jade": {"title": "Prallt ab!", "img": "tamashi_k", "text": "Gewöhnliche Waffen kratzen Jade kaum. Lass <b>Tamashi</b> mit dem Kristallschwert zuschlagen, oder den Samurai mit seiner Kristallklinge."}, "kristall": {"title": "Die Klinge nutzt sich ab", "img": "samurai", "text": "Jeder Treffer gegen Jade kostet die Kristallklinge eine Raute ◆. Ist sie stumpf, prallt sie wie ein normales Schwert ab. Der <b>Schmied</b> in der Werkstatt schärft sie wieder."}, "nachschub": {"title": "Verstärkung!", "img": "samurai", "text": "Die Einheit ist da. Sie darf in der nächsten Runde ziehen und angreifen."}}, "outro": "Die Übung ist bestanden! Tamashi lächelt: „Jetzt seid ihr bereit.“<br><br>Du kennst jetzt Brandpfeile, Steinhaut, Netze, Jade und Kristall, Nachschub und Banner. Später warten noch mehr Überraschungen: <b>Mauern</b> mit Sturmleitern, Tore und den <b>Rammbock</b>, Reiterei, Dämonen, die nur Shōki bannen kann … Alles Wichtige steht in der <b>Anleitung</b> und bei jeder Mission unter <b>Missionsziele</b>."};
 // ---------- Land der roten Sonne: Missionen ----------
 const SONNE_MISSIONS = [
  {
@@ -3846,7 +3865,23 @@ function reinforceClick(h) {
   u.xp = u.xp0 = v.xp; u.lvl = u.lvl0 = v.lvl; u.kills = u.k0 = v.kills || 0; if (v.crys || (M.crysTypes && M.crysTypes.includes(v.type))) u.crys = true; u.hp = maxHp(u);
   u.moved = u.acted = true; if (v.aux) u.aux = true;
   fxText(u, 'Nachschub!', '#9cff9c'); log(`${uname(u)} kommt als Nachschub aufs Schlachtfeld.`, 's');
-  updateUI();
+  updateUI(); tut('nachschub');
+}
+// Lehrstunde der roten Sonne: erst Aufstellung, Reserve (Samurai, Bogenschützin) kommt über die grünen Einstiegsfelder
+function startSonneTutorial() {
+  if (CUR_ID !== 'sonne') useCampaign('sonne');
+  const M = TUTORIAL_SONNE;
+  ladeBilder(M, M.reserve).then(() => {
+    setupBattle(M);
+    S.reserve = M.reserve.map(r => ({ ...vet(r.type), ...r }));
+    showStory('Lehrstunde', M.title, `<img class="finale portrait" src="${sonneTitleImg()}" alt="Land der roten Sonne"><p>${heroText(M.intro)}</p><div class="goal"><b>Ziel:</b> ${M.goalText}</div>`,
+      [{ label: 'Aufstellen', main: true, fn: () => {
+        S.phase = 'deploy'; S.dsel = null;
+        showBanner('Aufstellung', 'Tippe eine Einheit an, dann ein goldenes Startfeld');
+        log('Aufstellung: Tippe eine deiner Einheiten an und dann ein leuchtendes Startfeld (oder eine andere Einheit zum Tauschen). Dann „Aufstellung fertig“.', 's');
+        updateUI();
+      } }], 'kokoro');
+  });
 }
 function startTutorial() {
   if (CUR_ID !== 'eldmark') useCampaign('eldmark');
@@ -3962,6 +3997,7 @@ function showMenu() {
       [{ label: 'Ja, neu beginnen', main: true, fn: () => { newCampaign(); startMission(0); } }, { label: 'Abbrechen', fn: showMenu }]);
   } });
   if (eld) { btns.push({ label: 'Lehrstunde (Tutorial)', fn: startTutorial }); btns.push({ label: 'Freies Gefecht', fn: startSkirmish }); }
+  else if (CUR_ID === 'sonne' && !fight) btns.push({ label: 'Lehrstunde der roten Sonne (Tutorial)', fn: startSonneTutorial });
   btns.push({ label: 'Anleitung', fn: () => { help.classList.remove('hidden'); help.dataset.back = '1'; } });
   btns.push({ label: '‹ Alle Kampagnen', fn: showCampaigns });
   const won = CAMP && CAMP.mission >= MISSIONS.length;
@@ -3997,9 +4033,10 @@ function battleStats() {
 function missionResult(win) {
   const M = S.mission;
   if (M.tutorial) {
+    const sonne = M.id === 'tutorial_sonne';
     showStory('Lehrstunde', win ? 'Bestanden!' : 'Noch einmal üben?',
-      win ? `<p>${heroText(M.outro)}</p>` : `<p>Diesmal hat die Aschhorde gewonnen. Macht nichts, Übung macht den Meister!</p>`,
-      [{ label: CAMP ? 'Zum Menü' : 'Kampagne starten', main: true, fn: () => { if (CAMP) showMenu(); else { newCampaign(); startMission(0); } } }, { label: 'Nochmal üben', fn: startTutorial }], 'held');
+      win ? `<p>${heroText(M.outro)}</p>` : `<p>Diesmal ${sonne ? 'haben die Seelenlosen' : 'hat die Aschhorde'} gewonnen. Macht nichts, Übung macht den Meister!</p>`,
+      [{ label: CAMP ? 'Zum Menü' : 'Kampagne starten', main: true, fn: () => { if (CAMP) showMenu(); else { newCampaign(); startMission(0); } } }, { label: 'Nochmal üben', fn: sonne ? startSonneTutorial : startTutorial }], sonne ? 'kokoro' : 'held');
     return;
   }
   if (M.skirmish) {
@@ -4289,15 +4326,17 @@ async function doAttack(att, def) {
 // Brandpfeile, Netze, Pfeile auf Stein
 function onHit(att, def) {
   const A = TYPES[att.type], D = TYPES[def.type];
-  if (A.fire && D.wood) { def.burn = 3; def.burnBy = att; fxText(def, 'Brennt!', '#ffb050', 250); log(`${uname(def)} fängt Feuer!`, att.side === 0 ? 'p' : 'e'); }
-  if (A.net) { def.netted = Math.min(2, (def.netted || 0) + 1); fxText(def, def.netted > 1 ? 'Fest im Netz!' : 'Im Netz!', '#e8dcc0', 250); log(`${uname(def)} verheddert sich im Netz.`, att.side === 0 ? 'p' : 'e'); }
-  if (catOf(att.type) === 'bogen' && D.stone) fxText(def, 'Prallt ab!', '#d8d4cc', 250);
+  const mine = att.side === 0; // Lehrstunde der roten Sonne: Tipps beim ersten Mal
+  if (A.fire && D.wood) { def.burn = 3; def.burnBy = att; fxText(def, 'Brennt!', '#ffb050', 250); log(`${uname(def)} fängt Feuer!`, att.side === 0 ? 'p' : 'e'); if (mine) tut('brand'); }
+  if (A.net) { def.netted = Math.min(2, (def.netted || 0) + 1); fxText(def, def.netted > 1 ? 'Fest im Netz!' : 'Im Netz!', '#e8dcc0', 250); log(`${uname(def)} verheddert sich im Netz.`, att.side === 0 ? 'p' : 'e'); if (mine) tut('netz'); }
+  if (catOf(att.type) === 'bogen' && D.stone) { fxText(def, 'Prallt ab!', '#d8d4cc', 250); if (mine) tut('prallt'); }
   if (isWarded(def)) fxText(def, 'Unverwundbar!', '#bfe8ff', 250);
-  else if (D.jadeSkin && !(A.crystal || att.crys) && !A.magic) fxText(def, 'Prallt ab!', '#9affd0', 250);
+  else if (D.jadeSkin && !(A.crystal || att.crys) && !A.magic) { fxText(def, 'Prallt ab!', '#9affd0', 250); if (mine) tut('jade'); }
   if (D.jadeSkin && att.crys && !A.crystal && S.mission.crysWear) { // Kristallwaffen nutzen sich an Jade ab (M6, Michis Idee)
     att.wear = (att.wear ?? S.mission.crysWear) - 1;
     if (att.wear <= 0) { att.crys = false; att.dull = true; fxText(att, 'Klinge stumpf!', '#c8f4ff', 400); log(`Die Kristallwaffe von ${uname(att)} ist stumpf.`, 'e'); }
     else fxText(att, `Kristall: noch ${att.wear}`, '#c8f4ff', 400);
+    if (mine) tut('kristall');
   }
   if (A.bolt) { // grüne Blitze setzen Häuser in Brand
     const h = [[def.c, def.r], ...neighbors(def.c, def.r)].find(([c, r]) => terr(c, r) === 'v' && !(S.fires || []).includes(K(c, r)));
