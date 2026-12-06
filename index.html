@@ -5048,6 +5048,7 @@ function bush(g, x, y, s) {
   shadowEll(g, x + 2, y + 1, s, s * 0.35, 0.2);
   g.fillStyle = '#4f8f3a'; g.beginPath(); g.arc(x - s * 0.4, y - s * 0.3, s * 0.55, 0, 7); g.arc(x + s * 0.4, y - s * 0.3, s * 0.5, 0, 7); g.arc(x, y - s * 0.6, s * 0.55, 0, 7); g.fill();
   g.fillStyle = 'rgba(200,240,140,0.3)'; g.beginPath(); g.arc(x - s * 0.2, y - s * 0.8, s * 0.22, 0, 7); g.fill();
+  if (CUR_M && CUR_M.frost) { g.fillStyle = 'rgba(244,248,255,0.92)'; g.beginPath(); g.ellipse(x - s * 0.35, y - s * 0.62, s * 0.5, s * 0.26, 0, Math.PI, 0); g.ellipse(x + s * 0.4, y - s * 0.6, s * 0.45, s * 0.24, 0, Math.PI, 0); g.ellipse(x, y - s * 0.95, s * 0.5, s * 0.3, 0, Math.PI, 0); g.fill(); } // M10: Schneehauben
 }
 function conifer(g, tx, ty, s) {
   g.fillStyle = '#5a3d22'; g.fillRect(tx - 1.3, ty - 4, 2.6, 5);
@@ -8363,10 +8364,26 @@ function kirsche0(g, tx, ty, s) {
 // Gemalte Kiefern und Bambus (Bild-KI, von Michi)
 const KIEFER_IMG = ['img/sonne/kiefer-0.webp', 'img/sonne/kiefer-1.webp'].map(plantImg), BAMBUS_IMG = ['img/sonne/bambus-0.webp', 'img/sonne/bambus-1.webp'].map(plantImg);
 function plantImg(src) { const im = new Image(); im.onload = () => { if (STYLE === 'sonne' && terrainLayer && [...KIEFER_IMG, ...BAMBUS_IMG].every(i => i.complete)) scheduleRebuild(); }; lazySrc(im, src); return im; }
+// M10 (Michi): Bäume im Schnee: auf jede Oberkante der gemalten Äste fällt Schnee, der Rest wird etwas heller und kühler
+function snowImg(im) {
+  if (im._snow) return im._snow;
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data, N = Math.max(4, Math.round(h * 0.035));
+  for (let x = 0; x < w; x++) {
+    let run = N + 1; // Abstand zur letzten Lücke darüber
+    for (let y = 0; y < h; y++) {
+      const i = (y * w + x) * 4; if (p[i + 3] < 60) { run = 0; continue; } run++;
+      const k = run <= N ? 0.9 * (1 - (run - 1) / N) ** 0.7 : 0, cool = 0.18;
+      for (const [j, t] of [[0, 238], [1, 245], [2, 255]]) p[i + j] = p[i + j] + (t - p[i + j]) * Math.max(k, cool);
+    }
+  }
+  g.putImageData(d, 0, 0); return (im._snow = c);
+}
 function paintedPlant(g, imgs, tx, ty, h, salt) {
-  const im = imgs[hash(tx | 0, ty | 0, salt) > 0.5 ? 1 : 0];
+  let im = imgs[hash(tx | 0, ty | 0, salt) > 0.5 ? 1 : 0];
   if (!im || !im.complete || !im.naturalWidth) return false;
-  const w = h * im.naturalWidth / im.naturalHeight;
+  if (CUR_M && CUR_M.frost) im = snowImg(im);
+  const w = h * im.width / im.height;
   g.save(); g.translate(tx, ty + 2); if (hash(tx | 0, ty | 0, salt + 1) > 0.5) g.scale(-1, 1); g.drawImage(im, -w / 2, -h, w, h); g.restore();
   return true;
 }
@@ -8382,6 +8399,7 @@ function kiefer0(g, tx, ty, s) {
   }
 }
 function bambus0(g, tx, ty, s) {
+  if (CUR_M && CUR_M.frost) return kiefer0(g, tx, ty, s * 0.85); // M10: im Schnee wächst kein Bambus, nur Kiefern
   if (BAMBUS_IMG && BAMBUS_IMG[0].complete && BAMBUS_IMG[0].naturalWidth) { shadowEll(g, tx + 2, ty + 1, s * 0.6, s * 0.22); paintedPlant(g, BAMBUS_IMG, tx, ty, s * 2.5 + 5, 86); return; }
   for (let i = 0; i < 3; i++) {
     const bx = tx + (i - 1) * 2.6, top = ty - s * (1.6 + 0.35 * hash(tx | 0, ty | 0, i)), lean = (i - 1) * 1.2;
