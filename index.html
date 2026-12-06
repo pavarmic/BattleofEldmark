@@ -4027,7 +4027,7 @@ function moveCost(u, c, r) {
   if (TYPES[u.type].swim) return t === 'w' || t === 'u' || (t === 'b' && u.peace) ? 1 : Infinity; // schwimmt nur im Fluss (der friedliche Drache taucht unter Brücken durch)
   const WD = wallDef();
   if (TYPES[u.type].ram && S && S.mission && S.mission.ramRoad && 'db'.includes(t)) return 0.5; // M7: auf der Straße rollt der Rammbock schneller
-  if (TYPES[u.type].drake && 'wau'.includes(t)) return 0.5; // im Wasser pfeilschnell (Michi: Drache war zu langsam)
+  if (TYPES[u.type].drake && 'waugi'.includes(t)) return 0.5; // im Wasser pfeilschnell (Michi: Drache war zu langsam)
   if (t === 'a' && S && S.mission && S.mission.brookBarrier && !TYPES[u.type].fly) return Infinity; // M7: der Bach ist zu tief, nur über die Furten // der Wasserdrache schwimmt durch Bach, Graben, Kanal und Wassertor
   if (t === 'M' && u.side !== WD && isLadder(c, r) && !NO_LADDER.has(u.type) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
   if ((t === 'M' || t === 'T') && u.side !== WD) return Infinity; // Wehrgang und Türme: nur für die Verteidiger
