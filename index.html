@@ -4820,7 +4820,7 @@ function marbleGround(g, hexes) {
 }
 function frostGround(g, hexes) {
   for (const h of hexes) {
-    if (WET.has(h.t) || h.t === 'a') continue;
+    if (WET.has(h.t)) continue; // Bachufer ('a') bekommt auch Schnee (Michi)
     const { x, y } = center(h.c, h.r), up = 1 - h.r / Math.max(1, ROWS - 1);
     const a = Math.min(0.94, 0.84 + 0.08 * up + landNoise(x * 1.7, y * 1.7) * 0.05); // festgetretener Schnee (Michi), Gras schaut kaum noch durch
     g.save(); hexPath(g, x, y, R + 0.8); g.clip();
@@ -5016,7 +5016,7 @@ function buildTerrain0() {
     for (let it = 0; it < 3; it++) { const q = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1]; q.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]); } q.push(pts[pts.length - 1]); pts = q; }
     g.lineCap = 'round'; g.lineJoin = 'round';
     if (!(CUR_M && CUR_M.waterImg && stripAlong(g, OBJ_IMG.bach, pts, R * 2.9))) // M7: gemalter Bach (Michi, Gemini)
-    for (const [w, col] of [[15, 'rgba(70,110,50,0.5)'], [10, '#3f7aa8'], [6, '#6aa6d0'], [1.6, 'rgba(225,242,255,0.75)']]) {
+    for (const [w, col] of (CUR_M && CUR_M.frost ? [[19, 'rgba(252,253,255,0.95)'], [13, 'rgba(190,215,235,0.9)'], [10, '#3f7aa8'], [6, '#6aa6d0'], [1.6, 'rgba(225,242,255,0.75)']] /* M10: Schneeufer */ : [[15, 'rgba(70,110,50,0.5)'], [10, '#3f7aa8'], [6, '#6aa6d0'], [1.6, 'rgba(225,242,255,0.75)']])) {
       g.strokeStyle = col; g.lineWidth = w * ((CUR_M && CUR_M.brookW) || 1); /* M7: breiterer Bach vom Schrein */ g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
     }
   }
