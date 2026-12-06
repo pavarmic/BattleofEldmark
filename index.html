@@ -4761,11 +4761,15 @@ function frostGround(g, hexes) {
   for (const h of hexes) {
     if (WET.has(h.t) || h.t === 'a') continue;
     const { x, y } = center(h.c, h.r), up = 1 - h.r / Math.max(1, ROWS - 1);
-    const a = Math.min(0.8, 0.28 + 0.42 * up + landNoise(x * 1.7, y * 1.7) * 0.12 + (hash(h.c, h.r, 61) - 0.5) * 0.08);
+    const a = Math.min(0.94, 0.84 + 0.08 * up + landNoise(x * 1.7, y * 1.7) * 0.05); // festgetretener Schnee (Michi), Gras schaut kaum noch durch
     g.save(); hexPath(g, x, y, R + 0.8); g.clip();
     const rg = g.createRadialGradient(x, y, R * 0.2, x, y, R * 1.25);
-    rg.addColorStop(0, `rgba(240,246,252,${a})`); rg.addColorStop(1, `rgba(222,234,246,${a * 0.85})`);
+    rg.addColorStop(0, `rgba(236,240,245,${a})`); rg.addColorStop(1, `rgba(218,226,236,${a})`);
     g.fillStyle = rg; g.fillRect(x - R - 2, y - R - 2, 2 * R + 4, 2 * R + 4);
+    // festgetreten: graublaue Trittspuren und Schleifspuren
+    for (let i = 0; i < 7; i++) { const rn = n => hash(h.c, h.r, 120 + i * 5 + n); const px = x + (rn(0) - 0.5) * R * 1.5, py = y + (rn(1) - 0.5) * R * 1.2, an = rn(2) * 6.28;
+      g.fillStyle = `rgba(150,165,185,${0.18 + rn(3) * 0.12})`; g.beginPath(); g.ellipse(px, py, 2.2, 3.6, an, 0, 7); g.fill(); g.beginPath(); g.ellipse(px + Math.cos(an) * 5, py + Math.sin(an) * 5, 2.2, 3.6, an, 0, 7); g.fill(); }
+    if (hash(h.c, h.r, 140) < 0.5) { g.strokeStyle = 'rgba(160,175,195,0.18)'; g.lineWidth = 3; g.beginPath(); const o = (hash(h.c, h.r, 141) - 0.5) * R; g.moveTo(x - R, y + o); g.quadraticCurveTo(x, y + o + (hash(h.c, h.r, 142) - 0.5) * R, x + R, y + o * 0.6); g.stroke(); }
     for (let i = 0; i < 4; i++) { const rn = n => hash(h.c, h.r, 70 + i * 3 + n); g.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * up})`; g.beginPath(); g.ellipse(x + (rn(0) - 0.5) * R * 1.4, y + (rn(1) - 0.5) * R * 1.1, 6 + rn(2) * 10, 3 + rn(2) * 4, 0, 0, 7); g.fill(); }
     g.restore();
   }
