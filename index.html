@@ -4075,7 +4075,7 @@ function moveCost(u, c, r) {
   if (TYPES[u.type].ram && S && S.mission && S.mission.ramRoad && 'db'.includes(t)) return 0.5; // M7: auf der Straße rollt der Rammbock schneller
   if (TYPES[u.type].drake && 'waugi'.includes(t)) return 0.5; // im Wasser pfeilschnell (Michi: Drache war zu langsam)
   if (t === 'a' && S && S.mission && S.mission.brookBarrier && !TYPES[u.type].fly) return Infinity; // M7: der Bach ist zu tief, nur über die Furten // der Wasserdrache schwimmt durch Bach, Graben, Kanal und Wassertor
-  if (t === 'M' && u.side !== WD && isLadder(c, r) && !NO_LADDER.has(u.type) && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
+  if (t === 'M' && u.side !== WD && isLadder(c, r) && !NO_LADDER.has(u.type) && catOf(u.type) !== 'reiter' && !TYPES[u.type].cav && !TYPES[u.type].ram && !TYPES[u.type].siege) return 2; // Sturmleiter: Fußvolk klettert auf den Wehrgang
   if ((t === 'M' || t === 'T') && u.side !== WD) return Infinity; // Wehrgang und Türme: nur für die Verteidiger
   if (TYPES[u.type].drake && S && S.mission && S.mission.dragonFly) return 1; // ab M9 fliegt Tamashi mit dem Drachen durch die Wolken (Michi)
   if (TYPES[u.type].fly) return 1; // fliegt über alles hinweg, auch über Mauern, Türme und Häuser
@@ -4091,7 +4091,7 @@ function moveCost(u, c, r) {
 }
 // Stadtmauer: vom Wehrgang oder Turm kommt man nicht nach draußen; durchs Tor nur, wenn es offen (zerstört) ist
 // Pferde, Wölfe und Reiter kommen keine Leiter hoch
-const NO_LADDER = new Set(['jadegeneral', 'jadekav', 'kaltwind', 'suedwind', 'ritter', 'hirsch', 'wolf', 'dunkelwolf']);
+const NO_LADDER = new Set(['kokoro_r', 'honoo_r', 'jadegeneral', 'jadekav', 'kaltwind', 'suedwind', 'ritter', 'hirsch', 'wolf', 'dunkelwolf']);
 const wallDef = () => { const W = S && S.mission && S.mission.wall; return W && W.def !== undefined ? W.def : 0; }; // wer die Mauer verteidigt (M7: die Seelenlosen)
 const isLadder = (c, r) => { const W = S && S.mission && S.mission.wall; return !!(W && W.ladders && r === W.row && W.ladders.includes(c)); };
 function overWall(c, r, nc, nr) {
