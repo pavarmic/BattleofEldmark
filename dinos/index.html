@@ -45,6 +45,7 @@
   <span class="res" title="Bernstein">🟠 <span id="rA">0</span></span>
   <span class="res" title="Dinos / Plätze im Gehege">🦖 <span id="rD">0</span></span>
   <button class="tb" id="pauseBtn">⏸</button>
+  <button class="tb" id="restartBtn" title="Neustart">↻</button>
   <button class="tb" id="helpBtn">?</button>
 </div>
 <div id="goal"></div>
@@ -64,6 +65,11 @@
     <li><b>Pause</b>: In Ruhe Befehle geben, dann weiter.</li>
   </ul>
   <button id="startBtn">Ans Licht!</button>
+</div></div>
+<div class="modal" id="restartM" style="display:none"><div class="card">
+  <h1>Neu starten?</h1><p>Die Mission beginnt von vorn. Alles, was du gesammelt und gefangen hast, ist dann weg.</p>
+  <button id="restartYes">Ja, neu starten</button>
+  <button id="restartNo" style="background:#2f3a27;border-color:#5d6c48">Nein, weiterspielen</button>
 </div></div>
 <div class="modal" id="endM" style="display:none"><div class="card" id="endC"></div></div>
 <script>
@@ -826,6 +832,9 @@ function topUI(){
 document.getElementById('pauseBtn').onclick = ()=>{ G.paused=!G.paused; const b=document.getElementById('pauseBtn'); b.textContent=G.paused?'▶':'⏸'; b.classList.toggle('on',G.paused); toast(G.paused?'Pause – du kannst trotzdem Befehle geben.':'Weiter geht’s!',2); };
 document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
 document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none'; if(!G.started){ G.started=true; } else { G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); } resize(); };
+document.getElementById('restartBtn').onclick = ()=>{ G.wasPaused=G.paused; G.paused=true; document.getElementById('restartM').style.display='flex'; };
+document.getElementById('restartNo').onclick = ()=>{ document.getElementById('restartM').style.display='none'; G.paused=G.wasPaused; };
+document.getElementById('restartYes').onclick = ()=>location.reload();
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
