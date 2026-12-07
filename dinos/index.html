@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dinos">
 <title>Echsenreiter – Prototyp</title>
-<meta name="claude:search" content="A real-time strategy game prototype in the browser. You gather berries and wood, build a base around a cave, tame wild dinosaurs and free masked dinosaurs controlled by a machine, then destroy its transmitter mast. Overgrown modern ruins seen from above with simple drawn figures, made for phone touch controls.">
+<meta name="claude:search" content="A real-time strategy game prototype in the browser. You pick a hunting team of up to six, tame wild dinosaurs with lure fruit and bring three of them back to the cave exit while masked dinosaurs controlled by a machine hunt you. Overgrown modern ruins seen from above with simple drawn figures, made for phone touch controls.">
 <style>
   :root{--bg:#141a12;--panel:#22281ecc;--ink:#eef0e2;--muted:#b4bba0;--gold:#f0c95a;--blue:#4a8fe0;--red:#e0483e;--line:#4a5538}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,15 +35,19 @@
   .card p{margin:0 0 10px}
   .card button{display:block;width:100%;margin-top:12px;padding:12px;font:700 17px system-ui;border-radius:10px;border:1px solid var(--gold);background:#6b4f15;color:#fff;cursor:pointer}
   .card ul{padding-left:18px;margin:6px 0 10px}
+  .trow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #3a4530}
+  .trow .tn{flex:1}.trow .tn small{display:block;color:var(--muted);font-size:12.5px}
+  .trow button,#diff button{display:inline-block;width:auto;margin:0;padding:6px 13px;font-size:18px;background:#2f3a27;border-color:#5d6c48}
+  .trow b.c{min-width:22px;text-align:center;font-size:18px}
+  #diff button{flex:1;font-size:15px}#diff button.on{background:#6b4f15;border-color:var(--gold)}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="top">
-  <span class="res" title="Beeren">🫐 <span id="rB">0</span></span>
-  <span class="res" title="Holz">🪵 <span id="rH">0</span></span>
-  <span class="res" title="Bernstein">🟠 <span id="rA">0</span></span>
-  <span class="res" title="Dinos / Plätze im Gehege">🦖 <span id="rD">0</span></span>
+  <span class="res" title="Lockfrüchte">🍎 <span id="rL">0</span></span>
+  <span class="res" title="Gefangene Dinos">🦖 <span id="rD">0</span></span>
+  <span class="res" title="Zeit">⏱ <span id="rT">0:00</span></span>
   <button class="tb" id="pauseBtn">⏸</button>
   <button class="tb" id="restartBtn" title="Neustart">↻</button>
   <button class="tb" id="helpBtn">?</button>
@@ -54,17 +58,26 @@
 <div id="bar"><div id="selInfo"></div><div id="btns"></div></div>
 <div class="modal" id="intro"><div class="card">
   <h1>Echsenreiter</h1>
-  <h2>Prototyp · Mission 1: Ans Licht</h2>
+  <h2>Prototyp · Mission 1: Die erste Jagd</h2>
   <p>Tausende Jahre lang lebte unsere Sippe in den Höhlen unter der Erde. Oben, so erzählten die Alten, hatte das Feuer der Bomben den Himmel verdunkelt, um die Sonnenkraft der bösen Maschine zu brechen.</p>
-  <p>Heute steigen wir zum ersten Mal ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
-  <p>Doch im Nordosten blinkt ein roter Mast. Die Maschine ist erwacht – und ihre Dinos tragen eiserne Masken.</p>
+  <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
+  <p>Fangt drei Dinos und bringt sie heil zum Höhlenausgang zurück. Aber Vorsicht: Im Nordosten blinkt ein roter Mast. Die Maschine ist erwacht, und ihre Dinos tragen eiserne Masken.</p>
   <ul>
     <li><b>Antippen</b> wählt eine Figur, <b>Doppeltippen</b> alle gleichen in der Nähe.</li>
-    <li>Dann <b>Ziel antippen</b>: Boden = laufen, Busch/Baum = sammeln, Feind = angreifen.</li>
-    <li>Mit einem Finger <b>ziehen</b> verschiebt die Karte, mit zwei Fingern zoomen.</li>
-    <li><b>Pause</b>: In Ruhe Befehle geben, dann weiter.</li>
+    <li>Dann <b>Ziel antippen</b>: Boden = laufen, Feind = angreifen.</li>
+    <li><b>Fängerin</b> + Dino antippen = fangen (kostet 1 🍎 Lockfrucht). Neue Lockfrüchte gibt es an Beerenbüschen.</li>
+    <li>Ein Finger <b>ziehen</b> = Karte verschieben, zwei Finger = zoomen, <b>⏸</b> = Pause.</li>
   </ul>
-  <button id="startBtn">Ans Licht!</button>
+  <button id="startBtn">Team zusammenstellen</button>
+</div></div>
+<div class="modal" id="teamM" style="display:none"><div class="card">
+  <h1>Dein Jagdtrupp</h1>
+  <h2>Wähle bis zu 6 Mitglieder aus der Höhle</h2>
+  <div id="teamList"></div>
+  <p id="teamHint" style="color:var(--muted);font-size:14px"></p>
+  <p style="margin:14px 0 4px"><b>Schwierigkeit</b></p>
+  <div id="diff" style="display:flex;gap:8px"></div>
+  <button id="goBtn">Ans Licht!</button>
 </div></div>
 <div class="modal" id="restartM" style="display:none"><div class="card">
   <h1>Neu starten?</h1><p>Die Mission beginnt von vorn. Alles, was du gesammelt und gefangen hast, ist dann weg.</p>
@@ -95,6 +108,7 @@ const U = {
   sammler:  {name:'Sammler',       hp:30,  spd:55,  dmg:2,  rng:16, cd:1.2, r:8,  sight:110, human:true},
   speer:    {name:'Speerträger',   hp:60,  spd:55,  dmg:7,  rng:20, cd:1.0, r:9,  sight:140, human:true},
   faengerin:{name:'Fängerin',      hp:40,  spd:64,  dmg:3,  rng:16, cd:1.2, r:8,  sight:150, human:true},
+  bogen:    {name:'Bogenschützin', hp:38,  spd:58,  dmg:6,  rng:115, cd:1.3, r:8, sight:170, human:true, ranged:true},
   raptor:   {name:'Raptor',        hp:70,  spd:96,  dmg:8,  rng:20, cd:0.8, r:11, sight:160, dino:'raptor'},
   raptor_s: {name:'Raptor-Reiter', hp:110, spd:100, dmg:13, rng:22, cd:0.8, r:12, sight:170, dino:'raptor', saddle:true},
   dreihorn: {name:'Dreihorn',      hp:220, spd:40,  dmg:15, rng:26, cd:1.6, r:18, sight:130, dino:'dreihorn', herb:true},
@@ -188,22 +202,20 @@ function setupMission(){
   addBld('mast', 53, 6, 1);
   // Büsche und Bäume
   [[11,27],[12,28],[11,30],[13,31],[10,25],[9,34],[12,34],[15,30],[16,28],[18,33],[20,36],[22,31],[17,24],[5,24]]
-    .forEach(([x,y])=>addNode('beeren',x,y,80));
+    .forEach(([x,y])=>addNode('beeren',x,y,2));
   for(let k=0;k<70;k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
     if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5 && dist(x,y,54,7)>4) addNode('holz',x,y,60); }
   [[3,25],[4,26],[2,27],[3,36],[4,37],[15,36],[16,37]].forEach(([x,y])=>addNode('holz',x,y,60));
-  [[20,25],[36,26],[43,16],[39,10],[25,8]].forEach(([x,y])=>{ // Bernstein an Ruinen
+  [].forEach(([x,y])=>{ // (Bernstein: kommt auf die Strategie-Ebene)
     for(let r=1;r<4;r++){ let ok=false; for(let a=0;a<8&&!ok;a++){ const X=x+Math.round(Math.cos(a)*r),Y=y+Math.round(Math.sin(a)*r);
       if(inMap(X,Y)&&(tile[ti(X,Y)]===0||tile[ti(X,Y)]===5)&&!block[ti(X,Y)]){ addNode('bernstein',X,Y,15); ok=true; } } if(ok) break; } });
   // Unsere Leute
   const p = (tx,ty)=>[tx*T+T/2, ty*T+T/2];
-  for(let i=0;i<4;i++) addUnit('sammler', ...p(10+(i%2), 31+Math.floor(i/2)), 0);
-  addUnit('speer', ...p(9,28), 0); addUnit('speer', ...p(10,28), 0);
-  addUnit('faengerin', ...p(9,33), 0);
   // Wilde Pflanzenfresser (fangbar)
-  addUnit('dreihorn', ...p(19,30), 2); addUnit('dreihorn', ...p(21,29), 2);
-  addUnit('langhals', ...p(15,18), 2); addUnit('langhals', ...p(9,19), 2);
-  addUnit('dreihorn', ...p(38,33), 2); addUnit('langhals', ...p(44,31), 2);
+  addUnit('dreihorn', ...p(21,30), 2); addUnit('dreihorn', ...p(35,37), 2);
+  addUnit('langhals', ...p(17,13), 2); addUnit('langhals', ...p(24,15), 2);
+  addUnit('dreihorn', ...p(38,34), 2); addUnit('langhals', ...p(44,31), 2); addUnit('langhals', ...p(45,33), 2);
+  addUnit('dreihorn', ...p(40,16), 2);
   // Raptorenrudel ("Arschloch-Dinos") in den Ruinen der Mitte
   for(let i=0;i<4;i++) addUnit('raptor', ...p(37+i%2, 29+Math.floor(i/2)), 2, {aggro:true});
   for(let i=0;i<3;i++) addUnit('raptor', ...p(20+i, 10), 2, {aggro:true});
@@ -286,11 +298,11 @@ function fx(x,y,txt,col){ G.fx.push({x,y,txt,col,t:1.2}); }
 function findEnemy(u, range){
   let best=null, bd=range;
   for(const o of G.units){ if(o===u||!alive(o)||!hostile(u,o)) continue; const d=dist(u.x,u.y,o.x,o.y)-o.r; if(d<bd){ bd=d; best=o; } }
-  if(u.team!==2) for(const b of G.blds){ if(!alive(b)||b.team===u.team) continue; const d=edgeDist(u,b); if(d<bd*0.6){ bd=d; best=b; } }
+  if(u.team!==2) for(const b of G.blds){ if(!alive(b)||b.team===u.team||b.type==='hoehle') continue; const d=edgeDist(u,b); if(d<bd*0.6){ bd=d; best=b; } }
   return best;
 }
 function damage(target, amt, from){
-  if(!alive(target)) return;
+  if(!alive(target) || target.type==='hoehle') return;
   target.hp -= amt;
   if(target.kind==='unit'){ target.hurtBy = from; target.hurtT = 6;
     if(target.team===2 && !target.aggro && from && U[target.type].herb && target.order.t!=='attack' && target.type!=='langhals') target.order={t:'attack', target:from};
@@ -305,7 +317,7 @@ function die(e, from){
     for(let j=0;j<e.h;j++) for(let i=0;i<e.w;i++) block[ti(e.tx+i,e.ty+j)] = 0;
     fx(e.x,e.y,'💥','#fff');
     if(e===G.cave) lose();
-    if(e.type==='mast') win();
+    if(e.type==='mast'){ G.huntAt=0; G.caught=-99; toast('Der Mast ist zerstört! Keine Jäger mehr.',5); }
   } else fx(e.x,e.y,'✖','#f88');
 }
 function stepUnit(u, dt){
@@ -315,10 +327,12 @@ function stepUnit(u, dt){
   // Selbstständig: Feinde in Sichtweite angreifen
   if((o.t==='idle' || o.t==='amove' || (o.t==='wander')) && !(u.team===2 && !u.aggro) && u.type!=='sammler'){
     u.scan = (u.scan||0) - dt;
-    if(u.scan<=0){ u.scan = 0.4 + rnd()*0.2; const e = findEnemy(u, d.sight); if(e){ u.order={t:'attack', target:e, auto:true, back:o}; } }
+    if(u.scan<=0){ u.scan = 0.4 + rnd()*0.2; const e = findEnemy(u, (G.easy && u.team===2) ? d.sight*0.6 : d.sight); if(e){ u.order={t:'attack', target:e, auto:true, back:o}; } }
   }
   switch(u.order.t){
-    case 'idle': if(u.team===2 || u.guard) wander(u, dt); else u.path=null; break;
+    case 'idle':
+      if(u.hunter){ u.huntT=(u.huntT||0)-dt; if(u.huntT<=0){ u.huntT=4; const ours=G.units.filter(o=>alive(o)&&o.team===0); if(ours.length){ let best=ours[0],bd=1e9; for(const o of ours){ const dd=dist(u.x,u.y,o.x,o.y); if(dd<bd){bd=dd;best=o;} } u.order={t:'amove',x:best.x,y:best.y}; u.path=null; } } break; }
+      if(u.team===2 || u.guard) wander(u, dt); else u.path=null; break;
     case 'wander': wander(u,dt); break;
     case 'move': case 'amove':
       if(!u.path){ if(dist(u.x,u.y,u.order.x,u.order.y)>8) pathTo(u,u.order.x,u.order.y); }
@@ -335,6 +349,12 @@ function stepUnit(u, dt){
       else { u.repath=(u.repath||0)-dt; if(!u.path||u.repath<=0) pathTo(u,e.x,e.y); follow(u,dt); }
       break; }
     case 'gather': gather(u,dt); break;
+    case 'refill': {
+      const n=u.order.node; if(!n||n.amount<=0||u.lures>=3){ u.order={t:'idle'}; break; }
+      if(dist(u.x,u.y,n.x,n.y) <= u.r+20){ u.path=null; u.refT=(u.refT||0)+dt; u.step+=dt*3;
+        if(u.refT>=1.2){ u.refT=0; n.amount--; u.lures++; fx(u.x,u.y-16,'+1 🍎','#fdd'); if(n.amount<=0||u.lures>=3) u.order={t:'idle'}; } }
+      else { if(!u.path) pathTo(u,n.x,n.y); follow(u,dt); }
+      break; }
     case 'catch': catchStep(u,dt); break;
   }
 }
@@ -356,8 +376,9 @@ function wander(u, dt){
 }
 function attack(u, e){
   const d = U[u.type];
-  if(d.ranged){ G.shots.push({x:u.x,y:u.y-24,target:e,dmg:d.dmg,from:u,spd:320,col:'#ffd27a'}); }
-  else { damage(e, d.dmg*(0.85+rnd()*0.3), u); u.lunge = 0.15; }
+  const k = G.easy ? (u.team===1 ? 0.6 : u.team===2 ? 0.7 : 1.1) : 1;
+  if(d.ranged){ G.shots.push({x:u.x,y:u.y-(d.human?12:24),target:e,dmg:d.dmg*k,from:u,spd:320,col:'#ffd27a'}); }
+  else { damage(e, d.dmg*k*(0.85+rnd()*0.3), u); u.lunge = 0.15; }
 }
 function nearestDrop(u){ let best=null, bd=1e9; for(const b of G.blds){ if(b.team!==0||!alive(b)||!b.done||!B[b.type].drop) continue; const d=dist(u.x,u.y,b.x,b.y); if(d<bd){bd=d;best=b;} } return best; }
 function nearestNode(kind, x, y, not){ let best=null, bd=600; for(const n of G.nodes){ if(n.kind!==kind||n.amount<=0||n===not) continue; const d=dist(x,y,n.x,n.y); if(d<bd){bd=d;best=n;} } return best; }
@@ -388,12 +409,11 @@ function catchStep(u, dt){
   if(!alive(e) || e.team===0){ u.order={t:'idle'}; u.catchT=0; return; }
   if(!catchable(e)){ u.order={t:'idle'}; u.catchT=0; toast(e.masked? 'Erst schwächen, dann die Maske zerbrechen!' : 'Raubdinos erst schwächen!'); return; }
   if(edgeDist(u,e) <= 26){ u.path=null; face(u,e.x);
-    if(!u.paid){ if(G.res.B<CATCH_COST){ toast('Zu wenige Beeren zum Locken ('+CATCH_COST+' nötig).'); u.order={t:'idle'}; return; } G.res.B-=CATCH_COST; u.paid=true; }
+    if(!u.paid){ if(!u.lures){ toast('Keine Lockfrucht mehr! Tippe mit der Fängerin einen Beerenbusch an.'); u.order={t:'idle'}; return; } u.lures--; u.paid=true; }
     u.catchT = (u.catchT||0)+dt; if(e.order.t==='wander'||e.order.t==='idle') e.path=null;
     if(u.catchT>=3){ // gefangen!
-      if(dinoCount()>=dinoCap()){ toast('Kein Platz mehr! Baue ein Gehege (+3 Dinos).'); u.order={t:'idle'}; u.catchT=0; u.paid=false; return; }
       const wasMasked = e.masked;
-      e.team=0; e.masked=false; e.aggro=false; e.guard=false; e.order={t:'idle'}; e.path=null; e.hurtBy=null; G.caught++;
+      e.team=0; e.caught=true; e.masked=false; e.aggro=false; e.guard=false; e.hunter=false; e.order={t:'idle'}; e.path=null; e.hurtBy=null; G.caught++;
       fx(e.x,e.y-20, wasMasked?'Maske zerbrochen!':'Gezähmt!', '#ffe27a');
       toast(wasMasked ? 'Die Maske zerbricht – der '+U[e.type].name+' ist frei und kämpft für uns!' : 'Ein '+U[e.type].name+' gehört jetzt zur Sippe!');
       u.order={t:'idle'}; u.catchT=0; u.paid=false;
@@ -407,7 +427,7 @@ function stepBld(b, dt){
   const d = B[b.type];
   if(d.dmg){ b.cool=Math.max(0,b.cool-dt); if(b.cool<=0){ let best=null,bd=d.rng;
       for(const u of G.units){ if(!alive(u)||u.team===b.team) continue; if(b.team===0 && u.team===2 && !u.aggro) continue; if(b.team===1 && u.team===2 && !u.aggro) continue; const dd=dist(b.x,b.y,u.x,u.y); if(dd<bd){bd=dd;best=u;} }
-      if(best){ b.cool=d.cd; G.shots.push({x:b.x,y:b.y-30,target:best,dmg:d.dmg,from:b,spd:300,col: b.team===1?'#ff4a3a':'#ffd27a'}); } } }
+      if(best){ b.cool=d.cd; G.shots.push({x:b.x,y:b.y-30,target:best,dmg:d.dmg*(G.easy?(b.team===1?0.6:1.6):1),from:b,spd:300,col: b.team===1?'#ff4a3a':'#ffd27a'}); } } }
   if(b.queue.length){ const q=b.queue[0]; q.t -= dt; if(q.t<=0){ b.queue.shift(); spawnFrom(b, q.type); } }
 }
 function spawnFrom(b, type){
@@ -437,39 +457,40 @@ function tryMove(u, dx, dy){ const nx=u.x+dx, ny=u.y+dy; if(walkable(Math.floor(
 // ================== Maschine (KI) und Missionsziele ==================
 function sendWave(list){
   const mast = G.blds.find(b=>b.type==='mast'&&alive(b)); if(!mast) return [];
-  const out=[]; list.forEach((type,i)=>{ const u=spawnFrom(mast, type); if(u){ u.masked=true; u.team=1; u.order={t:'amove', x:G.cave.x+30, y:G.cave.y-20}; out.push(u);} });
+  const ours = G.units.filter(u=>alive(u)&&u.team===0); const tgt = ours.length ? ours[Math.floor(rnd()*ours.length)] : G.cave;
+  const out=[]; list.forEach((type,i)=>{ const u=spawnFrom(mast, type); if(u){ u.masked=true; u.team=1; u.order={t:'amove', x:tgt.x, y:tgt.y}; u.hunter=true; out.push(u);} });
   document.getElementById('toast').style.display='none';
   return out;
 }
+const NEED = 3;
+const EXIT_R = 4.5*T;
+function caughtAlive(){ return G.units.filter(u=>alive(u)&&u.team===0&&u.caught); }
+function atExit(u){ return dist(u.x,u.y,G.cave.x,G.cave.y+T) < EXIT_R; }
 const GOALS = [
-  {txt:()=>`Sammle Vorräte: Beeren ${Math.min(G.got.B,60)}/60, Holz ${Math.min(G.got.H,40)}/40`, done:()=>G.got.B>=60&&G.got.H>=40,
-   then:()=>toast('Gut gemacht! Siehst du die Dreihörner im Osten? Schick die Fängerin hin.',5)},
-  {txt:()=>'Fange einen Dino: Fängerin antippen, dann ein Dreihorn oder einen Langhals antippen', done:()=>G.caught>=1,
-   then:()=>{ toast('Der rote Mast im Nordosten blinkt … Die Maschine schickt Masken-Dinos! Mach dich bereit.',6); G.waveAt = G.t+30; } },
-  {txt:()=>G.wave1 ? `Wehre den Angriff ab (${G.wave1.filter(alive).filter(u=>u.team===1).length} Masken-Dinos übrig). Geschwächte kann die Fängerin befreien!` : `Masken-Dinos kommen in ${Math.max(0,Math.ceil(G.waveAt-G.t))} s! Stell deine Krieger an der Höhle auf.`,
-   done:()=>!!G.wave1 && G.wave1.every(u=>!alive(u)||u.team!==1),
-   then:()=>{ toast('Geschafft! Jetzt zum Gegenangriff: Zerstöre den Sendemast im Nordosten!',6); G.nextWave = G.t+100; } },
-  {txt:()=>'Zerstöre den roten Sendemast im Nordosten. Tipp: Gehege und Sattlerei machen dich stärker.', done:()=>false},
+  {txt:()=>`Fange ${NEED} Dinos (${caughtAlive().length}/${NEED}). Fängerin antippen, dann ein Dreihorn oder einen Langhals.`, done:()=>caughtAlive().length>=NEED,
+   then:()=>toast('Drei Dinos! Jetzt schnell zurück zum Höhlenausgang (grüner Kreis)!',5)},
+  {txt:()=>`Bring die gefangenen Dinos zum Höhlenausgang: ${caughtAlive().filter(atExit).length}/${NEED} sind da.`, done:()=>caughtAlive().filter(atExit).length>=NEED,
+   then:()=>win()},
 ];
 function stepGoals(){
   const g = GOALS[G.goal]; if(!g) return;
+  if(G.goal===1 && caughtAlive().length<NEED){ G.goal=0; toast('Ein Dino ist gefallen! Fang einen neuen.',4); }
   if(g.done()){ g.then && g.then(); G.goal++; }
-  // spätestens nach 4 Minuten greift die Maschine an
-  if(G.goal<2 && G.t>240 && !G.waveAt){ G.goal=2; G.waveAt=G.t+20; toast('Der rote Mast blinkt … Die Maschine schickt Masken-Dinos!',5); }
-  if(G.waveAt && !G.wave1 && G.t>=G.waveAt){ G.wave1=sendWave(['raptor','raptor']); toast('Sie kommen!',3); }
-  if(G.goal>=3 && G.nextWave && G.t>G.nextWave){ G.waveN++; G.nextWave=G.t+110;
-    const w=['raptor','raptor']; for(let i=0;i<G.waveN;i++) w.push(i%2?'raptor':'dreihorn'); sendWave(w); toast('Neue Masken-Dinos sind unterwegs!'); }
-  // Der Mast baut neue Wachen nach (höchstens 6)
-  if(G.goal>=3 && G.t > (G.nextGuard||G.t+45)){ G.nextGuard = G.t+45;
-    const m=G.blds.find(b=>b.type==='mast'&&alive(b)); if(m && G.units.filter(u=>alive(u)&&u.guard&&u.team===1).length<6){ const u=spawnFrom(m,'raptor'); if(u){ u.masked=true; u.guard=true; u.home={x:m.x,y:m.y+40}; document.getElementById('toast').style.display='none'; } } }
-  if(G.goal>=3 && !G.nextGuard) G.nextGuard = G.t+45;
+  // Nach dem ersten Fang wird die Maschine aufmerksam und schickt Jäger
+  if(G.caught>=1 && !G.huntAt){ G.huntAt = G.t + (G.easy?40:25); toast('Der rote Mast blinkt … Die Maschine hat euch bemerkt!',5); }
+  if(G.huntAt && G.t>=G.huntAt){ G.waveN++; G.huntAt = G.t + (G.easy?110:75);
+    const w = G.easy ? ['raptor'] : ['raptor','raptor']; if(G.waveN>=3) w.push(G.easy?'raptor':'dreihorn');
+    sendWave(w); toast('Masken-Dinos jagen euch!',3); }
+  // Niederlage: keiner mehr da
+  if(!G.units.some(u=>alive(u)&&u.team===0)) lose();
+  else if(!G.units.some(u=>alive(u)&&u.team===0&&u.type==='faengerin') && caughtAlive().length<NEED) lose('Alle Fängerinnen sind gefallen. Ohne sie fängt niemand mehr einen Dino.');
 }
 function win(){ if(G.over) return; G.over=true; endScreen(true); }
-function lose(){ if(G.over) return; G.over=true; endScreen(false); }
+function lose(why){ if(G.over) return; G.over=true; G.loseWhy=why; endScreen(false); }
 function endScreen(won){
   const m=document.getElementById('endM'), c=document.getElementById('endC'); m.style.display='flex';
-  c.innerHTML = won ? `<h1>Sieg!</h1><h2>Der Mast fällt</h2><p>Funken sprühen, das rote Licht erlischt. Zum ersten Mal seit Jahrtausenden gehört ein Stück der Oberwelt wieder den Menschen – und den Dinos, die an ihrer Seite stehen.</p><p>Gefangene Dinos: ${G.caught}. Zeit: ${fmtT(G.t)}.</p><button onclick="location.reload()">Nochmal spielen</button>`
-    : `<h1>Niederlage</h1><h2>Die Höhle ist gefallen</h2><p>Die Masken-Dinos haben den Eingang zerstört. Die Sippe muss zurück in die Tiefe.</p><button onclick="location.reload()">Nochmal versuchen</button>`;
+  c.innerHTML = won ? `<h1>Sieg!</h1><h2>Die erste Jagd ist geglückt</h2><p>Staunend drängt sich die Sippe am Höhlenausgang, als die Dinos herantrotten. Zum ersten Mal seit Jahrtausenden haben Menschen wieder Gefährten von der Oberwelt.</p><p>Heimgebracht: ${caughtAlive().filter(atExit).length} Dinos · Verluste: ${G.teamSize - G.units.filter(u=>alive(u)&&u.team===0&&!u.caught).length} · Zeit: ${fmtT(G.t)}${G.easy?' · Leicht':' · Normal'}.</p><button onclick="location.reload()">Nochmal spielen</button>`
+    : `<h1>Niederlage</h1><h2>Der Jagdtrupp ist verloren</h2><p>${G.loseWhy||'Keiner aus dem Trupp hat es zurück in die Höhle geschafft.'} Die Sippe muss einen neuen Trupp ausschicken.</p><button onclick="location.reload()">Nochmal versuchen</button>`;
 }
 const fmtT = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 
@@ -574,7 +595,7 @@ function drawHuman(c,u){
   const wob = u.moving||u.order.t==='gather'&&u.order.work ? Math.sin(u.step*2)*1.5 : 0;
   c.save(); c.translate(u.x,u.y); c.scale(u.face,1);
   c.strokeStyle='#3b2a1a'; c.lineWidth=2; c.beginPath(); c.moveTo(-2,0); c.lineTo(-2+wob,6); c.moveTo(2,0); c.lineTo(2-wob,6); c.stroke();
-  const body = u.type==='sammler'?'#8a6a3e':u.type==='speer'?'#5d6f3a':'#7d4a6a';
+  const body = u.type==='sammler'?'#8a6a3e':u.type==='speer'?'#5d6f3a':u.type==='bogen'?'#3f6a6a':'#7d4a6a';
   c.fillStyle=body; c.beginPath(); c.moveTo(-5,1); c.lineTo(5,1); c.lineTo(3.5,-9); c.lineTo(-3.5,-9); c.closePath(); c.fill();
   c.fillStyle='#d9a877'; c.beginPath(); c.arc(0,-12,3.5,0,7); c.fill();
   c.fillStyle='#3a2a1a'; c.beginPath(); c.arc(0,-13.5,3.6,Math.PI,0); c.fill();
@@ -582,7 +603,9 @@ function drawHuman(c,u){
   if(u.type==='speer'){ c.moveTo(3,-4); c.lineTo(11+(u.lunge>0?5:0),-17); }
   if(u.type==='sammler'){ c.fillStyle='#a57b45'; c.fillRect(-7,-7,4,6); }
   if(u.type==='faengerin'){ c.strokeStyle='#c9a34a'; c.arc(6,-5,4,0,7); }
+  if(u.type==='bogen'){ c.strokeStyle='#b58a4a'; c.arc(4,-7,6,-1.3,1.3); }
   c.stroke();
+  if(u.type==='faengerin' && u.lures){ c.fillStyle='#e0402a'; for(let i=0;i<u.lures;i++){ c.beginPath(); c.arc(-6,-12+i*4,1.8,0,7); c.fill(); } }
   if(u.carry){ c.fillStyle = u.carryK==='B'?'#5a4aa8':u.carryK==='H'?'#8a5a2a':'#f0a020'; c.beginPath(); c.arc(-6,-10,3,0,7); c.fill(); }
   c.restore();
 }
@@ -638,6 +661,9 @@ function render(){
   // Platzierungsvorschau
   if(G.placing && G.hover){ const d=B[G.placing]; const [tx,ty]=G.hover; const ok=canPlace(G.placing,tx,ty);
     cx.fillStyle= ok?'rgba(90,220,90,.35)':'rgba(230,60,60,.35)'; cx.fillRect(tx*T,ty*T,d.w*T,d.h*T); cx.strokeStyle=ok?'#9f9':'#f99'; cx.strokeRect(tx*T,ty*T,d.w*T,d.h*T); }
+  // Höhlenausgang
+  cx.strokeStyle='rgba(120,255,140,.8)'; cx.lineWidth=3; cx.setLineDash([10,8]); cx.beginPath(); cx.arc(G.cave.x,G.cave.y+T,EXIT_R,0,7); cx.stroke(); cx.setLineDash([]);
+  cx.fillStyle='rgba(120,255,140,.08)'; cx.fill();
   // Alles nach y sortiert zeichnen (Tiefe)
   const list=[];
   for(const n of G.nodes) if(n.amount>0 && inView(n.x,n.y,40)) list.push(n);
@@ -695,7 +721,7 @@ function pickAt(wx, wy){
   for(const u of G.units){ if(!alive(u)) continue; const hy = U[u.type].dino==='langhals'? u.y-14 : u.y-u.r*0.6; const d=dist(wx,wy,u.x,hy); if(d < u.r+tol && d<bd){ bd=d; best=u; } }
   if(best) return best;
   for(const b of G.blds){ if(!alive(b)) continue; if(wx>=b.tx*T-4&&wx<=(b.tx+b.w)*T+4&&wy>=b.ty*T-(b.type==='mast'||b.type==='turm'?40:4)&&wy<=(b.ty+b.h)*T+4) return b; }
-  for(const n of G.nodes){ if(n.amount<=0) continue; if(dist(wx,wy,n.x,n.y-6) < 14+tol) return n; }
+  for(const n of G.nodes){ if(n.amount<=0||n.kind==='holz') continue; if(dist(wx,wy,n.x,n.y-6) < 14+tol) return n; }
   return null;
 }
 function tap(sx, sy){
@@ -724,6 +750,9 @@ function command(us, hit, wx, wy){
     else { us.forEach(u=>{ if(u.type==='sammler'&&us.length>1) return; u.order={t:'attack',target:hit}; u.path=null; }); col='#f66';
       if(hit.team===2 && !hit.aggro) hit.hurtBy=us[0]; }
   } else if(hit && hit.kind==='bld' && hit.team!==0){ us.forEach(u=>{ u.order={t:'attack',target:hit}; u.path=null; }); col='#f66'; }
+  else if(hit && hit.kind==='beeren'){ const f=us.filter(u=>u.type==='faengerin');
+    f.forEach(u=>{ u.order={t:'refill',node:hit}; u.path=null; }); us.filter(u=>u.type!=='faengerin').forEach(u=>moveNear(u,hit.x,hit.y));
+    if(!f.length) toast('Nur die Fängerin pflückt Lockfrüchte.'); }
   else if(hit && hit.kind!=='unit' && hit.kind!=='bld'){ // Rohstoff
     const g = us.filter(u=>u.type==='sammler'); g.forEach(u=>{ u.order={t:'gather',node:hit,kind:hit.kind,phase:'go'}; u.path=null; });
     us.filter(u=>u.type!=='sammler').forEach(u=>moveNear(u,hit.x,hit.y)); if(!g.length) toast('Nur Sammler können sammeln.');
@@ -761,16 +790,17 @@ function updateUI(){
   const s = G.sel;
   if(!s.length){
     selInfo.innerHTML = 'Tippe eine Figur oder ein Gebäude an.';
-    btn('⚔️ Alle Krieger', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type!=='sammler'&&u.type!=='faengerin'); });
-    btn('🧺 Freie Sammler', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='sammler'&&u.order.t==='idle'); if(!G.sel.length) toast('Alle Sammler sind beschäftigt.'); });
-    btn('🏠 Zur Höhle', ()=>centerOn(G.cave.x,G.cave.y));
+    btn('👥 Ganzes Team', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0); });
+    btn('⚔️ Kämpfer', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type!=='faengerin'); });
+    btn('🪢 Fängerin', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin'); if(G.sel[0]) centerOn(G.sel[0].x,G.sel[0].y); });
+    btn('🏠 Ausgang', ()=>centerOn(G.cave.x,G.cave.y));
     return;
   }
   const e = s[0];
   if(e.kind==='unit' && e.team===0){
     const types={}; s.forEach(u=>types[U[u.type].name]=(types[U[u.type].name]||0)+1);
-    selInfo.innerHTML = Object.entries(types).map(([n,c])=>`<b>${c>1?c+'× ':''}${n}</b>`).join(', ') + (s.length===1?` · ❤️ ${Math.ceil(e.hp)}/${e.max}`:'');
-    if(s.length===1 && U[e.type].dino && !U[e.type].saddle){ const hasS=G.blds.some(b=>b.team===0&&b.type==='sattlerei'&&b.done&&alive(b));
+    selInfo.innerHTML = Object.entries(types).map(([n,c])=>`<b>${c>1?c+'× ':''}${n}</b>`).join(', ') + (s.length===1?` · ❤️ ${Math.ceil(e.hp)}/${e.max}`+(e.type==='faengerin'?` · 🍎 ${e.lures}`:''):'');
+    if(false){ const hasS=G.blds.some(b=>b.team===0&&b.type==='sattlerei'&&b.done&&alive(b));
       btn(`🛡️ Kampfsattel (${costTxt(SADDLE_COST)})`, ()=>{ if(!hasS) return toast('Dafür brauchst du eine Sattlerei.'); if(!canAfford(SADDLE_COST)) return toast('Nicht genug Rohstoffe.'); pay(SADDLE_COST);
         const nt=SADDLE[U[e.type].dino]; const f=e.hp/e.max; e.type=nt; e.max=U[nt].hp; e.hp=Math.max(1,Math.round(f*e.max)); e.r=U[nt].r; toast('Jetzt: '+U[nt].name+'!'); }, {dis:!hasS}); }
     if(s.some(u=>u.type==='sammler')) { btn('🔨 Bauen', ()=>{ G.buildMenu=true; }); }
@@ -785,12 +815,13 @@ function updateUI(){
   }
   if(e.kind==='bld'){
     const d=B[e.type]; selInfo.innerHTML = `<b>${d.name}</b> · ❤️ ${Math.ceil(e.hp)}/${e.max}` + (e.done?'':' · im Bau') + (e.queue.length?` · Warteschlange ${e.queue.length}`:'');
-    if(e.team===0 && e.done && e.type==='hoehle'){
+    if(e.type==='hoehle') selInfo.innerHTML = '<b>Höhlenausgang</b> · Bringt die gefangenen Dinos in den grünen Kreis.';
+    if(false){
       for(const t in TRAIN) btn(`${U[t].name} (${costTxt(TRAIN[t].cost)})`, ()=>{ if(e.queue.length>=5) return toast('Warteschlange voll.'); if(!canAfford(TRAIN[t].cost)) return toast('Nicht genug Rohstoffe.'); pay(TRAIN[t].cost); e.queue.push({type:t,t:TRAIN[t].time}); }, {dis:!canAfford(TRAIN[t].cost)});
     }
     if(e.team===0 && e.type==='gehege') selInfo.innerHTML += ` · Platz für 3 Dinos mehr`;
     if(e.team===0 && e.type==='sattlerei') selInfo.innerHTML += ` · Tippe einen Dino an, um ihm einen Kampfsattel zu geben`;
-    if(e.team===1) selInfo.innerHTML += ' · Zerstören, um zu gewinnen!';
+    if(e.team===1) selInfo.innerHTML += ' · Wenn er fällt, schickt die Maschine keine Jäger mehr.';
     btn('✖', ()=>{ G.sel=[]; });
     return;
   }
@@ -825,20 +856,53 @@ function simulate(dt){
 let lastSig='';
 function refreshInfo(){ const sig = G.sel.map(e=>e.id+':'+Math.ceil(e.hp)+':'+(e.queue?e.queue.length:'')+':'+(e.done?1:0)+':'+e.type+':'+e.team).join('|')+G.res.B+','+G.res.H+','+G.res.A; if(sig!==lastSig){ lastSig=sig; updateUI(); } }
 function topUI(){
-  document.getElementById('rB').textContent=G.res.B; document.getElementById('rH').textContent=G.res.H; document.getElementById('rA').textContent=G.res.A;
-  document.getElementById('rD').textContent=dinoCount()+'/'+dinoCap();
+  document.getElementById('rL').textContent=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin').reduce((a,u)=>a+u.lures,0);
+  document.getElementById('rD').textContent=caughtAlive().length+'/'+NEED;
+  document.getElementById('rT').textContent=fmtT(G.t);
   const g=GOALS[G.goal]; document.getElementById('goal').innerHTML = g ? `<b>Ziel:</b> ${g.txt()}` : '';
 }
 document.getElementById('pauseBtn').onclick = ()=>{ G.paused=!G.paused; const b=document.getElementById('pauseBtn'); b.textContent=G.paused?'▶':'⏸'; b.classList.toggle('on',G.paused); toast(G.paused?'Pause – du kannst trotzdem Befehle geben.':'Weiter geht’s!',2); };
-document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
-document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none'; if(!G.started){ G.started=true; } else { G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); } resize(); };
+document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('intro').style.display='flex'; };
+const POOL = [
+  {type:'speer',     max:4, txt:'Nahkampf, robust'},
+  {type:'bogen',     max:3, txt:'Schießt aus der Ferne'},
+  {type:'faengerin', max:2, txt:'Fängt Dinos, trägt 3 🍎'},
+  {type:'raptor_s',  max:2, txt:'Sehr schnell, guter Kämpfer'},
+  {type:'dreihorn_s',max:1, txt:'Schwer gepanzert, langsam'},
+];
+const team = {speer:2, bogen:1, faengerin:1, raptor_s:1, dreihorn_s:1};
+const TEAM_MAX = 6;
+function drawTeam(){
+  const n = Object.values(team).reduce((a,b)=>a+b,0);
+  document.getElementById('teamList').innerHTML = POOL.map(p=>`<div class="trow"><span class="tn">${U[p.type].name}<small>${p.txt} · ❤️ ${U[p.type].hp}</small></span>
+    <button data-t="${p.type}" data-d="-1">−</button><b class="c">${team[p.type]||0}</b><button data-t="${p.type}" data-d="1">+</button></div>`).join('');
+  document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d, p=POOL.find(x=>x.type===t);
+    const v=(team[t]||0)+d; if(v<0||v>p.max) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
+  const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn');
+  hint.textContent = !team.faengerin ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
+  go.disabled = !team.faengerin || n<1; go.style.opacity = go.disabled? .4 : 1;
+  document.getElementById('diff').innerHTML = `<button class="${G.easy?'on':''}" id="dE">🌱 Leicht</button><button class="${G.easy?'':'on'}" id="dN">🔥 Normal</button>`;
+  document.getElementById('dE').onclick=()=>{ G.easy=true; drawTeam(); }; document.getElementById('dN').onclick=()=>{ G.easy=false; drawTeam(); };
+}
+G.easy = true;
+document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none';
+  if(G.started){ G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); return; }
+  document.getElementById('teamM').style.display='flex'; drawTeam(); };
+document.getElementById('goBtn').onclick = ()=>{
+  const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
+  let i=0; for(const p of POOL) for(let k=0;k<(team[p.type]||0);k++){ const u=addUnit(p.type, ...spots[i++], 0); if(p.type==='faengerin') u.lures=3; }
+  G.teamSize = i;
+  if(G.easy){ const m=G.blds.find(b=>b.type==='mast'); m.hp=m.max=1100; }
+  document.getElementById('teamM').style.display='none'; document.getElementById('startBtn').textContent='Weiter';
+  G.started=true; resize(); centerOn(G.cave.x+160, G.cave.y-20);
+  toast(G.easy?'Leicht: Die Masken-Dinos sind schwächer.':'Normal: Viel Glück!',3); };
 document.getElementById('restartBtn').onclick = ()=>{ G.wasPaused=G.paused; G.paused=true; document.getElementById('restartM').style.display='flex'; };
 document.getElementById('restartNo').onclick = ()=>{ document.getElementById('restartM').style.display='none'; G.paused=G.wasPaused; };
 document.getElementById('restartYes').onclick = ()=>location.reload();
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-setupMission(); paintGround(); resize(); centerOn(G.cave.x+120, G.cave.y-40); updateUI(); topUI(); requestAnimationFrame(loop);
+setupMission(); paintGround(); resize(); centerOn(G.cave.x+160, G.cave.y-20); updateUI(); topUI(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
