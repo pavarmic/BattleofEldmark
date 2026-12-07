@@ -3415,8 +3415,8 @@ const CAMPAIGNS = {
   eldmark: { key: 'eldmark-kampagne-v1', title: 'Die Befreiung der Eldmark', tag: 'Zephyrus gegen die Aschhorde. Fünf Schlachten.', hero: 'Zephyrus', heroType: 'held', he: true,
     start: ['held', 'miliz', 'miliz', 'miliz', 'bogen'], faction: ['Wächter von Eldmark', 'Aschhorde'], boss: 'aschfuerst', missions: ELDMARK_MISSIONS, done: true, icon: '⚔',
     img: () => TITLE_IMG, blurb: 'Die Aschhorde hat die Eldmark überrannt. Von einem kleinen Dorf aus beginnt der Widerstand, über die Nebelhügel und den Flüsterwald bis vor die Mauern der Hauptstadt Eldor.' },
-  sonne: { beta: true, foeTurn: 'Die Seelenlosen ziehen …', key: 'rote-sonne-kampagne-v2', title: 'Land der roten Sonne', tag: 'Neu: Kokoro gegen die Seelenlosen des Kalten Königs.', hero: 'Kokoro', heroType: 'kokoro', he: false,
-    start: ['kokoro', 'honoo'], faction: ['Kokoros Gefährten', 'Die Seelenlosen'], wildName: 'Böser Waldgeist', boss: 'holz', missions: SONNE_MISSIONS, done: false, icon: '☀',
+  sonne: { winTitle: 'Endlich frei!', foeTurn: 'Die Seelenlosen ziehen …', key: 'rote-sonne-kampagne-v2', title: 'Land der roten Sonne', tag: 'Kokoro gegen die Seelenlosen des Kalten Königs. Zehn Schlachten.', hero: 'Kokoro', heroType: 'kokoro', he: false,
+    start: ['kokoro', 'honoo'], faction: ['Kokoros Gefährten', 'Die Seelenlosen'], wildName: 'Böser Waldgeist', boss: 'holz', missions: SONNE_MISSIONS, done: true, icon: '☀',
     img: () => sonneTitleImg(), blurb: 'Einmal im Jahr, in der Nacht der Laternen, holen die Seelenlosen des Kalten Königs die Alten aus dem Tal. Niemand kehrt zurück. Doch in diesem Jahr stellt sich ihnen ein Mädchen mit Herz entgegen.' }
 };
 let CUR_ID = 'eldmark', CUR = CAMPAIGNS.eldmark, CAMP_KEY, HERO_NAME, MISSIONS, CAMP = null;
@@ -4054,8 +4054,8 @@ function missionResult(win) {
     CAMP.mission = i + 1; delete CAMP.startRoster; saveCamp();
     const last = i + 1 >= MISSIONS.length, fin = last && CUR.done;
     const newOnes = (M.reward || []).length ? `<div class="goal"><b>Neu im Heer:</b> ${(M.reward).map(unitNameT).join(', ')}</div>` : '';
-    showStory(fin ? 'Kampagne gewonnen!' : `Mission ${i + 1} gewonnen!`, fin ? 'Eldor ist frei!' : last ? 'Fortsetzung folgt …' : 'Sieg!',
-      `${M.id === 'm1' ? `<img class="finale" src="${LINDEN_IMG}" alt="Der Befreier von Lindenhain">` : M.outroImg ? `<img class="finale" src="${M.outroImg}" alt="${M.title}">` : ''}<p>${heroText(M.outro)}</p>${battleStats()}${fin ? `<p class="finale-cap">Am Abend, in der Schenke von Eldor …</p><img class="finale" src="${FINALE_IMG}" alt="Der Werbär und ${HERO_NAME} stoßen in der Schenke an">` : ''}${newOnes}<p><small>Dein Heer (${CAMP.roster.length} Einheiten) zieht weiter. Gefallene Kämpfer bleiben zurück.</small></p>${rosterHtml(CAMP.roster)}`,
+    showStory(fin ? 'Kampagne gewonnen!' : `Mission ${i + 1} gewonnen!`, fin ? (CUR.winTitle || 'Eldor ist frei!') : last ? 'Fortsetzung folgt …' : 'Sieg!',
+      `${M.id === 'm1' ? `<img class="finale" src="${LINDEN_IMG}" alt="Der Befreier von Lindenhain">` : M.outroImg ? `<img class="finale" src="${M.outroImg}" alt="${M.title}">` : ''}<p>${heroText(M.outro)}</p>${battleStats()}${fin && !CUR.winTitle ? `<p class="finale-cap">Am Abend, in der Schenke von Eldor …</p><img class="finale" src="${FINALE_IMG}" alt="Der Werbär und ${HERO_NAME} stoßen in der Schenke an">` : ''}${newOnes}<p><small>Dein Heer (${CAMP.roster.length} Einheiten) zieht weiter. Gefallene Kämpfer bleiben zurück.</small></p>${rosterHtml(CAMP.roster)}`,
       last ? [{ label: 'Zum Menü', main: true, fn: showMenu }] : [{ label: `Weiter: ${MISSIONS[i + 1].title}`, main: true, fn: () => startMission(i + 1) }, { label: 'Menü', fn: showMenu }], last ? CUR.heroType : ((M.reward || [])[0] || CUR.heroType));
   } else {
     const heroDead = !alive(0).some(u => TYPES[u.type].hero);
