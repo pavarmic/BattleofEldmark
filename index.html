@@ -9589,7 +9589,7 @@ function zoomImg(img) {
   d.onclick = () => d.remove(); document.body.appendChild(d);
 }
 function unitImg(type) {
-  return { wolf: WOLFSREITER_IMG, greif: GREIF_IMG, dunkelwolf: WOLF_IMG, eiche: FANGRON_IMG, zwerg: ZWERG_IMG, asche: ASCHE_IMG, kokoro: KOKORO_IMG, kokoro_r: 'img/bilder/kokoro-r.jpg', honoo: HONOO_IMG, honoo_r: 'img/bilder/honoo-r.jpg', tamashi_d: 'img/bilder/m6-drache.webp', tamashi: TAMASHI_IMG, tamashi_k: TAMASHI_K_IMG, tamashi_s: 'img/bilder/tamashi-s.jpg', oger: 'img/bilder/oger.jpg', jadegeneral: 'img/bilder/jadegeneral.jpg', ritter: 'img/bilder/ritter.jpg', koenig: 'img/bilder/koenig.jpg', jadekav: 'img/bilder/jadekav.jpg', kaltwind: 'img/bilder/kaltwind.jpg', shoki: 'img/bilder/shoki.jpg', tanuki: 'img/bilder/tanuki.jpg', netzbauer: BAUER_IMG, holz: HOLZ_IMG, stein: STEIN_IMG, jade: JADE_IMG }[type] || null;
+  return { wolf: WOLFSREITER_IMG, greif: GREIF_IMG, dunkelwolf: WOLF_IMG, eiche: FANGRON_IMG, zwerg: ZWERG_IMG, asche: ASCHE_IMG, kokoro: KOKORO_IMG, kokoro_r: 'img/bilder/kokoro-r.jpg', honoo: HONOO_IMG, honoo_r: 'img/bilder/honoo-r.jpg', tamashi_d: 'img/bilder/m6-drache.webp', tamashi: TAMASHI_IMG, tamashi_k: TAMASHI_K_IMG, tamashi_s: 'img/bilder/tamashi-s.jpg', oger: 'img/bilder/oger.jpg', jadegeneral: 'img/bilder/jadegeneral.jpg', ritter: 'img/bilder/ritter.jpg', koenig: 'img/bilder/koenig.jpg', terrakotta: 'img/bilder/terrakotta.jpg', jadekav: 'img/bilder/jadekav.jpg', kaltwind: 'img/bilder/kaltwind.jpg', shoki: 'img/bilder/shoki.jpg', tanuki: 'img/bilder/tanuki.jpg', netzbauer: BAUER_IMG, holz: HOLZ_IMG, stein: STEIN_IMG, jade: JADE_IMG }[type] || null;
 }
 function unitHtml(u) {
   const T = TYPES[u.type], st = statsOf(u), mh = maxHp(u);
