@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dinos">
 <title>Echsenreiter – Prototyp</title>
-<meta name="claude:search" content="A real-time strategy game prototype in the browser. You pick a hunting team of up to six, tame wild dinosaurs with lure fruit and bring three of them back to the cave exit while masked dinosaurs controlled by a machine hunt you. Overgrown modern ruins seen from above with simple drawn figures, made for phone touch controls.">
+<meta name="claude:search" content="A real-time strategy game prototype in the browser. On a turn-based map of Europe you build gardens, pens and workshops in your provinces, then send a hunting team of up to six into real-time missions to tame wild dinosaurs with lure fruit and bring them back to camp. Overgrown modern ruins seen from above with simple drawn figures, made for phone touch controls.">
 <style>
   :root{--bg:#141a12;--panel:#22281ecc;--ink:#eef0e2;--muted:#b4bba0;--gold:#f0c95a;--blue:#4a8fe0;--red:#e0483e;--line:#4a5538}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,6 +35,20 @@
   .card p{margin:0 0 10px}
   .card button{display:block;width:100%;margin-top:12px;padding:12px;font:700 17px system-ui;border-radius:10px;border:1px solid var(--gold);background:#6b4f15;color:#fff;cursor:pointer}
   .card ul{padding-left:18px;margin:6px 0 10px}
+  #strat{position:fixed;inset:0;z-index:5;background:#1a2216;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  #sTop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px}
+  #sTop .title{font-weight:700;color:var(--gold);margin-right:auto}
+  #sMapWrap{flex:0 0 auto;height:min(46vh,92vw);min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  #sMap{width:100%;height:100%;max-height:100%}
+  #sMap .pv{cursor:pointer}
+  #sPanel{flex:1 1 auto;min-height:0;background:#11160fee;border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);overflow:auto}
+  #sPanel h3{margin:0 0 2px;color:var(--gold);font-size:18px}
+  #sPanel p{margin:2px 0 8px;color:var(--muted);font-size:14px}
+  #sPanel .row,#armyC .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  #sPanel button,#armyC .row button{background:#2f3a27;border:1px solid #5d6c48;color:var(--ink);border-radius:9px;padding:8px 11px;font:600 14px system-ui;cursor:pointer;width:auto;margin:0;display:inline-block}
+  #sPanel button.hot{background:#6b4f15;border-color:var(--gold)}
+  #sPanel button:disabled,#armyC .row button:disabled{opacity:.4}
+  .bl{display:inline-block;background:#2a3322;border:1px solid #4a5538;border-radius:8px;padding:3px 8px;margin:2px 4px 2px 0;font-size:13px}
   .trow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #3a4530}
   .trow .tn{flex:1}.trow .tn small{display:block;color:var(--muted);font-size:12.5px}
   .trow button,#diff button{display:inline-block;width:auto;margin:0;padding:6px 13px;font-size:18px;background:#2f3a27;border-color:#5d6c48}
@@ -49,40 +63,45 @@
   <span class="res" title="Gefangene Dinos">🦖 <span id="rD">0</span></span>
   <span class="res" title="Zeit">⏱ <span id="rT">0:00</span></span>
   <button class="tb" id="pauseBtn">⏸</button>
-  <button class="tb" id="restartBtn" title="Neustart">↻</button>
+  <button class="tb" id="restartBtn" title="Zurück zur Karte">🏳</button>
   <button class="tb" id="helpBtn">?</button>
 </div>
 <div id="goal"></div>
 <canvas id="mini"></canvas>
 <div id="toast"></div>
 <div id="bar"><div id="selInfo"></div><div id="btns"></div></div>
+<div id="strat" style="display:none">
+  <div id="sTop"></div>
+  <div id="sMapWrap"><svg id="sMap" viewBox="0 0 400 320"></svg></div>
+  <div id="sPanel"></div>
+</div>
+<div class="modal" id="armyM" style="display:none"><div class="card" id="armyC"></div></div>
 <div class="modal" id="intro"><div class="card">
   <h1>Echsenreiter</h1>
-  <h2>Prototyp · Mission 1: Die erste Jagd</h2>
+  <h2>Prototyp · Kampagne Europa</h2>
   <p>Tausende Jahre lang lebte unsere Sippe in den Höhlen unter der Erde. Oben, so erzählten die Alten, hatte das Feuer der Bomben den Himmel verdunkelt, um die Sonnenkraft der bösen Maschine zu brechen.</p>
   <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
-  <p>Fangt drei Dinos und bringt sie heil zum Höhlenausgang zurück. Im Nordosten blinkt ein roter Mast. Noch schläft die Maschine …</p>
+  <p>Auf der <b>Karte</b> baut ihr in euren Provinzen Gärten, Gehege und Werkstätten, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
   <ul>
     <li><b>Antippen</b> wählt eine Figur, <b>Doppeltippen</b> alle gleichen in der Nähe.</li>
     <li>Dann <b>Ziel antippen</b>: Boden = laufen, Feind = angreifen.</li>
     <li><b>Fängerin</b> + Dino antippen = fangen (kostet 1 🍎 Lockfrucht). Neue Lockfrüchte gibt es an Beerenbüschen.</li>
     <li>Ein Finger <b>ziehen</b> = Karte verschieben, zwei Finger = zoomen, <b>⏸</b> = Pause.</li>
   </ul>
-  <button id="startBtn">Team zusammenstellen</button>
+  <button id="startBtn">Zur Karte</button>
 </div></div>
 <div class="modal" id="teamM" style="display:none"><div class="card">
   <h1>Dein Jagdtrupp</h1>
-  <h2>Wähle bis zu 6 Mitglieder aus der Höhle</h2>
+  <h2 id="teamSub">Wähle bis zu 6 Mitglieder</h2>
   <div id="teamList"></div>
   <p id="teamHint" style="color:var(--muted);font-size:14px"></p>
-  <p style="margin:14px 0 4px"><b>Schwierigkeit</b></p>
-  <div id="diff" style="display:flex;gap:8px"></div>
-  <button id="goBtn">Ans Licht!</button>
+  <button id="goBtn">Los geht's!</button>
+  <button id="teamBack" style="background:#2f3a27;border-color:#5d6c48">Zurück zur Karte</button>
 </div></div>
 <div class="modal" id="restartM" style="display:none"><div class="card">
-  <h1>Neu starten?</h1><p>Die Mission beginnt von vorn. Alles, was du gesammelt und gefangen hast, ist dann weg.</p>
-  <button id="restartYes">Ja, neu starten</button>
-  <button id="restartNo" style="background:#2f3a27;border-color:#5d6c48">Nein, weiterspielen</button>
+  <h1>Jagd beenden?</h1><p>Der Trupp kehrt zur Karte zurück. Nur Dinos, die schon im grünen Kreis stehen, kommen mit.</p>
+  <button id="restartYes">Ja, zurück zur Karte</button>
+  <button id="restartNo" style="background:#2f3a27;border-color:#5d6c48">Nein, weiterjagen</button>
 </div></div>
 <div class="modal" id="endM" style="display:none"><div class="card" id="endC"></div></div>
 <script>
@@ -94,7 +113,7 @@ const W = MW*T, H = MH*T;
 const IS_PHONE = Math.min(innerWidth, innerHeight) < 600;
 const DPR = Math.min(window.devicePixelRatio||1, IS_PHONE ? 2 : 2);
 // Gelände: 0 Wiese, 1 Straße, 2 Wasser, 3 Ruine (blockiert), 4 Brücke/Furt, 5 Farn (langsam)
-const SPEED = [1, 1.25, 0, 0, 1, 0.75];
+const SPEED = [1, 1.25, 0, 0, 1, 0.75, 0];   // 6 Fels
 
 // Zufall mit festem Startwert (jede Partie gleiche Karte)
 let seed = 7331;
@@ -149,12 +168,13 @@ const block = new Uint8Array(MW*MH);   // 1 = Gebäude / Baum
 const ti = (x,y) => y*MW + x;
 const inMap = (x,y) => x>=0 && y>=0 && x<MW && y<MH;
 function setT(x,y,v){ if(inMap(x,y)) tile[ti(x,y)] = v; }
-function buildMap(){
+function buildMap(M){
+  M = M || {river:true, city:true};
   // Farnflecken
   for(let k=0;k<26;k++){ const cx=rr(0,MW), cy=rr(0,MH), r=rr(2,5);
     for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(dist(x,y,cx,cy)<r+rnd()*1.2) setT(x,y,5); }
   // Fluss von Nord nach Süd, leicht geschwungen
-  for(let y=0;y<MH;y++){ const cx = 29 + Math.sin(y*0.22)*4 + Math.sin(y*0.07)*3;
+  if(M.river) for(let y=0;y<MH;y++){ const cx = 29 + Math.sin(y*0.22)*4 + Math.sin(y*0.07)*3;
     for(let x=Math.floor(cx-1.4); x<=Math.ceil(cx+1.4); x++) setT(x,y,2); }
   // Alte Autobahn von Südwest nach Nordost
   const road = (x0,y0,x1,y1,wd)=>{ const n=Math.ceil(dist(x0,y0,x1,y1)*2);
@@ -166,13 +186,18 @@ function buildMap(){
   road(30,12, 30,20, 0);
   // Furt im Süden
   for(let x=25;x<35;x++) if(tile[ti(x,35)]===2) setT(x,35,4);
+  // See
+  if(M.lake) for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(dist(x*0.8,y,M.lake[0]*0.8,M.lake[1])<M.lake[2]+Math.sin(x*0.7+y)*0.8 && tile[ti(x,y)]!==1) setT(x,y,2);
+  // Felsen (Gebirge): Ruinen-Kacheln als Felsblöcke
+  if(M.rocks) for(let k=0;k<M.rocks;k++){ const x=Math.floor(rr(16,MW-2)), y=Math.floor(rr(1,MH-2)); for(let j=0;j<2;j++) for(let i=0;i<2;i++) if(inMap(x+i,y+j)&&(tile[ti(x+i,y+j)]===0||tile[ti(x+i,y+j)]===5)) setT(x+i,y+j,6); }
   // Ruinen: Häuserblöcke (Stadt in der Mitte und im Nordosten)
   const blockR = (x,y,w,h)=>{ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const X=x+i,Y=y+j;
       if(inMap(X,Y) && tile[ti(X,Y)]!==1 && tile[ti(X,Y)]!==4 && tile[ti(X,Y)]!==2) setT(X,Y,3); } };
-  [[34,22,2,2],[37,24,3,2],[35,27,2,3],[40,20,2,2],[22,22,2,3],[19,26,3,2],[44,14,3,2],[47,17,2,3],[50,12,2,2],
+  if(M.city) [[34,22,2,2],[37,24,3,2],[35,27,2,3],[40,20,2,2],[22,22,2,3],[19,26,3,2],[44,14,3,2],[47,17,2,3],[50,12,2,2],
    [42,26,2,2],[38,8,3,2],[46,4,2,2],[53,15,2,2],[16,14,2,2],[24,6,2,2],[8,10,2,3]].forEach(b=>blockR(...b));
+  else [[40,20,2,2],[16,14,2,2],[47,17,2,3]].forEach(b=>blockR(...b));
   // Startgebiet frei machen
-  for(let y=26;y<37;y++) for(let x=3;x<14;x++) if(tile[ti(x,y)]===3||tile[ti(x,y)]===5) setT(x,y,0);
+  for(let y=26;y<37;y++) for(let x=3;x<14;x++) if(tile[ti(x,y)]===3||tile[ti(x,y)]===5||tile[ti(x,y)]===6||tile[ti(x,y)]===2) setT(x,y,0);
   for(let y=3;y<13;y++) for(let x=50;x<58;x++) if(tile[ti(x,y)]===3) setT(x,y,0);
 }
 
@@ -197,38 +222,22 @@ function addUnit(type, x, y, team, extra){
     face:1, step:rnd()*6, cool:0, order:{t:'idle'}, path:null, home:{x,y}, carry:0, carryK:null, masked:false, hurtBy:null, hurtT:0}, extra||{});
   G.units.push(u); return u;
 }
-function setupMission(){
-  buildMap();
+function freeSpot(cx, cy, rad){
+  for(let k=0;k<200;k++){ const x=Math.round(cx+rr(-rad,rad)), y=Math.round(cy+rr(-rad,rad)); if(walkable(x,y) && dist(x,y,8,31)>12) return [x*T+T/2, y*T+T/2]; }
+  return null; }
+function setupMission(P){
+  P = P || PROV[1];
+  seed = P.seed; buildMap(P.map);
   const cave = addBld('hoehle', 6, 29, 0);
-  addBld('mast', 53, 6, 1);
-  // Büsche und Bäume
-  [[11,27],[12,28],[11,30],[13,31],[10,25],[9,34],[12,34],[15,30],[16,28],[18,33],[20,36],[22,31],[17,24],[5,24]]
+  [[11,27],[12,28],[11,30],[13,31],[10,25],[9,34],[12,34],[15,30],[16,28],[18,33],[20,36],[22,31],[17,24],[5,24],[30,8],[44,36],[50,22]]
     .forEach(([x,y])=>addNode('beeren',x,y,2));
-  for(let k=0;k<70;k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
-    if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5 && dist(x,y,54,7)>4) addNode('holz',x,y,60); }
+  for(let k=0;k<(P.map.trees||70);k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
+    if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5) addNode('holz',x,y,60); }
   [[3,25],[4,26],[2,27],[3,36],[4,37],[15,36],[16,37]].forEach(([x,y])=>addNode('holz',x,y,60));
-  [].forEach(([x,y])=>{ // (Bernstein: kommt auf die Strategie-Ebene)
-    for(let r=1;r<4;r++){ let ok=false; for(let a=0;a<8&&!ok;a++){ const X=x+Math.round(Math.cos(a)*r),Y=y+Math.round(Math.sin(a)*r);
-      if(inMap(X,Y)&&(tile[ti(X,Y)]===0||tile[ti(X,Y)]===5)&&!block[ti(X,Y)]){ addNode('bernstein',X,Y,15); ok=true; } } if(ok) break; } });
-  // Unsere Leute
-  const p = (tx,ty)=>[tx*T+T/2, ty*T+T/2];
-  // Wilde Pflanzenfresser (fangbar)
-  addUnit('dreihorn', ...p(21,30), 2); addUnit('dreihorn', ...p(35,37), 2);
-  addUnit('langhals', ...p(17,13), 2); addUnit('langhals', ...p(24,15), 2);
-  addUnit('dreihorn', ...p(38,34), 2); addUnit('langhals', ...p(44,31), 2); addUnit('langhals', ...p(45,33), 2);
-  addUnit('dreihorn', ...p(40,16), 2);
-  if(!NO_FOES){
-  // Raptorenrudel ("Arschloch-Dinos") in den Ruinen der Mitte
-  for(let i=0;i<4;i++) addUnit('raptor', ...p(37+i%2, 29+Math.floor(i/2)), 2, {aggro:true});
-  for(let i=0;i<3;i++) addUnit('raptor', ...p(20+i, 10), 2, {aggro:true});
-  // Wachen der Maschine
-  addUnit('dreihorn', ...p(50,9), 1, {masked:true, guard:true});
-  addUnit('raptor', ...p(51,11), 1, {masked:true, guard:true});
-  addUnit('raptor', ...p(49,7), 1, {masked:true, guard:true});
-  addUnit('raptor', ...p(47,10), 1, {masked:true, guard:true});
-  addUnit('dreihorn', ...p(55,10), 1, {masked:true, guard:true});
-  addUnit('raptor', ...p(52,4), 1, {masked:true, guard:true});
-  }
+  // Herden: jede Gruppe [Art, Anzahl] an einem eigenen Weideplatz
+  const spots = [[22,30],[40,32],[20,12],[44,14],[52,30],[33,6],[52,8],[28,22]];
+  (P.herds||[]).forEach(([type,n],i)=>{ const [hx,hy]=spots[(i*3+P.seed)%spots.length];
+    for(let k=0;k<n;k++){ const q=freeSpot(hx,hy,3); if(q) addUnit(type, ...q, 2); } });
   G.cave = cave;
   centerOn(cave.x+120, cave.y-40);
 }
@@ -404,7 +413,7 @@ function gather(u, dt){
 }
 function catchable(e){
   if(!alive(e)||e.kind!=='unit'||!U[e.type].dino||e.team===0) return false;
-  if(e.team===2 && U[e.type].herb) return true;
+  if(e.team===2 && (U[e.type].herb || !e.aggro)) return true;
   return e.hp <= e.max*0.4;           // Raubdinos und Masken-Dinos erst geschwächt
 }
 function catchStep(u, dt){
@@ -465,14 +474,14 @@ function sendWave(list){
   document.getElementById('toast').style.display='none';
   return out;
 }
-const NEED = 3;
+let NEED = 3;
 const EXIT_R = 4.5*T;
 function caughtAlive(){ return G.units.filter(u=>alive(u)&&u.team===0&&u.caught); }
 function atExit(u){ return dist(u.x,u.y,G.cave.x,G.cave.y+T) < EXIT_R; }
 const GOALS = [
-  {txt:()=>`Fange ${NEED} Dinos (${caughtAlive().length}/${NEED}). Fängerin antippen, dann ein Dreihorn oder einen Langhals.`, done:()=>caughtAlive().length>=NEED,
-   then:()=>toast('Drei Dinos! Jetzt schnell zurück zum Höhlenausgang (grüner Kreis)!',5)},
-  {txt:()=>`Bring die gefangenen Dinos zum Höhlenausgang: ${caughtAlive().filter(atExit).length}/${NEED} sind da.`, done:()=>caughtAlive().filter(atExit).length>=NEED,
+  {txt:()=>`Fange ${NEED} Dinos (${caughtAlive().length}/${NEED}). Fängerin antippen, dann einen wilden Dino.`, done:()=>caughtAlive().length>=NEED,
+   then:()=>toast('Geschafft! Jetzt alle zurück zum Lager (grüner Kreis)!',5)},
+  {txt:()=>`Bring die gefangenen Dinos zum Lager (grüner Kreis): ${caughtAlive().filter(atExit).length}/${NEED} sind da.`, done:()=>caughtAlive().filter(atExit).length>=NEED,
    then:()=>win()},
 ];
 function stepGoals(){
@@ -489,11 +498,17 @@ function stepGoals(){
   else if(!G.units.some(u=>alive(u)&&u.team===0&&u.type==='faengerin') && caughtAlive().length<NEED) lose('Alle Fängerinnen sind gefallen. Ohne sie fängt niemand mehr einen Dino.');
 }
 function win(){ if(G.over) return; G.over=true; endScreen(true); }
+function retreat(){ if(G.over) return; G.over=true; endScreen(false); }
 function lose(why){ if(G.over) return; G.over=true; G.loseWhy=why; endScreen(false); }
 function endScreen(won){
   const m=document.getElementById('endM'), c=document.getElementById('endC'); m.style.display='flex';
-  c.innerHTML = won ? `<h1>Sieg!</h1><h2>Die erste Jagd ist geglückt</h2><p>Staunend drängt sich die Sippe am Höhlenausgang, als die Dinos herantrotten. Zum ersten Mal seit Jahrtausenden haben Menschen wieder Gefährten von der Oberwelt.</p><p>Heimgebracht: ${caughtAlive().filter(atExit).length} Dinos · Verluste: ${G.teamSize - G.units.filter(u=>alive(u)&&u.team===0&&!u.caught).length} · Zeit: ${fmtT(G.t)}${G.easy?' · Leicht':' · Normal'}.</p><button onclick="location.reload()">Nochmal spielen</button>`
-    : `<h1>Niederlage</h1><h2>Der Jagdtrupp ist verloren</h2><p>${G.loseWhy||'Keiner aus dem Trupp hat es zurück in die Höhle geschafft.'} Die Sippe muss einen neuen Trupp ausschicken.</p><button onclick="location.reload()">Nochmal versuchen</button>`;
+  const home = caughtAlive().filter(atExit);
+  const names = {}; home.forEach(u=>names[U[u.type].name]=(names[U[u.type].name]||0)+1);
+  const list = Object.entries(names).map(([n,k])=>k+'× '+n).join(', ') || 'keine';
+  const P = S.mission;
+  c.innerHTML = won ? `<h1>Jagd geglückt!</h1><h2>${P.name}</h2><p>${P.first ? 'Die Sippe schlägt hier ein Lager auf. Die Provinz gehört jetzt zu euch!' : 'Die Herde wächst nach. In ein paar Runden könnt ihr wieder jagen.'}</p><p>Heimgebracht: <b>${list}</b> · Zeit: ${fmtT(G.t)}</p><button id="backMap">Zurück zur Karte</button>`
+    : `<h1>Rückzug</h1><h2>${P.name}</h2><p>Der Trupp kehrt zurück. ${home.length? 'Immerhin mitgebracht: <b>'+list+'</b>.' : 'Diesmal ohne Beute.'}</p><button id="backMap">Zurück zur Karte</button>`;
+  document.getElementById('backMap').onclick = ()=>{ m.style.display='none'; finishMission(won, home); };
 }
 const fmtT = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 
@@ -520,7 +535,7 @@ function paintGround(){
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const v = tile[ti(x,y)], px=x*T, py=y*T;
     const j = rnd()*14-7;
-    g.fillStyle = v===2 ? `rgb(${46+j},${96+j},${112+j})` : v===1||v===4 ? `rgb(${88+j},${90+j},${86+j})` : v===3 ? `rgb(${70+j},${84+j},${58+j})` : v===5 ? `rgb(${52+j},${92+j},${46+j})` : `rgb(${86+j},${124+j},${62+j})`;
+    g.fillStyle = v===6 ? `rgb(${112+j},${108+j},${100+j})` : v===2 ? `rgb(${46+j},${96+j},${112+j})` : v===1||v===4 ? `rgb(${88+j},${90+j},${86+j})` : v===3 ? `rgb(${70+j},${84+j},${58+j})` : v===5 ? `rgb(${52+j},${92+j},${46+j})` : `rgb(${86+j},${124+j},${62+j})`;
     g.fillRect(px,py,T,T);
   }
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
@@ -538,12 +553,16 @@ function paintGround(){
     g.fillStyle='#5d625a'; g.fillRect(px+1,py+1,T-2,T-2); g.fillStyle='#777d72'; g.fillRect(px+3,py+3,T-6,T-6);
     g.fillStyle='#2e3330'; for(let a=0;a<3;a++) for(let b2=0;b2<3;b2++) if(rnd()<0.8) g.fillRect(px+6+a*8,py+6+b2*8,4,5);
     g.fillStyle='rgba(60,120,40,.85)'; for(let k=0;k<5;k++){ g.beginPath(); g.arc(px+rnd()*T, py+rnd()*T, rr(3,7),0,7); g.fill(); } }
+  // Felsen
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ if(tile[ti(x,y)]!==6) continue; const px=x*T, py=y*T;
+    g.fillStyle='#8a857a'; g.beginPath(); g.moveTo(px+2,py+T-2); g.lineTo(px+8+rnd()*6,py+4); g.lineTo(px+20+rnd()*6,py+2+rnd()*6); g.lineTo(px+T-2,py+T-2); g.fill();
+    g.fillStyle='rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(px+9,py+8); g.lineTo(px+16,py+5); g.lineTo(px+12,py+16); g.fill(); }
   // Mittelstreifen auf der Autobahn
   g.globalAlpha=.55; g.fillStyle='#d8d2a0'; for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(tile[ti(x,y)]===1 && rnd()<0.35) g.fillRect(x*T+12,y*T+14,8,2); g.globalAlpha=1;
   seed = s0;
   // Minikarte
   const ms = document.createElement('canvas'); ms.width=MW; ms.height=MH; const m=ms.getContext('2d');
-  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)]; m.fillStyle=['#5b7d3e','#6d6e69','#2e6070','#8a8f84','#55707a','#3a6530'][v]; m.fillRect(x,y,1,1); }
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)]; m.fillStyle=['#5b7d3e','#6d6e69','#2e6070','#8a8f84','#55707a','#3a6530','#9a958a'][v]; m.fillRect(x,y,1,1); }
   G.miniBase = ms;
 }
 function inView(x,y,pad){ return x>cam.x-pad && y>cam.y-pad && x<cam.x+VW/cam.z+pad && y<cam.y+(VH)/cam.z+pad; }
@@ -796,7 +815,7 @@ function updateUI(){
     btn('👥 Ganzes Team', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0); });
     btn('⚔️ Kämpfer', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type!=='faengerin'); });
     btn('🪢 Fängerin', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin'); if(G.sel[0]) centerOn(G.sel[0].x,G.sel[0].y); });
-    btn('🏠 Ausgang', ()=>centerOn(G.cave.x,G.cave.y));
+    btn('⛺ Lager', ()=>centerOn(G.cave.x,G.cave.y));
     return;
   }
   const e = s[0];
@@ -838,6 +857,7 @@ const perf = {sim:0, draw:0, n:0};
 function loop(now){
   requestAnimationFrame(loop);
   if(now - simLast < FRAME-3) return;
+  if(S && S.view!=='battle'){ simLast=now; return; }
   const dt = Math.min(0.1, (now-simLast)/1000); simLast = now;
   const t0 = performance.now();
   if(!G.paused && !G.over && G.started) simulate(dt*(G.fast||1));
@@ -865,47 +885,189 @@ function topUI(){
   const g=GOALS[G.goal]; document.getElementById('goal').innerHTML = g ? `<b>Ziel:</b> ${g.txt()}` : '';
 }
 document.getElementById('pauseBtn').onclick = ()=>{ G.paused=!G.paused; const b=document.getElementById('pauseBtn'); b.textContent=G.paused?'▶':'⏸'; b.classList.toggle('on',G.paused); toast(G.paused?'Pause – du kannst trotzdem Befehle geben.':'Weiter geht’s!',2); };
-document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('intro').style.display='flex'; };
-const POOL = [
-  {type:'speer',     max:4, txt:'Nahkampf, robust'},
-  {type:'bogen',     max:3, txt:'Schießt aus der Ferne'},
-  {type:'faengerin', max:2, txt:'Fängt Dinos, trägt 3 🍎'},
-  {type:'raptor_s',  max:2, txt:'Sehr schnell, guter Kämpfer'},
-  {type:'dreihorn_s',max:1, txt:'Schwer gepanzert, langsam'},
+document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('startBtn').textContent='Weiter'; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('intro').style.display='flex'; };
+// ================== Strategie-Ebene (Runden) ==================
+const PROV = [
+  {id:'heim', name:'Höhle im Schwarzwald', x:200,y:188, home:true, seed:11, map:{river:true,city:false}, herds:[['dreihorn',2],['langhals',2]], need:2,
+   desc:'Unsere Heimat. Unter der Erde lebt die Sippe, oben wuchert der Farnwald.', nb:['rhein','autobahn','see']},
+  {id:'rhein', name:'Rheintal', x:118,y:126, seed:23, map:{river:true,city:false}, herds:[['dreihorn',3],['langhals',2]], need:3,
+   desc:'Ein breiter Fluss voller Schilf. Dreihörner baden in den Furten.', nb:['heim','stadt']},
+  {id:'autobahn', name:'Alte Autobahn', x:292,y:140, seed:37, map:{river:false,city:true}, herds:[['raptor',4],['dreihorn',1]], need:3, amber:true,
+   desc:'Rissiger Asphalt, rostige Schilder. Flinke Raptoren flitzen über die Fahrbahn.', nb:['heim','stadt','alpen']},
+  {id:'see', name:'Seenland', x:122,y:256, seed:41, map:{river:false,city:false,lake:[36,20,7]}, herds:[['langhals',3],['dreihorn',1]], need:3,
+   desc:'Stille Seen. Langhälse fressen an den Ufern.', nb:['heim','alpen']},
+  {id:'stadt', name:'Ruinenstadt', x:212,y:66, seed:53, map:{river:true,city:true}, herds:[['raptor',3],['langhals',2],['dreihorn',2]], need:4, amber:true,
+   desc:'Hochhäuser voller Ranken. Wer weiß, was hier noch alles lebt?', nb:['rhein','autobahn']},
+  {id:'alpen', name:'Alpenpass', x:290,y:250, seed:67, map:{river:false,city:false,rocks:40,trees:40}, herds:[['langhals',2],['dreihorn',3]], need:4, amber:true,
+   desc:'Felsen und Bergwiesen. Hier oben grasen die größten Dreihörner.', nb:['autobahn','see']},
 ];
-const team = {speer:2, bogen:1, faengerin:1, raptor_s:1, dreihorn_s:1};
-const TEAM_MAX = 6;
+const PV = id => PROV.find(p=>p.id===id);
+const SB = { // Gebäude auf der Karte
+  garten:   {name:'Beerengarten',   icon:'🫐', cost:{H:30},      txt:'+20 Beeren pro Runde'},
+  holz:     {name:'Holzfällerlager',icon:'🪵', cost:{B:20},      txt:'+20 Holz pro Runde'},
+  gehege:   {name:'Gehege',         icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
+  sattlerei:{name:'Sattlerei',      icon:'🛡️', cost:{H:80},      txt:'Kampfsättel für Dinos (unter Armee)'},
+  grube:    {name:'Bernsteingrube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
+};
+const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
+const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} };
+const BUILD_MAX = 3, TEAM_MAX = 6;
+const SAVE_KEY = 'echsenreiter-europa-1';
+let S;
+function newState(){ return { turn:1, res:{B:80,H:60,A:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
+  prov:Object.fromEntries(PROV.map(p=>[p.id,{owned:!!p.home, blds:[], rest:0}])), hunted:false, sel:'heim', mission:null }; }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t){ const o=JSON.parse(t); if(o && o.prov) return o; } }catch(e){} return null; }
+const sAfford = c => Object.keys(c).every(k=>S.res[k]>=c[k]);
+const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
+function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
+function dinoSlots(){ return 3 + 3*PROV.reduce((a,p)=>a+S.prov[p.id].blds.filter(b=>b==='gehege').length,0); }
+function hasBld(t){ return PROV.some(p=>S.prov[p.id].blds.includes(t)); }
+function income(){ const inc={B:0,H:0,A:0};
+  for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.H+=5;
+    st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
+  return inc; }
+const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
+function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
+const RES_ICON = {B:'🫐',H:'🪵',A:'🟠'};
+const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
+function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
+function drawMap(){
+  const inc = income();
+  document.getElementById('sTop').innerHTML = `<span class="title">Europa · Runde ${S.turn}</span>
+    <span class="res">🫐 ${S.res.B} <small style="color:#9c9">+${inc.B}</small></span><span class="res">🪵 ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">🟠 ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
+    <span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+  document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
+  let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
+    <pattern id="wav" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4q3.5-3 7 0t7 0" fill="none" stroke="#5d8fa0" stroke-width="1" opacity=".5"/></pattern></defs>
+    <rect width="400" height="320" fill="#2b5566"/><rect width="400" height="320" fill="url(#wav)"/>
+    <path d="M60 40 Q120 18 200 30 Q290 14 360 44 Q392 120 380 210 Q366 296 300 312 L90 312 Q36 270 44 190 Q30 110 60 40Z" fill="url(#land)" stroke="#a8c08a" stroke-width="2"/>
+    <path d="M120 312 L150 272 L170 298 L200 262 L230 296 L262 252 L292 294 L322 262 L356 312Z" fill="#8f9a8a" opacity=".55"/>
+    <path d="M150 272 l6 9 l-11 0z M200 262 l7 10 l-13 0z M262 252 l7 10 l-13 0z M322 262 l6 9 l-12 0z" fill="#eef" opacity=".7"/>
+    <path d="M206 30 Q198 70 178 104 Q150 150 152 190 Q150 225 158 252" fill="none" stroke="#3f86a0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    <ellipse cx="118" cy="282" rx="20" ry="8" fill="#3f86a0" opacity=".85"/>`;
+  for(const p of PROV) for(const n of p.nb){ if(n<p.id) continue; const q=PV(n); svg += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#e8d9a8" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>`; }
+  for(const p of PROV){ const st=S.prov[p.id], sel=S.sel===p.id, hunt=canHunt(p), reach=reachable(p);
+    const fill = st.owned ? '#3f7fd0' : reach ? '#c89a2a' : '#6a6a5a';
+    svg += `<g class="pv" data-id="${p.id}">
+      <circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/>
+      ${sel?`<circle cx="${p.x}" cy="${p.y}" r="27" fill="none" stroke="#ffe27a" stroke-width="3"/>`:''}
+      <circle cx="${p.x}" cy="${p.y}" r="21" fill="${fill}" stroke="#111" stroke-width="1.5" opacity="${reach?1:.6}"/>
+      <text x="${p.x}" y="${p.y+6}" text-anchor="middle" font-size="18">${p.home?'🏠':st.owned?'⛺':reach?'🦖':'❔'}</text>
+      <text x="${p.x}" y="${p.y+38}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" stroke="#000a" stroke-width="3" paint-order="stroke">${p.name}</text>
+      ${st.blds.length?`<text x="${p.x}" y="${p.y-26}" text-anchor="middle" font-size="12">${st.blds.map(b=>SB[b].icon).join('')}</text>`:''}
+      ${hunt&&!st.owned?`<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#ffe27a" stroke-width="2" opacity=".7"><animate attributeName="r" values="22;30;22" dur="2s" repeatCount="indefinite"/></circle>`:''}
+    </g>`; }
+  const map = document.getElementById('sMap'); map.innerHTML = svg;
+  map.querySelectorAll('.pv').forEach(g=>g.onclick=()=>{ S.sel=g.dataset.id; drawMap(); document.getElementById('sPanel').scrollTop=0; });
+  drawPanel();
+}
+function drawPanel(){
+  const p = PV(S.sel), st = S.prov[p.id];
+  const herds = p.herds.map(([t,n])=>`${n}× ${U[t].name}`).join(', ');
+  let act = `<div class="row">`;
+  if(canHunt(p)) act += `<button class="hot" id="huntBtn">🏹 Auf Jagd gehen</button>`;
+  else if(reachable(p) && st.rest>0) act += `<button disabled>Herde wächst nach (${st.rest} Runde${st.rest>1?'n':''})</button>`;
+  else if(reachable(p) && S.hunted) act += `<button disabled>Diese Runde schon gejagt</button>`;
+  act += `<button id="armyBtn">👥 Armee</button><button id="endTurn">⏭ Runde beenden</button></div>`;
+  let h = `<h3>${p.home?'🏠':st.owned?'⛺':''} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
+  if(st.owned){
+    h += `<p style="margin-top:10px">Gebäude (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${SB[b].icon} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
+    if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
+      h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${b.icon} ${b.name} · ${cTxt(b.cost)}</button>`; }
+      h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>b.icon+' '+b.txt).join(' · ')}</p>`; }
+  } else if(reachable(p)) h += `<p style="margin-top:8px">Noch nicht erschlossen. Fangt hier <b>${p.need} Dinos</b>, dann gehört die Provinz euch.${p.amber?' Hier gibt es Bernstein!':''}</p>`;
+  else h += `<p style="margin-top:8px">Zu weit weg. Erschließt zuerst eine Nachbarprovinz.</p>`;
+  const el = document.getElementById('sPanel'); el.innerHTML = h;
+  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ const k=b.dataset.b; if(!sAfford(SB[k].cost)) return; sPay(SB[k].cost); st.blds.push(k); save(); drawMap(); toast(SB[k].name+' gebaut!',2); });
+  const hb=document.getElementById('huntBtn'); if(hb) hb.onclick=()=>openTeam(p);
+  document.getElementById('armyBtn').onclick = openArmy;
+  document.getElementById('endTurn').onclick = endTurn;
+}
+function endTurn(){
+  const inc = income(); for(const k in inc) S.res[k]+=inc[k];
+  S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
+  save(); drawMap(); toast(`Runde ${S.turn}: +${inc.B} 🫐 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`,3);
+}
+function openArmy(){
+  const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
+  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · 🫐 ${S.res.B} 🪵 ${S.res.H} 🟠 ${S.res.A}</h2>`;
+  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])?'':'disabled'}>+ Anwerben</button></span></div>`;
+  h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
+  const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
+  if(!dt.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
+  for(const t of dt){ const raw = !U[t].saddle; const sc = raw && SADDLE_S[U[t].dino];
+    h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span>
+      ${raw?`<span class="row"><button data-s="${t}" ${hasBld('sattlerei')&&sAfford(sc)?'':'disabled'}>🛡️ Satteln</button></span>`:''}</div>`; }
+  h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
+  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); drawMap(); });
+  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); drawMap(); });
+  document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
+}
+// ---- Team auswählen und Jagd starten
+let team = {};
+function rosterOf(){ const r={}; for(const t in S.army) if(S.army[t]>0) r[t]=S.army[t]; for(const t in S.dinos) if(S.dinos[t]>0) r[t]=S.dinos[t]; return r; }
+function openTeam(P){
+  S.pending = P.id; const ro = rosterOf(); team = {};
+  let n=0; const order=['faengerin','raptor_s','dreihorn_s','langhals_s','bogen','speer','raptor','dreihorn','langhals'];
+  for(const t of order){ const k=Math.min(ro[t]||0, t==='faengerin'?2:TEAM_MAX, TEAM_MAX-n); if(k>0){ team[t]=k; n+=k; } }
+  document.getElementById('teamSub').textContent = `Jagd: ${P.name} · Ziel: ${P.need} Dinos fangen`;
+  document.getElementById('teamM').style.display='flex'; drawTeam();
+}
 function drawTeam(){
-  const n = Object.values(team).reduce((a,b)=>a+b,0);
-  document.getElementById('teamList').innerHTML = POOL.map(p=>`<div class="trow"><span class="tn">${U[p.type].name}<small>${p.txt} · ❤️ ${U[p.type].hp}</small></span>
-    <button data-t="${p.type}" data-d="-1">−</button><b class="c">${team[p.type]||0}</b><button data-t="${p.type}" data-d="1">+</button></div>`).join('');
-  document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d, p=POOL.find(x=>x.type===t);
-    const v=(team[t]||0)+d; if(v<0||v>p.max) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
+  const ro = rosterOf(), n = Object.values(team).reduce((a,b)=>a+b,0);
+  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn">${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt 3 🍎':''} · vorhanden: ${ro[t]}</small></span>
+    <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
+  document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
+    const v=(team[t]||0)+d; if(v<0||v>ro[t]) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
   const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn');
   hint.textContent = !team.faengerin ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
-  go.disabled = !team.faengerin || n<1; go.style.opacity = go.disabled? .4 : 1;
-  document.getElementById('diff').innerHTML = `<button class="${G.easy?'on':''}" id="dE">🌱 Leicht</button><button class="${G.easy?'':'on'}" id="dN">🔥 Normal</button>`;
-  document.getElementById('dE').onclick=()=>{ G.easy=true; drawTeam(); }; document.getElementById('dN').onclick=()=>{ G.easy=false; drawTeam(); };
+  go.disabled = !team.faengerin; go.style.opacity = go.disabled? .4 : 1;
 }
-G.easy = true;
-document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none';
-  if(G.started){ G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); return; }
-  document.getElementById('teamM').style.display='flex'; drawTeam(); };
+document.getElementById('teamBack').onclick = ()=>{ document.getElementById('teamM').style.display='none'; };
+function resetMission(){
+  tile.fill(0); block.fill(0);
+  Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null});
+}
 document.getElementById('goBtn').onclick = ()=>{
+  if(!team.faengerin) return;
+  const P = PV(S.pending); const st = S.prov[P.id];
+  S.mission = {id:P.id, name:P.name, first:!st.owned, team:{...team}};
+  S.hunted = true; save();
+  resetMission(); setupMission(P); paintGround(); NEED = P.need;
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
-  let i=0; for(const p of POOL) for(let k=0;k<(team[p.type]||0);k++){ const u=addUnit(p.type, ...spots[i++], 0); if(p.type==='faengerin') u.lures=3; }
+  let i=0; for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; if(t==='faengerin') u.lures=3; }
   G.teamSize = i;
-  if(G.easy){ const m=G.blds.find(b=>b.type==='mast'); m.hp=m.max=1100; }
-  document.getElementById('teamM').style.display='none'; document.getElementById('startBtn').textContent='Weiter';
-  G.started=true; resize(); centerOn(G.cave.x+160, G.cave.y-20);
-  toast(G.easy?'Leicht: Die Masken-Dinos sind schwächer.':'Normal: Viel Glück!',3); };
+  document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
+  G.started=true; G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on');
+  resize(); centerOn(G.cave.x+160, G.cave.y-20); updateUI(); topUI();
+  toast(P.name+': Fangt '+P.need+' Dinos!',3);
+};
+function finishMission(won, home){
+  const M = S.mission, st = S.prov[M.id];
+  const back = {}; G.units.filter(u=>alive(u)&&u.team===0&&u.member).forEach(u=>back[u.member]=(back[u.member]||0)+1);
+  for(const t in M.team){ const lost = M.team[t]-(back[t]||0); if(lost>0){ if(S.army[t]!=null) S.army[t]-=lost; else S.dinos[t]-=lost; } }
+  let freed = 0;
+  for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
+  if(won){ st.owned=true; st.rest = 2; }
+  S.mission=null; S.sel = M.id; save(); G.started=false;
+  showMap();
+  if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
+  else if(home.length) toast(`${home.length} neue Dinos in der Armee!`,3);
+}
+document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none';
+  if(S.view==='battle'){ G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); return; }
+  showMap(); };
 document.getElementById('restartBtn').onclick = ()=>{ G.wasPaused=G.paused; G.paused=true; document.getElementById('restartM').style.display='flex'; };
 document.getElementById('restartNo').onclick = ()=>{ document.getElementById('restartM').style.display='none'; G.paused=G.wasPaused; };
-document.getElementById('restartYes').onclick = ()=>location.reload();
+document.getElementById('restartYes').onclick = ()=>{ document.getElementById('restartM').style.display='none'; G.paused=false; retreat(); };
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-setupMission(); paintGround(); resize(); centerOn(G.cave.x+160, G.cave.y-20); updateUI(); topUI(); requestAnimationFrame(loop);
+S = load() || newState(); S.view='map';
+if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
+resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
+try{ if(localStorage.getItem(SAVE_KEY)){ document.getElementById('intro').style.display='none'; showMap(); } }catch(e){}
 </script>
 </body>
 </html>
