@@ -692,6 +692,8 @@ function pixelToHex(x, y) {
   return bd <= R * R * 1.05 ? best : null;
 }
 const sleep = ms => new Promise(res => setTimeout(res, ms));
+// Safari am Mac malt große Leinwände langsamer: weniger Bildpunkte und Bilder pro Sekunde, damit die Maus flüssig bleibt
+const DESK_SAFARI = /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
 
 // ---------- Spielzustand ----------
 let S;
@@ -4838,7 +4840,7 @@ function frostGround(g, hexes) {
 }
 function buildTerrain0() {
   TEMPLES = null;
-  dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1, Math.sqrt((document.body.classList.contains('phone') ? 7e6 : 11e6) / (W * H))));
+  dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1, Math.sqrt((document.body.classList.contains('phone') || DESK_SAFARI ? 7e6 : 11e6) / (W * H))));
   cv.width = W * dpr; cv.height = H * dpr;
   terrainLayer = document.createElement('canvas');
   terrainLayer.width = W * dpr; terrainLayer.height = H * dpr;
@@ -9337,7 +9339,7 @@ let LAST_FRAME = 0, VIEW = { x0: 0, y0: 0, x1: 1e9, y1: 1e9 };
 const inView = (x, y, m = 90) => x > VIEW.x0 - m && x < VIEW.x1 + m && y > VIEW.y0 - m && y < VIEW.y1 + m;
 function render(now) {
   const isPhone = document.body.classList.contains('phone');
-  if (now - LAST_FRAME < (isPhone ? 39 : 32)) { requestAnimationFrame(render); return; }
+  if (now - LAST_FRAME < (isPhone || DESK_SAFARI ? 39 : 32)) { requestAnimationFrame(render); return; }
   LAST_FRAME = now;
   const vx = Math.max(0, Math.floor(scroller.scrollLeft / zoom)), vy = Math.max(0, Math.floor(scroller.scrollTop / zoom));
   const vw = Math.min(W - vx, Math.ceil(scroller.clientWidth / zoom) + 2), vh = Math.min(H - vy, Math.ceil(scroller.clientHeight / zoom) + 2);
