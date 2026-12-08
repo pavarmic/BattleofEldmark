@@ -9674,9 +9674,24 @@ cv.addEventListener('mousemove', e => {
   if (h !== S.hover) { S.hover = h; updateUI(); }
 });
 cv.addEventListener('mouseleave', () => { if (lastPT !== 'mouse') return; S.hover = null; updateUI(); });
-cv.addEventListener('pointerdown', e => { lastPT = e.pointerType || 'mouse'; });
-cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') lastPT = 'mouse'; });
+// Maus: Karte mit gedrückter Taste ziehen (wie Wischen am Handy); danach kein Klick auslösen
+let drag = null, dragClickBlock = false;
+cv.addEventListener('pointerdown', e => {
+  lastPT = e.pointerType || 'mouse';
+  drag = lastPT === 'mouse' && e.button === 0 ? { x: e.clientX, y: e.clientY, L: scroller.scrollLeft, T: scroller.scrollTop, moved: false } : null;
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') lastPT = 'mouse';
+  if (!drag || e.pointerType !== 'mouse') return;
+  if (!(e.buttons & 1)) { drag = null; return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+  if (!drag.moved) { drag.moved = true; cv.style.cursor = 'grabbing'; }
+  scroller.scrollLeft = drag.L - dx; scroller.scrollTop = drag.T - dy;
+});
+addEventListener('pointerup', () => { if (drag && drag.moved) { dragClickBlock = true; setTimeout(() => { dragClickBlock = false; }, 0); cv.style.cursor = ''; } drag = null; });
 cv.addEventListener('click', e => {
+  if (dragClickBlock) { dragClickBlock = false; return; }
   const h = eventHex(e);
   // Touch: erster Tipp auf ein Ziel zeigt die Vorschau, zweiter Tipp greift an
   if (lastPT !== 'mouse' && S.sel && h && !S.busy) {
