@@ -115,6 +115,22 @@
     background:#000d;padding:1px 4px;border-radius:5px;text-shadow:0 0 6px rgba(57,255,20,.8);pointer-events:none}
   #sDeck .port b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(14px,4.4vw,24px) Bungee,system-ui;color:#39ff14;text-shadow:0 0 10px #39ff14;padding-bottom:12%}
   #sDeck .gear span{font-size:clamp(9px,2.6vw,13px)}
+
+  /* Raumkarte */
+  #roomC{max-width:420px;width:100%;background:linear-gradient(180deg,#1d2022,#0b0c0d);border:2px solid #39ff14;box-shadow:0 0 24px rgba(57,255,20,.45);max-height:92vh;overflow:auto}
+  #roomC .rsImg{background:radial-gradient(ellipse at 50% 60%,#203a1a,#000 70%);border-radius:10px;display:flex;justify-content:center;padding:10px 0}
+  #roomC .rsImg img{width:min(78%,300px);height:auto;filter:drop-shadow(0 6px 10px #000)}
+  #roomC h1{font:400 22px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6);margin:10px 0 4px}
+  #roomC .lore{color:#c9d6c2;font-size:15px;margin:0 0 10px}
+  #roomC .chips{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #39ff1455;padding-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:3px;background:#111;border:1px solid #555;border-radius:8px;padding:4px 8px;font:700 13px system-ui;color:#ddd}
+  .chip.good{border-color:#39ff14;color:#9dff7a}
+  .chip.bad{border-color:#ff5a3a;color:#ff9a7a}
+  #roomC .why{color:#ff9a7a;font-size:13px;margin:8px 0 0}
+  #roomC .row{display:flex;gap:8px;margin-top:12px}
+  #roomC .row button{flex:1;padding:11px;border-radius:10px;border:1px solid #39ff1466;background:linear-gradient(180deg,#34383a,#1b1d1f);color:#dfffd6;font:600 15px system-ui}
+  #roomC .row button.hot{background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00;font:400 15px Bungee,system-ui;border-color:#b8ffa8}
+  #roomC .row button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -147,6 +163,7 @@
   <div id="basePanel"></div>
 </div>
 <div class="modal" id="armyM" style="display:none"><div class="card" id="armyC"></div></div>
+<div class="modal" id="roomM" style="display:none"><div class="card" id="roomC"></div></div>
 <div class="modal" id="intro" style="display:none"><div class="card">
   <h1>Back on Ground Zero</h1>
   <h2>Prototyp · Kampagne Europa</h2>
@@ -1135,15 +1152,41 @@ function finishMission(won, home){
 // ================== Basis unter der Erde (schräge Draufsicht) ==================
 const BN = 6;   // 6 x 6 Felder
 const ROOMS = {
-  eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, txt:'Hier geht es nach oben ans Licht.'},
-  wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40},  txt:'+4 Plätze für Leute'},
-  pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30},      txt:'+20 Beeren pro Runde'},
-  gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
-  waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen', once:true},
-  sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80},      txt:'Kampfsättel für Dinos', once:true},
-  brut:     {name:'Bruthöhle',       icon:'🥚', cost:{B:40,H:60}, txt:'Alle 3 Runden schlüpft ein Raptor'},
-  werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2},  txt:'Fundstücke aus den Ruinen untersuchen (kommt später)', once:true},
+  eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, pw:3, txt:'Hier geht es nach oben ans Licht.',
+             lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
+  generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:5, txt:'+5 Strom', img:'leer',
+             lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+5 Strom']},
+  wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+4 Plätze für Leute',
+             lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+4 Plätze für Leute']},
+  waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
+             lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schleifen die Jäger ihre Klingen und nähen größere Beutel für Lockfrüchte.', gain:['Fängerinnen: 5 statt 3 Lockfrüchte','Später: bessere Waffen']},
+  gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+3 Plätze für Dinos',
+             lore:'Hinter dem rostigen Stahltor ruhen die gezähmten Dinos auf Stroh. Jeder Hangar hat Platz für drei.', gain:['+3 Dinokapazität']},
+  pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30}, pw:-1, txt:'+20 Beeren pro Runde',
+             lore:'Leuchtpilze wachsen in feuchten Beeten, Rohre bringen Wasser von oben. Essen gibt es auch dann, wenn die Jagd schlecht läuft.', gain:['+20 Nahrung pro Runde']},
+  sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80}, pw:-1, once:true, txt:'Kampfsättel für Dinos',
+             lore:'Aus Leder und altem Blech entstehen Kampfsättel. Mit Sattel trägt ein Dino einen Reiter in die Schlacht.', gain:['Dinos satteln möglich']},
+  brut:     {name:'Bruthöhle',       icon:'🥚', cost:{B:40,H:60}, pw:-2, txt:'Alle 3 Runden schlüpft ein Raptor',
+             lore:'Unter warmen Lampen liegen die Eier im Sand. Alle drei Runden schlüpft ein junger Raptor.', gain:['+1 Raptor alle 3 Runden']},
+  werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2}, pw:-2, once:true, txt:'Fundstücke aus den Ruinen untersuchen (kommt später)',
+             lore:'Alte Bildschirme, Zahnräder, ein Roboterarm. Die Tüftler untersuchen Fundstücke aus den Ruinen der alten Welt.', gain:['Fundstücke erforschen (kommt später)']},
 };
+function powerCap(){ return S.base.cells.reduce((a,c)=>a+(c&&c.done&&ROOMS[c.t].pw>0?ROOMS[c.t].pw:0),0); }
+function powerUse(){ return S.base.cells.reduce((a,c)=>a+(c&&ROOMS[c.t].pw<0?-ROOMS[c.t].pw:0),0); }
+function powerFree(){ return powerCap()-powerUse(); }
+function openRoomSheet(k, buildAt){
+  const R=ROOMS[k], m=document.getElementById('roomM'), c=document.getElementById('roomC');
+  const chips = R.gain.map(t=>`<span class="chip good">${t}</span>`).join('') +
+    (R.pw ? `<span class="chip ${R.pw>0?'good':'bad'}">${R.pw>0?'+':'−'}${Math.abs(R.pw)} ⚡ Strom</span>` : '') +
+    (R.cost ? `<span class="chip">Kosten: ${cTxt(R.cost)}</span>` : '');
+  let can = buildAt!=null && sAfford(R.cost) && (R.pw>=0 || powerFree()>=-R.pw);
+  let why = buildAt==null ? '' : !sAfford(R.cost) ? 'Nicht genug Rohstoffe.' : (R.pw<0 && powerFree()<-R.pw) ? `Zu wenig Strom (frei: ${powerFree()}). Baut zuerst einen Generator.` : '';
+  c.innerHTML = `<div class="rsImg"><img src="img/raum-${R.img||k}.webp" alt=""></div><h1>${R.name}</h1><p class="lore">${R.lore}</p><div class="chips">${chips}</div>
+    ${why?`<p class="why">${why}</p>`:''}<div class="row">${buildAt!=null?`<button class="hot" id="rsBuild" ${can?'':'disabled'}>⛏️ Ausgraben</button>`:''}<button id="rsClose">${buildAt!=null?'Abbrechen':'Schließen'}</button></div>`;
+  m.style.display='flex';
+  document.getElementById('rsClose').onclick=()=>m.style.display='none';
+  const bb=document.getElementById('rsBuild'); if(bb) bb.onclick=()=>{ if(!can) return; sPay(R.cost); S.base.cells[buildAt]={t:k,done:false}; save(); m.style.display='none'; drawBase(); drawBasePanel(); toast(R.name+' wird ausgegraben …',2); };
+}
 function newBase(){ const cells = Array(BN*BN).fill(null); cells[2*BN+2]={t:'eingang',done:true}; cells[2*BN+3]={t:'wohn',done:true}; return {cells, sel:null}; }
 function baseCount(t, onlyDone=true){ return S.base.cells.filter(c=>c&&c.t===t&&(c.done||!onlyDone)).length; }
 function peopleCap(){ return 6 + 4*baseCount('wohn'); }
@@ -1180,10 +1223,11 @@ function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath()
 const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247]};
 const RIMG = {}; for(const k in RIMG_A){ RIMG[k]=new Image(); RIMG[k].src=`img/raum-${k}.webp`; RIMG[k].onload=()=>{ if(S&&S.view==='base') drawBase(); }; }
 function drawRoomImg(g, cell, c, r){
-  const im = RIMG[cell.done ? cell.t : 'leer']; if(!im || !im.complete || !im.naturalWidth) return false;
-  const {TW,TH}=BV, k=TW/240, a=RIMG_A[cell.done ? cell.t : 'leer'];
+  const key = cell.done ? (ROOMS[cell.t].img||cell.t) : 'leer', im = RIMG[key]; if(!im || !im.complete || !im.naturalWidth) return false;
+  const {TW,TH}=BV, k=TW/240, a=RIMG_A[key];
   const x=isoX(c,r), yb=isoY(c,r)+TH+TW*0.085;
   g.drawImage(im, x-a[0]*k, yb-im.naturalHeight*k, im.naturalWidth*k, im.naturalHeight*k);
+  if(cell.done && cell.t==='generator'){ const tm=performance.now()/1000; g.save(); g.shadowColor='#39ff14'; g.shadowBlur=14; g.font=`${TW*0.34}px system-ui`; g.textAlign='center'; g.globalAlpha=.75+.25*Math.sin(tm*4); g.fillText('⚡',x,isoY(c,r)+TH*0.8); g.restore(); }
   if(!cell.done){ g.fillStyle='rgba(0,0,0,.35)'; diamond(g,c,r,0); g.fill(); g.font=`${TW*0.22}px system-ui`; g.textAlign='center'; g.fillText('🔨',x,isoY(c,r)+TH*0.75); }
   return true;
 }
@@ -1258,20 +1302,21 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
-    if(!R.fixed && cell.done) h += `<div class="row"><button id="tearDown">Raum zuschütten</button></div>`;
+    h += `<div class="row"><button class="hot" id="sheetB">📖 Raumkarte</button>${!R.fixed && cell.done?'<button id="tearDown">Raum zuschütten</button>':''}</div>`;
     if(!R.fixed && !cell.done) h += `<div class="row"><button id="cancelB">Bau abbrechen (Rohstoffe zurück)</button></div>`;
   } else if(baseNeighbor(i)){ h += `<h3>⛏️ Fels</h3><p>Hier könnt ihr einen neuen Raum ausgraben. Er ist zur nächsten Runde fertig.</p><div class="row">`;
     for(const k in ROOMS){ const R=ROOMS[k]; if(R.fixed) continue; if(R.once && baseCount(k,false)) continue;
-      h += `<button data-room="${k}" ${sAfford(R.cost)?'':'disabled'}>${R.icon} ${R.name} · ${cTxt(R.cost)}</button>`; }
-    h += `</div><p style="font-size:12.5px">${Object.values(ROOMS).filter(R=>!R.fixed).map(R=>R.icon+' '+R.txt).join(' · ')}</p>`;
+      h += `<button data-room="${k}" ${sAfford(R.cost)&&(R.pw>=0||powerFree()>=-R.pw)?'':'style="opacity:.55"'}>${R.icon} ${R.name} · ${cTxt(R.cost)}${R.pw?` · ${R.pw>0?'+':'−'}${Math.abs(R.pw)}⚡`:''}</button>`; }
+    h += `</div><p style="font-size:12.5px">Tippe einen Raum an: Seine Karte zeigt, was er bringt und wie viel Strom ⚡ er braucht. Freier Strom: ${powerFree()}.</p>`;
   } else h += `<h3>Fels</h3><p>Zu weit weg. Neue Räume müssen an einen bestehenden Raum anschließen.</p>`;
   h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Armee</button><button id="bEnd">⏭ Runde beenden</button></div>`;
   const el=document.getElementById('basePanel'); el.innerHTML=h;
-  el.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{ const k=b.dataset.room, R=ROOMS[k]; if(!sAfford(R.cost)) return; sPay(R.cost); S.base.cells[i]={t:k,done:false}; save(); drawBase(); drawBasePanel(); toast(R.name+' wird ausgegraben …',2); });
+  el.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>openRoomSheet(b.dataset.room, i));
+  const sb=document.getElementById('sheetB'); if(sb) sb.onclick=()=>openRoomSheet(cell.t, null);
   const td=document.getElementById('tearDown'); if(td) td.onclick=()=>{ S.base.cells[i]=null; if(!S.base.cells.some((c,j)=>c&&!baseNeighborConnected(j))) {} save(); drawBase(); drawBasePanel(); };
   const cb=document.getElementById('cancelB'); if(cb) cb.onclick=()=>{ const R=ROOMS[cell.t]; for(const k in R.cost) S.res[k]+=R.cost[k]; S.base.cells[i]=null; save(); drawBase(); drawBasePanel(); };
   document.getElementById('bArmy').onclick = openArmy;
