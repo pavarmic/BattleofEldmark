@@ -146,6 +146,26 @@
   #sTop .res small{font-size:10.5px}
   #sTop .res img.ic,#baseTop .res img.ic{width:1.25em;height:1.25em}
   #sTop .title{font-size:14px!important}
+
+  /* Ausrüstungs-Ansicht (Figur + Felder) */
+  .doll{position:relative;height:min(52vh,380px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #39ff1455}
+  .doll .fig{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);object-fit:cover;opacity:.95;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
+  .doll .col{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px}
+  .doll .col.l{left:0}.doll .col.r{right:0}
+  .pslot{width:78px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .pslot .pic,.itile .pic{width:66px;height:66px;border-radius:12px;background:rgba(0,0,0,.72);border:2px solid #39ff14;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 10px rgba(57,255,20,.2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .pslot.empty .pic{border-style:dashed;opacity:.7}
+  .pslot.hint .pic{animation:portP 1s ease-in-out infinite}
+  .pslot.over .pic{background:rgba(57,255,20,.35);transform:scale(1.08)}
+  .pslot span{font:700 11px system-ui;color:#dfffd6;background:#000b;padding:1px 5px;border-radius:5px;text-align:center}
+  .pic img{width:100%;height:100%;object-fit:cover}
+  .pic .iemo{font:34px/1 system-ui!important;background:none!important;padding:0!important}
+  .invgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+  .itile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:none;cursor:grab}
+  .itile .pic{width:60px;height:60px;border-width:1px;border-color:#39ff1488;box-shadow:none}
+  .itile span{font:600 10.5px system-ui;color:#c9d6c2;text-align:center;line-height:1.15}
+  .itile b{position:absolute;top:-4px;right:2px;background:#39ff14;color:#031a00;border-radius:9px;font:800 11px system-ui;padding:0 5px}
+  .itile.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;width:64px}
 </style>
 </head>
 <body>
@@ -1155,17 +1175,33 @@ function openArmy(){
 function openPerson(id){
   const p=S.people.find(q=>q.id===id); if(!p) return; const role=roleOf(p), st=pStats(p);
   const m=document.getElementById('roomM'), c=document.getElementById('roomC');
-  let h = `<div class="rsImg portrait"><img src="img/karte-${role}.webp" alt=""></div><h1>${p.n}</h1><p class="lore">${U[role].name} · ${ITEMS[p.w].name}, ${ITEMS[p.a].name}${p.g!=='keins'?', '+ITEMS[p.g].name:''}</p>
-    <div class="chips"><span class="chip good">❤️ ${st.hp} Leben</span><span class="chip good">⚔️ ${st.dmg} Schaden</span><span class="chip good">🏃 Tempo ${st.spd}</span>${U[role].ranged?`<span class="chip good">🎯 Reichweite ${st.rng}</span>`:''}${st.lures?`<span class="chip good">🍎 ${st.lures} Lockfrüchte</span>`:''}${st.regen?'<span class="chip good">✚ heilt sich</span>':''}</div>`;
-  for(const sl of ['w','a','g']){
-    const opts = Object.keys(ITEMS).filter(k=>ITEMS[k].slot===sl && (k===p[sl] || ITEMS[k].free || (S.inv[k]||0)>0) && !(sl==='w' && ITEMS[k].role!==role && !ITEMS[k].free));
-    h += `<p style="margin:10px 0 4px"><b>${SLOTS[sl]}</b></p><div class="row" style="flex-wrap:wrap;margin-top:0">` + opts.map(k=>`<button class="${k===p[sl]?'hot':''}" data-eq="${sl}:${k}" style="flex:0 0 auto;width:auto;padding:7px 10px;font-size:13px">${ITEMS[k].name}${!ITEMS[k].free&&k!==p[sl]?' ('+S.inv[k]+')':''}</button>`).join('') + `</div>`; }
-  h += `<p style="font-size:12.5px;color:#9aa">Die Waffe bestimmt die Rolle: Speer = Speerträger, Bogen = Bogenschütze, Lasso/Netz = Fänger. Neue Ausrüstung stellt ihr in der Waffenkammer her.</p>`;
-  h += `<div class="row"><button id="rsClose">Fertig</button></div>`;
+  const slot = sl => `<div class="pslot${p[sl]==='keins'?' empty':''}" data-slot="${sl}"><div class="pic">${itemPic(p[sl])}</div><span>${p[sl]==='keins'?SLOTS[sl]:ITEMS[p[sl]].name}</span></div>`;
+  const avail = Object.keys(ITEMS).filter(k=>k!=='keins' && (ITEMS[k].free || (S.inv[k]||0)>0) && !Object.values({w:p.w,a:p.a,g:p.g}).includes(k) || false);
+  let h = `<h1 style="margin-top:0">${p.n} <small style="font:600 14px system-ui;color:#9aa">${U[role].name}</small></h1>
+    <div class="doll"><img class="fig" src="img/karte-${role}.webp" alt="">
+      <div class="col l">${slot('w')}</div><div class="col r">${slot('a')}${slot('g')}</div></div>
+    <div class="chips" style="border:0;padding-top:6px"><span class="chip good">❤️ ${st.hp}</span><span class="chip good">⚔️ ${st.dmg}</span><span class="chip good">🏃 ${st.spd}</span>${U[role].ranged?`<span class="chip good">🎯 ${st.rng}</span>`:''}${st.lures?`<span class="chip good">🍎 ${st.lures}</span>`:''}${st.regen?'<span class="chip good">✚ heilt</span>':''}</div>
+    <p style="margin:10px 0 4px"><b>Lager</b> <small style="color:#9aa">Ziehe einen Gegenstand auf ein Feld oder tippe ihn an.</small></p>
+    <div class="invgrid">${avail.map(k=>`<div class="itile" data-it="${k}" title="${ITEMS[k].name}"><div class="pic">${itemPic(k)}</div><span>${ITEMS[k].name}</span>${ITEMS[k].free?'':`<b>${S.inv[k]}</b>`}</div>`).join('') || '<small style="color:#9aa">Leer. In der Waffenkammer könnt ihr Ausrüstung herstellen.</small>'}</div>
+    <p style="font-size:12px;color:#9aa;margin:8px 0 0">Die Waffe bestimmt die Rolle: Speer = Speerträger, Bogen = Bogenschütze, Lasso/Netz = Fänger. Feld antippen = ablegen.</p>
+    <div class="row"><button id="rsClose">Fertig</button></div>`;
   c.innerHTML=h; m.style.display='flex';
-  c.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{ const [sl,k]=b.dataset.eq.split(':'); if(k===p[sl]) return;
-    if(roleOf(p)==='faengerin' && sl==='w' && ITEMS[k].role!=='faengerin' && S.army.faengerin<=1) return toast('Die letzte Fängerin muss Fängerin bleiben.',2.5);
-    if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; syncArmy(); save(); openPerson(id); });
+  const equip = k => { const sl=ITEMS[k].slot; if(k===p[sl]) return;
+    if(role==='faengerin' && sl==='w' && ITEMS[k].role!=='faengerin' && S.army.faengerin<=1) return toast('Die letzte Fängerin muss Fängerin bleiben.',2.5);
+    if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; syncArmy(); save(); openPerson(id); };
+  const unequip = sl => { const cur=p[sl]; if(ITEMS[cur].free && sl!=='g') return; const base = sl==='w'?BASIC[role]:sl==='a'?'fell':'keins'; if(cur===base) return;
+    if(!ITEMS[cur].free) S.inv[cur]=(S.inv[cur]||0)+1; p[sl]=base; syncArmy(); save(); openPerson(id); };
+  c.querySelectorAll('[data-slot]').forEach(e=>e.onclick=()=>unequip(e.dataset.slot));
+  // Ziehen und Ablegen (Finger oder Maus); kurzes Antippen legt direkt an
+  c.querySelectorAll('[data-it]').forEach(tile=>{
+    tile.onpointerdown = ev => { ev.preventDefault(); const k=tile.dataset.it, sx=ev.clientX, sy=ev.clientY; let ghost=null, moved=false;
+      const target = ITEMS[k].slot, slotEl = c.querySelector(`[data-slot="${target}"]`); slotEl.classList.add('hint');
+      const mv = e => { if(!moved && Math.hypot(e.clientX-sx,e.clientY-sy)>8){ moved=true; ghost=tile.cloneNode(true); ghost.className='itile ghost'; document.body.appendChild(ghost); }
+        if(ghost){ ghost.style.left=(e.clientX-32)+'px'; ghost.style.top=(e.clientY-32)+'px'; const r=slotEl.getBoundingClientRect(); slotEl.classList.toggle('over', e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom); } };
+      const up = e => { removeEventListener('pointermove',mv); removeEventListener('pointerup',up); slotEl.classList.remove('hint','over'); if(ghost) ghost.remove();
+        if(!moved) return equip(k); const r=slotEl.getBoundingClientRect(); if(e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom) equip(k); };
+      addEventListener('pointermove',mv); addEventListener('pointerup',up); };
+  });
   document.getElementById('rsClose').onclick=()=>{ m.style.display='none'; if(document.getElementById('armyM').style.display==='flex') openArmy(); refreshStrat(); };
 }
 // ---- Team auswählen und Jagd starten
@@ -1321,6 +1357,9 @@ const ITEMS = {
   stiefel:   {slot:'g', name:'Laufstiefel',    spd:10, cost:{W:2}, txt:'+10 Tempo'},
 };
 const SLOTS = {w:'Waffe', a:'Rüstung', g:'Ausrüstung'};
+const IEMO = {speer:'🪵',eisenspeer:'🔱',bogen:'🏹',langbogen:'🎯',lasso:'➰',wurfnetz:'🕸️',fell:'🧥',leder:'🦺',schrott:'🛡️',keins:'',beutel:'👝',verband:'🩹',stiefel:'🥾'};
+const ITEM_IMG = new Set();   // Gegenstände mit gemaltem Bild (img/item-<k>.webp), kommt mit Michis Gemini-Bogen
+const itemPic = k => k==='keins' ? '' : ITEM_IMG.has(k) ? `<img src="img/item-${k}.webp" alt="">` : `<span class="iemo">${IEMO[k]||'?'}</span>`;
 const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
 const roleOf = p => ITEMS[p.w].role;
 function newPerson(role){ S.pid=(S.pid||0)+1; const used=new Set((S.people||[]).map(p=>p.n)); const n=NAMES.find(x=>!used.has(x)) || ('Jäger '+S.pid);
