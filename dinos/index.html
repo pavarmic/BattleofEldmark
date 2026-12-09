@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&display=swap" rel="stylesheet">
 <style>
+  img.ic{width:1.4em;height:1.4em;vertical-align:-0.38em;margin-right:1px}
   #titleV{position:fixed;inset:0;z-index:20;background:#000}
   #titleCv{position:absolute;inset:0;display:block}
   #tBox{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 3vh);text-align:center;padding:0 16px;pointer-events:none}
@@ -937,9 +938,9 @@ const PROV = [
 ];
 const PV = id => PROV.find(p=>p.id===id);
 const SB = { // Gebäude auf der Karte
-  garten:   {name:'Beerengarten',   icon:'🫐', cost:{H:30},      txt:'+20 Beeren pro Runde'},
-  holz:     {name:'Holzfällerlager',icon:'🪵', cost:{B:20},      txt:'+20 Holz pro Runde'},
-  grube:    {name:'Bernsteingrube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
+  garten:   {name:'Beerengarten',   ico:'beeren', icon:'🫐', cost:{H:30},      txt:'+20 Beeren pro Runde'},
+  holz:     {name:'Holzfällerlager',ico:'holzlager', icon:'🪵', cost:{B:20},      txt:'+20 Holz pro Runde'},
+  grube:    {name:'Bernsteingrube', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
 const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} };
@@ -962,14 +963,15 @@ function income(){ const inc={B:0,H:0,A:0};
   return inc; }
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
-const RES_ICON = {B:'🫐',H:'🪵',A:'🟠'};
+const IC = k => `<img class="ic" src="img/ico-${k}.webp" alt="">`;   // Michis Gemini-Icons
+const RES_ICON = {B:IC('beeren'),H:IC('holz'),A:IC('bernstein')};
 const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
 function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
 function drawMap(){
   const inc = income();
   document.getElementById('sTop').innerHTML = `<span class="title">Europa · Runde ${S.turn}</span>
-    <span class="res">🫐 ${S.res.B} <small style="color:#9c9">+${inc.B}</small></span><span class="res">🪵 ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">🟠 ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
-    <span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+    <span class="res">${IC('beeren')} ${S.res.B} <small style="color:#9c9">+${inc.B}</small></span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
+    <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
     <pattern id="wav" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4q3.5-3 7 0t7 0" fill="none" stroke="#5d8fa0" stroke-width="1" opacity=".5"/></pattern></defs>
@@ -980,10 +982,10 @@ function drawMap(){
     svg += `<g class="pv" data-id="${p.id}">
       <circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/>
       ${sel?`<circle cx="${p.x}" cy="${p.y}" r="27" fill="none" stroke="#ffe27a" stroke-width="3"/>`:''}
-      <circle cx="${p.x}" cy="${p.y}" r="21" fill="${fill}" stroke="#111" stroke-width="1.5" opacity="${reach?1:.6}"/>
-      <text x="${p.x}" y="${p.y+6}" text-anchor="middle" font-size="18">${p.home?'🏠':st.owned?'⛺':reach?'🦖':'❔'}</text>
+      <circle cx="${p.x}" cy="${p.y}" r="22" fill="#000" opacity=".6"/>
+      <image href="img/ico-${p.home?'heim':st.owned?'lager':reach?'jagd':'nebel'}.webp" x="${p.x-21}" y="${p.y-21}" width="42" height="42" opacity="${reach||st.owned?1:.75}"/>
       <text x="${p.x}" y="${p.y+38}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" stroke="#000a" stroke-width="3" paint-order="stroke">${p.name}</text>
-      ${st.blds.length?`<text x="${p.x}" y="${p.y-26}" text-anchor="middle" font-size="12">${st.blds.map(b=>SB[b].icon).join('')}</text>`:''}
+      ${st.blds.map((b,i)=>`<image href="img/ico-${SB[b].ico}.webp" x="${p.x-7-(st.blds.length-1)*8+i*16}" y="${p.y-40}" width="14" height="14"/>`).join('')}
       ${hunt&&!st.owned?`<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#ffe27a" stroke-width="2" opacity=".7"><animate attributeName="r" values="22;30;22" dur="2s" repeatCount="indefinite"/></circle>`:''}
     </g>`; }
   const map = document.getElementById('sMap'); map.innerHTML = svg;
@@ -999,13 +1001,13 @@ function drawPanel(){
   else if(reachable(p) && S.hunted) act += `<button disabled>Diese Runde schon gejagt</button>`;
   if(p.home) act += `<button class="hot" id="baseBtn">🏠 Basis öffnen</button>`;
   act += `<button id="armyBtn">👥 Armee</button><button id="endTurn">⏭ Runde beenden</button></div>`;
-  let h = `<h3>${p.home?'🏠':st.owned?'⛺':''} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
+  let h = `<h3>${IC(p.home?'heim':st.owned?'lager':reachable(p)?'jagd':'nebel')} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
   if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Wohnhöhlen, Pilzgärten, Dinohöhlen, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
   if(st.owned){
-    h += `<p style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${SB[b].icon} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
+    h += `<p style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${IC(SB[b].ico)} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
     if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
-      h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${b.icon} ${b.name} · ${cTxt(b.cost)}</button>`; }
-      h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>b.icon+' '+b.txt).join(' · ')}</p>`; }
+      h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${IC(b.ico)} ${b.name} · ${cTxt(b.cost)}</button>`; }
+      h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>IC(b.ico)+' '+b.txt).join(' · ')}</p>`; }
   } else if(reachable(p)) h += `<p style="margin-top:8px">Noch nicht erschlossen. Fangt hier <b>${p.need} Dinos</b>, dann gehört die Provinz euch.${p.amber?' Hier gibt es Bernstein!':''}</p>`;
   else h += `<p style="margin-top:8px">Zu weit weg. Erschließt zuerst eine Nachbarprovinz.</p>`;
   const el = document.getElementById('sPanel'); el.innerHTML = h;
@@ -1024,7 +1026,7 @@ function endTurn(){
 function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · 🫐 ${S.res.B} 🪵 ${S.res.H} 🟠 ${S.res.A}</h2>`;
+  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
   h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Wohnhöhlen)</p>`;
   for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
@@ -1193,7 +1195,7 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">🫐 ${S.res.B}</span><span class="res">🪵 ${S.res.H}</span><span class="res">🟠 ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
