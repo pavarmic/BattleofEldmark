@@ -12,12 +12,12 @@
 <style>
   #titleV{position:fixed;inset:0;z-index:20;background:#000}
   #titleCv{position:absolute;inset:0;display:block}
-  #tBox{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 7vh);text-align:center;padding:0 16px;pointer-events:none}
-  #tBox h1{margin:0;font:400 clamp(40px,13vw,96px)/0.95 Bungee,Impact,system-ui;letter-spacing:1px;
+  #tBox{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 3vh);text-align:center;padding:0 16px;pointer-events:none}
+  #tBox h1{margin:0;font:400 clamp(28px,9.6vw,72px)/1 Bungee,Impact,system-ui;letter-spacing:1px;
     background:linear-gradient(180deg,#f2ffe8 0%,#9dff7a 35%,#39ff14 65%,#0c9a2c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(57,255,20,.75))}
   #tBox p{margin:10px 0 0;font:400 clamp(14px,4.2vw,22px) Bungee,system-ui;color:#39ff14;letter-spacing:4px;text-shadow:0 0 10px rgba(57,255,20,.9),0 2px 0 #000}
-  #tBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 9vh);width:min(320px,80vw);display:flex;flex-direction:column;gap:12px}
+  #tBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 4vh);width:min(320px,80vw);display:flex;flex-direction:column;gap:12px}
   #tBtns button{font:400 20px Bungee,system-ui;padding:14px;border-radius:14px;border:2px solid #39ff14;color:#39ff14;cursor:pointer;
     background:#000c;box-shadow:0 0 18px rgba(57,255,20,.55),inset 0 0 14px rgba(57,255,20,.25);text-shadow:0 0 8px rgba(57,255,20,.9)}
   #tBtns button:active{transform:translateY(2px);background:#0a2a0a}
@@ -83,7 +83,7 @@
 </head>
 <body>
 <div id="titleV" style="display:none"><canvas id="titleCv"></canvas>
-  <div id="tBox"><h1>BACK ON<br>GROUND<br>ZERO</h1><p>Zurück ans Licht</p></div>
+  <div id="tBox"><h1>BACK ON<br>GROUND ZERO</h1><p>Zurück ans Licht</p></div>
   <div id="tBtns"><button id="tPlay">▶  Spielen</button><button id="tNew">Neues Spiel</button></div>
 </div>
 <canvas id="game"></canvas>
@@ -1240,7 +1240,8 @@ S = load() || newState(); S.view='map'; migrateBase();
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 // ================== Titelbild ==================
-const TT = { cv:null, g:null, on:false, t0:performance.now(), dust:[], last:0 };
+const TT = { cv:null, g:null, on:false, t0:performance.now(), dust:[], last:0, img:new Image() };
+TT.img.src='img/titel.webp';   // Michis Gemini-Plakat
 function titleSize(){ const c=TT.cv, d=Math.min(devicePixelRatio||1,2); c.width=innerWidth*d; c.height=innerHeight*d; c.style.width=innerWidth+'px'; c.style.height=innerHeight+'px'; TT.d=d; }
 function showTitle(){
   TT.cv=document.getElementById('titleCv'); TT.g=TT.cv.getContext('2d'); titleSize(); TT.on=true;
@@ -1256,6 +1257,18 @@ function titleLoop(now){
   if(!TT.on) return; requestAnimationFrame(titleLoop);
   if(now-TT.last<33) return; TT.last=now;
   const g=TT.g, W=innerWidth, H=innerHeight, t=(now-TT.t0)/1000; g.setTransform(TT.d,0,0,TT.d,0,0);
+  const im=TT.img;
+  if(im.complete && im.naturalWidth){             // gemaltes Plakat, langsam heranzoomen
+    g.fillStyle='#000'; g.fillRect(0,0,W,H);
+    const z=1.04+0.04*Math.sin(t*0.12), sc=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z;
+    const iw=im.naturalWidth*sc, ih=im.naturalHeight*sc;
+    g.drawImage(im,(W-iw)/2,(H-ih)/2+Math.sin(t*0.09)*H*0.01,iw,ih);
+    const tg=g.createLinearGradient(0,0,0,H*0.22); tg.addColorStop(0,'rgba(0,0,0,.75)'); tg.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=tg; g.fillRect(0,0,W,H*0.22);
+    const bg=g.createLinearGradient(0,H*0.72,0,H); bg.addColorStop(0,'rgba(0,0,0,0)'); bg.addColorStop(1,'rgba(0,0,0,.8)'); g.fillStyle=bg; g.fillRect(0,H*0.72,W,H*0.28);
+    for(const d of TT.dust){ d.y-=d.v*0.033*0.4; if(d.y<-0.02){ d.y=1.02; d.x=Math.random(); }
+      g.fillStyle=`rgba(120,255,90,${0.25+0.35*Math.sin(t*2+d.p)})`; g.beginPath(); g.arc(d.x*W+Math.sin(t+d.p)*8,d.y*H,d.s,0,7); g.fill(); }
+    return;
+  }
   const hz = H*0.62;                          // Horizont
   // Himmel: Violett -> Magenta -> Orange -> Gold
   const sky=g.createLinearGradient(0,0,0,hz); sky.addColorStop(0,'#000'); sky.addColorStop(0.55,'#010d04'); sky.addColorStop(0.85,'#03240c'); sky.addColorStop(1,'#0a4a1a');
