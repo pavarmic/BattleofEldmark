@@ -5,9 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dinos">
-<title>Echsenreiter – Prototyp</title>
+<title>Back on Ground Zero</title>
 <meta name="claude:search" content="A real-time strategy game prototype in the browser. On a turn-based map of Europe you build gardens, pens and workshops in your provinces, then send a hunting team of up to six into real-time missions to tame wild dinosaurs with lure fruit and bring them back to camp. Overgrown modern ruins seen from above with simple drawn figures, made for phone touch controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&display=swap" rel="stylesheet">
 <style>
+  #titleV{position:fixed;inset:0;z-index:20;background:#000}
+  #titleCv{position:absolute;inset:0;display:block}
+  #tBox{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 7vh);text-align:center;padding:0 16px;pointer-events:none}
+  #tBox h1{margin:0;font:400 clamp(40px,13vw,96px)/0.95 Bungee,Impact,system-ui;letter-spacing:1px;
+    background:linear-gradient(180deg,#f2ffe8 0%,#9dff7a 35%,#39ff14 65%,#0c9a2c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(57,255,20,.75))}
+  #tBox p{margin:10px 0 0;font:400 clamp(14px,4.2vw,22px) Bungee,system-ui;color:#39ff14;letter-spacing:4px;text-shadow:0 0 10px rgba(57,255,20,.9),0 2px 0 #000}
+  #tBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 9vh);width:min(320px,80vw);display:flex;flex-direction:column;gap:12px}
+  #tBtns button{font:400 20px Bungee,system-ui;padding:14px;border-radius:14px;border:2px solid #39ff14;color:#39ff14;cursor:pointer;
+    background:#000c;box-shadow:0 0 18px rgba(57,255,20,.55),inset 0 0 14px rgba(57,255,20,.25);text-shadow:0 0 8px rgba(57,255,20,.9)}
+  #tBtns button:active{transform:translateY(2px);background:#0a2a0a}
+  #tBtns #tNew{font:600 15px system-ui;color:#9dff7a;border-color:#39ff1466;box-shadow:none;text-shadow:none}
   :root{--bg:#141a12;--panel:#22281ecc;--ink:#eef0e2;--muted:#b4bba0;--gold:#f0c95a;--blue:#4a8fe0;--red:#e0483e;--line:#4a5538}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
@@ -68,6 +82,10 @@
 </style>
 </head>
 <body>
+<div id="titleV" style="display:none"><canvas id="titleCv"></canvas>
+  <div id="tBox"><h1>BACK ON<br>GROUND<br>ZERO</h1><p>Zurück ans Licht</p></div>
+  <div id="tBtns"><button id="tPlay">▶  Spielen</button><button id="tNew">Neues Spiel</button></div>
+</div>
 <canvas id="game"></canvas>
 <div id="top">
   <span class="res" title="Lockfrüchte">🍎 <span id="rL">0</span></span>
@@ -92,8 +110,8 @@
   <div id="basePanel"></div>
 </div>
 <div class="modal" id="armyM" style="display:none"><div class="card" id="armyC"></div></div>
-<div class="modal" id="intro"><div class="card">
-  <h1>Echsenreiter</h1>
+<div class="modal" id="intro" style="display:none"><div class="card">
+  <h1>Back on Ground Zero</h1>
   <h2>Prototyp · Kampagne Europa</h2>
   <p>Tausende Jahre lang lebte unsere Sippe in den Höhlen unter der Erde. Oben, so erzählten die Alten, hatte das Feuer der Bomben den Himmel verdunkelt, um die Sonnenkraft der bösen Maschine zu brechen.</p>
   <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
@@ -1221,7 +1239,94 @@ window.G = G; window.perf = perf; // für Tests
 S = load() || newState(); S.view='map'; migrateBase();
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
-try{ if(localStorage.getItem(SAVE_KEY)){ document.getElementById('intro').style.display='none'; showMap(); } }catch(e){}
+// ================== Titelbild ==================
+const TT = { cv:null, g:null, on:false, t0:performance.now(), dust:[], last:0 };
+function titleSize(){ const c=TT.cv, d=Math.min(devicePixelRatio||1,2); c.width=innerWidth*d; c.height=innerHeight*d; c.style.width=innerWidth+'px'; c.style.height=innerHeight+'px'; TT.d=d; }
+function showTitle(){
+  TT.cv=document.getElementById('titleCv'); TT.g=TT.cv.getContext('2d'); titleSize(); TT.on=true;
+  document.getElementById('titleV').style.display='block';
+  let has=false; try{ has=!!localStorage.getItem(SAVE_KEY); }catch(e){}
+  document.getElementById('tPlay').textContent = has ? '▶  Weiterspielen' : '▶  Spielen';
+  document.getElementById('tNew').style.display = has ? 'block' : 'none';
+  if(!TT.dust.length) for(let i=0;i<70;i++) TT.dust.push({x:Math.random(),y:Math.random(),s:0.5+Math.random()*2,v:0.01+Math.random()*0.03,p:Math.random()*6});
+  requestAnimationFrame(titleLoop);
+}
+function hideTitle(){ TT.on=false; document.getElementById('titleV').style.display='none'; }
+function titleLoop(now){
+  if(!TT.on) return; requestAnimationFrame(titleLoop);
+  if(now-TT.last<33) return; TT.last=now;
+  const g=TT.g, W=innerWidth, H=innerHeight, t=(now-TT.t0)/1000; g.setTransform(TT.d,0,0,TT.d,0,0);
+  const hz = H*0.62;                          // Horizont
+  // Himmel: Violett -> Magenta -> Orange -> Gold
+  const sky=g.createLinearGradient(0,0,0,hz); sky.addColorStop(0,'#000'); sky.addColorStop(0.55,'#010d04'); sky.addColorStop(0.85,'#03240c'); sky.addColorStop(1,'#0a4a1a');
+  g.fillStyle=sky; g.fillRect(0,0,W,hz+2);
+  // Sterne oben
+  for(let i=0;i<40;i++){ const x=(i*97.3%1)*W, y=((i*41.7)%1)*H*0.25; g.fillStyle=`rgba(160,255,140,${0.25+0.25*Math.sin(t*2+i)})`; g.fillRect((i*137)%W, (i*53)%(H*0.25), 1.5,1.5); }
+  // Sonne mit Strahlen
+  const sx=W*0.5, sy=hz-H*0.02, sr=Math.min(W,H)*0.17;
+  g.save(); g.translate(sx,sy); g.rotate(t*0.05);
+  for(let k=0;k<18;k++){ g.rotate(Math.PI*2/18); g.fillStyle='rgba(57,255,20,0.05)'; g.beginPath(); g.moveTo(0,0); g.lineTo(-sr*0.18, -H); g.lineTo(sr*0.18, -H); g.fill(); }
+  g.restore();
+  const sg=g.createRadialGradient(sx,sy,sr*0.8,sx,sy,sr*2.4); sg.addColorStop(0,'rgba(57,255,20,.45)'); sg.addColorStop(1,'rgba(57,255,20,0)');
+  g.fillStyle=sg; g.beginPath(); g.arc(sx,sy,sr*2.4,0,7); g.fill();
+  g.save(); g.beginPath(); g.arc(sx,sy,sr,0,7); g.clip();
+  const sd=g.createLinearGradient(0,sy-sr,0,sy+sr); sd.addColorStop(0,'#d8ffc8'); sd.addColorStop(0.5,'#39ff14'); sd.addColorStop(1,'#0c9a2c'); g.fillStyle=sd; g.fillRect(sx-sr,sy-sr,sr*2,sr*2);
+  g.fillStyle='#000'; for(let k=0;k<7;k++){ const yy=sy+sr*0.05+k*sr*0.16+((t*8)%(sr*0.16)); g.fillRect(sx-sr,yy,sr*2,2+k*1.3); }
+  g.restore();
+  // Wolkenbänder (reißen auf)
+  for(let k=0;k<5;k++){ const y=H*(0.12+k*0.08), off=(t*(6+k*3)+k*200)%(W+400)-200;
+    g.fillStyle=`rgba(0,${18+k*6},${6+k*2},0.75)`; for(let j=-1;j<3;j++){ const x=off+j*(W*0.6); g.beginPath(); g.ellipse(x, y, W*0.22, H*0.018+k*2, 0,0,7); g.fill(); } }
+  // Ferne Ruinenstadt (Hochhäuser mit Ranken)
+  const city=(base,col,seed,hmax,wmin)=>{ g.fillStyle=col; let x=-20, i=seed;
+    while(x<W+20){ i=(i*9301+49297)%233280; const r=i/233280; const w=wmin+r*wmin*1.6, h=hmax*(0.35+r*0.65);
+      g.beginPath(); g.moveTo(x,base); g.lineTo(x,base-h); g.lineTo(x+w*0.3,base-h-(r>0.5?h*0.06:0)); g.lineTo(x+w*0.55,base-h+h*0.08); g.lineTo(x+w,base-h*0.92); g.lineTo(x+w,base); g.fill(); x+=w+4+r*14; } };
+  g.shadowColor='#39ff14'; g.shadowBlur=10; city(hz+4,'#020803',3,H*0.30,W*0.05); g.shadowBlur=0;
+  for(let k=0;k<60;k++){ const wx=(k*173.3)%W, wy=hz-((k*61.7)%(H*0.22)); if(Math.sin(t*0.7+k*3)>0.2){ g.fillStyle='rgba(57,255,20,.55)'; g.fillRect(wx,wy,2,3); } }
+  // Langhals-Herde zieht vorbei (Silhouette)
+  const lx = ((t*14)%(W+300))-150;
+  const neck=(x,y,s,ph)=>{ g.save(); g.translate(x,y); g.scale(s,s); g.fillStyle='#000'; g.shadowColor='#39ff14'; g.shadowBlur=8;
+    g.beginPath(); g.ellipse(0,-18,26,13,0,0,7); g.fill();
+    g.beginPath(); g.moveTo(-22,-18); g.quadraticCurveTo(-46,-12,-62,-4); g.lineTo(-22,-10); g.fill();
+    g.beginPath(); g.moveTo(14,-26); g.quadraticCurveTo(28,-60,34,-84); g.lineTo(40,-82); g.quadraticCurveTo(34,-54,22,-14); g.fill();
+    g.beginPath(); g.ellipse(41,-85,8,5,0.2,0,7); g.fill();
+    g.lineWidth=7; g.strokeStyle='#000'; g.lineCap='round'; [[-14,0],[-6,1.5],[8,0.8],[16,2.4]].forEach(([lx2,p])=>{ g.beginPath(); g.moveTo(lx2,-12); g.lineTo(lx2+Math.sin(t*3+p)*3,4); g.stroke(); });
+    g.restore(); };
+  neck(lx, hz+6, H/700, 0); neck(lx-W*0.16, hz+8, H/900, 1);
+  // Mittlere Hügel mit Farnen
+  g.fillStyle='#000'; g.beginPath(); g.moveTo(0,H); g.lineTo(0,hz+H*0.04);
+  for(let x=0;x<=W;x+=W/20) g.lineTo(x, hz+H*0.05+Math.sin(x*0.012)*H*0.02+Math.sin(x*0.031)*H*0.01); g.lineTo(W,H); g.fill();
+  // Flugsaurier
+  for(let k=0;k<4;k++){ const fx=((t*(30+k*6)+k*170)%(W+200))-100, fy=H*(0.18+k*0.05)+Math.sin(t+k)*8, fl=Math.sin(t*5+k)*6;
+    g.strokeStyle='#39ff14'; g.lineWidth=2; g.beginPath(); g.moveTo(fx-16,fy-fl); g.quadraticCurveTo(fx-6,fy-4,fx,fy); g.quadraticCurveTo(fx+6,fy-4,fx+16,fy-fl); g.stroke(); }
+  // Vordergrund: Felsen, Reiter auf Raptor, Farnwedel
+  const fg=g.createLinearGradient(0,hz,0,H); fg.addColorStop(0,'#000'); fg.addColorStop(1,'#000'); g.fillStyle=fg;
+  g.beginPath(); g.moveTo(0,H); g.lineTo(0,H*0.76); g.quadraticCurveTo(W*0.16,H*0.70,W*0.30,H*0.78); g.quadraticCurveTo(W*0.6,H*0.86,W,H*0.80); g.lineTo(W,H); g.fill();
+  // Raptor-Reiter auf dem Fels (links)
+  g.save(); g.translate(W*0.2, H*0.735); const rs=H/520; g.scale(rs,rs); g.fillStyle='#000'; g.shadowColor='#39ff14'; g.shadowBlur=14;
+  g.beginPath(); g.moveTo(-60,-30); g.quadraticCurveTo(-20,-52,18,-40); g.quadraticCurveTo(30,-30,14,-22); g.quadraticCurveTo(-20,-20,-60,-30); g.fill();   // Körper + Schwanz
+  g.beginPath(); g.moveTo(12,-40); g.quadraticCurveTo(26,-62,34,-66); g.lineTo(52,-60); g.lineTo(36,-54); g.quadraticCurveTo(26,-50,20,-32); g.fill();          // Hals + Kopf
+  g.lineWidth=6; g.strokeStyle='#000'; g.beginPath(); g.moveTo(-4,-24); g.lineTo(-10,0); g.moveTo(6,-24); g.lineTo(10,0); g.stroke();
+  g.beginPath(); g.arc(-6,-70,7,0,7); g.fill(); g.fillRect(-12,-64,12,22);                                                                                     // Reiter
+  g.lineWidth=3; g.beginPath(); g.moveTo(-2,-58); g.lineTo(40,-110); g.stroke();                                                                                 // Speer
+  g.fillStyle='#39ff14'; g.globalAlpha=0.55+0.45*Math.sin(t*3); g.beginPath(); g.moveTo(40,-110); g.lineTo(46,-122); g.lineTo(43,-106); g.fill(); g.globalAlpha=1;
+  // Wehendes Tuch
+  g.fillStyle='#39ff14'; g.beginPath(); g.moveTo(-8,-64); g.quadraticCurveTo(-30,-66+Math.sin(t*4)*4,-46,-58+Math.sin(t*4+1)*6); g.lineTo(-10,-56); g.fill();
+  g.restore();
+  // Farnwedel im Vordergrund (wiegen sich)
+  const fern=(x,y,s,a,col)=>{ g.save(); g.translate(x,y); g.rotate(a+Math.sin(t*1.2+x)*0.05); g.scale(s,s); g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(10,-60,40,-110); g.stroke();
+    g.lineWidth=2; for(let k=1;k<14;k++){ const q=k/14, px=10*q*q*4+q*10, py=-110*q; g.beginPath(); g.moveTo(px,py); g.lineTo(px-24*(1-q)-4,py-6); g.moveTo(px,py); g.lineTo(px+22*(1-q)+4,py+4); g.stroke(); } g.restore(); };
+  g.shadowColor='#39ff14'; g.shadowBlur=6; fern(W*0.93,H*1.02,H/420,-0.5,'#1aff6a'); fern(W*0.82,H*1.03,H/500,-0.25,'#0fcf4a'); fern(W*0.04,H*1.03,H/480,0.3,'#1aff6a'); fern(W*0.64,H*1.04,H/700,-0.1,'#0a9a36'); g.shadowBlur=0;
+  // Glühende Pollen
+  for(const d of TT.dust){ d.y-=d.v/60; d.x+=Math.sin(t+d.p)*0.0004; if(d.y<0){ d.y=1; d.x=Math.random(); }
+    g.fillStyle=`rgba(${80+Math.sin(t*3+d.p)*60},255,${60},${0.3+0.35*Math.sin(t*2+d.p)})`; g.beginPath(); g.arc(d.x*W, d.y*H, d.s,0,7); g.fill(); }
+}
+addEventListener('resize', ()=>{ if(TT.on) titleSize(); });
+document.getElementById('tPlay').onclick = ()=>{ hideTitle(); showMap(); };
+document.getElementById('tNew').onclick = ()=>{ const b=document.getElementById('tNew');
+  if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='Sicher? Alles Bisherige ist dann weg. Nochmal tippen!'; return; }
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){} S = newState(); S.view='map'; migrateBase(); save(); b.dataset.sure=''; b.textContent='Neues Spiel'; hideTitle(); showMap(); };
+
+showTitle();
 </script>
 </body>
 </html>
