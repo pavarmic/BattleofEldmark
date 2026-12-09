@@ -140,6 +140,12 @@
   #armyC,#teamM .card{background:linear-gradient(180deg,#1d2022,#0b0c0d);border:2px solid #39ff14;box-shadow:0 0 24px rgba(57,255,20,.45)}
   #armyC h1,#teamM .card h1{font:400 22px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6)}
   #armyC > button,#teamM .card button.hot,#goBtn{background:linear-gradient(180deg,#5dff3a,#1fb80a)!important;color:#031a00!important;border-color:#b8ffa8!important;font:400 15px Bungee,system-ui!important}
+
+  #sTop{gap:4px;padding:6px}
+  #sTop .res,#baseTop .res{font-size:12.5px;padding:2px 6px}
+  #sTop .res small{font-size:10.5px}
+  #sTop .res img.ic,#baseTop .res img.ic{width:1.25em;height:1.25em}
+  #sTop .title{font-size:14px!important}
 </style>
 </head>
 <body>
@@ -1020,6 +1026,10 @@ const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
 const FEED = { raptor:{F:3}, dreihorn:{B:4}, langhals:{B:5} };
 function feed(){ const f={B:peopleTotal(),F:peopleTotal()};   // Menschen essen beides: je 1 Pflanzen + 1 Fleisch pro Runde
   for(const t in S.dinos){ const n=S.dinos[t]; if(!n) continue; const d=FEED[U[t].dino]; if(d) for(const k in d) f[k]+=d[k]*n; } return f; }
+function foodCap(){ return 100 + 150*baseCount('speicher'); }   // Lebensmittellager (Michi)
+function clampFood(){ const c=foodCap(), lost=Math.max(0,S.res.B-c)+Math.max(0,S.res.F-c); S.res.B=Math.min(S.res.B,c); S.res.F=Math.min(S.res.F,c); return lost; }
+function matCap(){ const n=baseCount('matlager'); return {H:150+200*n, A:30+40*n, W:30+40*n}; }   // Materiallager (Michi)
+function clampMat(){ const c=matCap(); let lost=0; for(const k in c){ if(S.res[k]>c[k]){ lost+=S.res[k]-c[k]; S.res[k]=c[k]; } } return lost; }
 function smelt(){ return Math.min(S.res.A + income().A, 2*baseCount('schmelze')); }   // Kombi-Schmelze: Rohstoffe -> Werkmaterial
 function netInc(){ const inc=income(), f=feed(), m=smelt(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A-m, W:m}; }
 const sgn = v => `<small style="color:${v<0?'#ff8a6a':'#9c9'}">${v<0?'':'+'}${v}</small>`;
@@ -1042,7 +1052,7 @@ function showMap(){ S.view='map'; document.getElementById('strat').style.display
 function drawMap(){
   const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B} ${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F} ${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} ${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W} ${sgn(net.W)}</span>
+    <span class="res">${IC('beeren')} ${S.res.B}${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F}${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H}${sgn(net.H)}</span><span class="res">${IC('bernstein')} ${S.res.A}${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W}${sgn(net.W)}</span>
     <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
@@ -1100,6 +1110,8 @@ function endTurn(){
   const f = feed(), hungry=[]; for(const k in f){ S.res[k]-=f[k];
     if(S.res[k]<0){ S.res[k]=0; const t=Object.keys(S.dinos).find(t=>S.dinos[t]>0 && FEED[U[t].dino] && FEED[U[t].dino][k]); if(t){ S.dinos[t]--; hungry.push(U[t].name); }
       else { const p=['speer','bogen','faengerin'].find(p=>(S.army[p]||0)>(p==='faengerin'?1:0)); if(p){ S.army[p]--; hungry.push(U[p].name); } } } }
+  const overflow = clampMat(); if(overflow) setTimeout(()=>toast(`Materiallager voll: ${overflow} Material ging verloren. Baut ein Materiallager!`,4),12500);
+  const spoiled = clampFood(); if(spoiled) setTimeout(()=>toast(`${spoiled} Essen ist verdorben: Das Lager ist voll. Baut ein Lebensmittellager!`,4),hungry.length?9500:4200);
   if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
   const fin = baseRoundEnd();
@@ -1169,7 +1181,7 @@ function finishMission(won, home){
   for(const t in M.team){ const lost = M.team[t]-(back[t]||0); if(lost>0){ if(S.army[t]!=null) S.army[t]-=lost; else S.dinos[t]-=lost; } }
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
-  if(won){ st.owned=true; st.rest = 2; S.res.F += 20; }
+  if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
   S.mission=null; S.sel = M.id; save(); G.started=false;
   showMap();
   if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
@@ -1182,8 +1194,12 @@ const ROOMS = {
              lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
   generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:10, txt:'+10 Strom',
              lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+10 Strom']},
-  schmelze: {name:'Kombi-Schmelze',  icon:'🔥', cost:{H:60}, pw:-2, img:'leer', txt:'Macht aus 2 Rohstoffen 2 Werkmaterial pro Runde',
+  schmelze: {name:'Kombi-Schmelze',  icon:'🔥', cost:{H:60}, pw:-2, txt:'Macht aus 2 Rohstoffen 2 Werkmaterial pro Runde',
              lore:'Ein Ofen aus alten Ziegeln und Stahlfässern. Hier wird alles eingeschmolzen, was die Minen liefern, und zu Werkmaterial verarbeitet. Daraus entstehen Kampfsättel, Waffen, Ausrüstung und später sogar Fahrzeuge.', gain:['2 Rohstoffe → 2 Werkmaterial pro Runde','Für Sättel, Waffen, Ausrüstung, Fahrzeuge']},
+  speicher: {name:'Lebensmittellager', icon:'🥫', cost:{H:40}, pw:-1, img:'leer', txt:'+150 Platz für Pflanzen und Fleisch',
+             lore:'Kühle Felsnischen, Regale aus Schrott und alte Kühlschränke, die mit Strom wieder laufen. Was hier nicht reinpasst, verdirbt.', gain:['+150 Pflanzen-Lager','+150 Fleisch-Lager']},
+  matlager: {name:'Materiallager',   icon:'📦', cost:{H:40}, pw:0, img:'leer', txt:'+200 Baustoffe, +40 Rohstoffe, +40 Werkmaterial Lagerplatz',
+             lore:'Ein großer Stollen voller Kisten, Regale und Stapel. Baustoffe, Rohstoffe und Werkmaterial werden hier sicher und trocken gelagert.', gain:['+200 Baustoffe-Lager','+40 Rohstoffe-Lager','+40 Werkmaterial-Lager']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
   waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
@@ -1269,7 +1285,7 @@ function sizeBase(){
 const isoX = (c,r)=> BV.ox + (c-r)*BV.TW/2, isoY = (c,r)=> BV.oy + (c+r)*BV.TH/2;
 function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath(); g.moveTo(x,y); g.lineTo(x+BV.TW/2,y+BV.TH/2); g.lineTo(x,y+BV.TH); g.lineTo(x-BV.TW/2,y+BV.TH/2); g.closePath(); }
 // Gemalte Räume (Michis Gemini-Bogen): Ankerpunkt = untere Spitze [x, Bildhöhe] bei Breite 240
-const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250]};
+const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250],"schmelze":[119.4,250]};
 const RIMG = {}; for(const k in RIMG_A){ RIMG[k]=new Image(); RIMG[k].src=`img/raum-${k}.webp`; RIMG[k].onload=()=>{ if(S&&S.view==='base') drawBase(); }; }
 const FELS = [0,1,2,3].map(k=>{ const im=new Image(); im.src=`img/fels-${k}.webp`; im.onload=()=>{ if(S&&S.view==='base') drawBase(); }; return im; });
 function drawFelsImg(g, c, r, i){
@@ -1361,7 +1377,7 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${ICF} ${S.res.F}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">${ICW} ${S.res.W}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}/${foodCap()}</span><span class="res">${ICF} ${S.res.F}/${foodCap()}</span><span class="res">${IC('holz')} ${S.res.H}/${matCap().H}</span><span class="res">${IC('bernstein')} ${S.res.A}/${matCap().A}</span><span class="res">${ICW} ${S.res.W}/${matCap().W}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
