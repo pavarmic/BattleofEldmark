@@ -152,7 +152,7 @@
   <h2>Prototyp · Kampagne Europa</h2>
   <p>Tausende Jahre lang lebte unsere Sippe in den Höhlen unter der Erde. Oben, so erzählten die Alten, hatte das Feuer der Bomben den Himmel verdunkelt, um die Sonnenkraft der bösen Maschine zu brechen.</p>
   <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
-  <p>Unter der Höhle liegt eure <b>Basis</b>: Grabt Raum für Raum aus, Wohnhöhlen, Pilzgärten, Dinohöhlen. Auf der <b>Karte</b> erschließt ihr Provinz für Provinz, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
+  <p>Unter der Höhle liegt eure <b>Basis</b>: Grabt Raum für Raum aus, Mannschaftsquartiere, Waffenkammer, Dino-Hangars, Pilzgärten. Auf der <b>Karte</b> erschließt ihr Provinz für Provinz, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
   <ul>
     <li><b>Antippen</b> wählt eine Figur, <b>Doppeltippen</b> alle gleichen in der Nähe.</li>
     <li>Dann <b>Ziel antippen</b>: Boden = laufen, Feind = angreifen.</li>
@@ -433,9 +433,9 @@ function stepUnit(u, dt){
       break; }
     case 'gather': gather(u,dt); break;
     case 'refill': {
-      const n=u.order.node; if(!n||n.amount<=0||u.lures>=3){ u.order={t:'idle'}; break; }
+      const n=u.order.node; if(!n||n.amount<=0||u.lures>=(u.maxL||3)){ u.order={t:'idle'}; break; }
       if(dist(u.x,u.y,n.x,n.y) <= u.r+20){ u.path=null; u.refT=(u.refT||0)+dt; u.step+=dt*3;
-        if(u.refT>=1.2){ u.refT=0; n.amount--; u.lures++; fx(u.x,u.y-16,'+1 🍎','#fdd'); if(n.amount<=0||u.lures>=3) u.order={t:'idle'}; } }
+        if(u.refT>=1.2){ u.refT=0; n.amount--; u.lures++; fx(u.x,u.y-16,'+1 🍎','#fdd'); if(n.amount<=0||u.lures>=(u.maxL||3)) u.order={t:'idle'}; } }
       else { if(!u.path) pathTo(u,n.x,n.y); follow(u,dt); }
       break; }
     case 'catch': catchStep(u,dt); break;
@@ -1042,7 +1042,7 @@ function drawPanel(){
     port('endTurn',85.89,71.26,11.45,'','Runde');
   let act = (!huntOn && reachable(p) && st.rest>0) ? `<p>Die Herde wächst nach: noch ${st.rest} Runde${st.rest>1?'n':''}.</p>` : (!huntOn && reachable(p) && S.hunted && !st.owned) ? `<p>Diese Runde wurde schon gejagt.</p>` : '';
   let h = `<h3>${IC(p.home?'heim':st.owned?'lager':reachable(p)?'jagd':'nebel')} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
-  if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Wohnhöhlen, Pilzgärten, Dinohöhlen, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
+  if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Mannschaftsquartiere, Waffenkammer, Dino-Hangars, Pilzgärten, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
   if(st.owned){
     h += `<p id="bauen" style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${IC(SB[b].ico)} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
     if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
@@ -1068,7 +1068,7 @@ function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } els
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
-  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Wohnhöhlen)</p>`;
+  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
   for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
   const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
@@ -1093,7 +1093,7 @@ function openTeam(P){
 }
 function drawTeam(){
   const ro = rosterOf(), n = Object.values(team).reduce((a,b)=>a+b,0);
-  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn">${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt 3 🍎':''} · vorhanden: ${ro[t]}</small></span>
+  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn">${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt '+(hasBld('waffen')?5:3)+' 🍎':''} · vorhanden: ${ro[t]}</small></span>
     <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
   document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
     const v=(team[t]||0)+d; if(v<0||v>ro[t]) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
@@ -1113,7 +1113,7 @@ document.getElementById('goBtn').onclick = ()=>{
   S.hunted = true; save();
   resetMission(); setupMission(P); paintGround(); NEED = P.need;
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
-  let i=0; for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; if(t==='faengerin') u.lures=3; }
+  let i=0; for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; if(t==='faengerin') u.lures=u.maxL=(hasBld('waffen')?5:3); }
   G.teamSize = i;
   document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
   G.started=true; G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on');
@@ -1136,9 +1136,10 @@ function finishMission(won, home){
 const BN = 6;   // 6 x 6 Felder
 const ROOMS = {
   eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, txt:'Hier geht es nach oben ans Licht.'},
-  wohn:     {name:'Wohnhöhle',       icon:'🛏️', cost:{H:40},      txt:'+4 Plätze für Leute'},
+  wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40},  txt:'+4 Plätze für Leute'},
   pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30},      txt:'+20 Beeren pro Runde'},
-  gehege:   {name:'Dinohöhle',       icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
+  gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
+  waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen', once:true},
   sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80},      txt:'Kampfsättel für Dinos', once:true},
   brut:     {name:'Bruthöhle',       icon:'🥚', cost:{B:40,H:60}, txt:'Alle 3 Runden schlüpft ein Raptor'},
   werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2},  txt:'Fundstücke aus den Ruinen untersuchen (kommt später)', once:true},
@@ -1216,11 +1217,19 @@ function drawRoom(g, cell, x, y){
     g.beginPath(); g.moveTo(-20,-4); g.lineTo(20,-4); g.stroke(); g.font='16px system-ui'; g.textAlign='center'; g.fillText('🔨',0,-14); g.restore(); return; }
   if(t==='eingang'){ g.fillStyle='rgba(255,230,140,.28)'; g.beginPath(); g.moveTo(-6,-40); g.lineTo(6,-40); g.lineTo(18,6); g.lineTo(-18,6); g.fill();
     g.strokeStyle='#a07a40'; g.lineWidth=2; g.beginPath(); g.moveTo(-5,4); g.lineTo(-3,-30); g.moveTo(5,4); g.lineTo(7,-30); for(let k=0;k<5;k++){ g.moveTo(-5+k*.4,-k*7); g.lineTo(5+k*.4,-k*7); } g.stroke(); }
-  if(t==='wohn'){ g.fillStyle='#7a4a3a'; g.beginPath(); g.ellipse(-12,-2,9,4,0.4,0,7); g.fill(); g.fillStyle='#4a6a7a'; g.beginPath(); g.ellipse(10,-4,9,4,-0.4,0,7); g.fill();
-    g.fillStyle='#ffb040'; g.beginPath(); g.arc(0,4,3.5+Math.sin(tm*8)*.6,0,7); g.fill(); g.fillStyle='rgba(255,170,60,.25)'; g.beginPath(); g.arc(0,4,10,0,7); g.fill(); }
+  if(t==='wohn'){ // Mannschaftsquartier: zwei Stockbetten, Spinde, Lampe
+    for(const bx of [-16,8]){ g.fillStyle='#5a5e62'; g.fillRect(bx-1,-22,2,24); g.fillRect(bx+13,-22,2,24);
+      g.fillStyle='#6a4a3a'; g.fillRect(bx,-4,14,5); g.fillRect(bx,-18,14,5); g.fillStyle='#c8c0a8'; g.fillRect(bx+1,-6,4,2); g.fillRect(bx+1,-20,4,2); }
+    g.fillStyle='#4a5a4a'; g.fillRect(-26,-16,7,18); g.fillStyle='#39ff14'; g.globalAlpha=.6+.4*Math.sin(tm*3); g.beginPath(); g.arc(0,-26,2.5,0,7); g.fill(); g.globalAlpha=1; }
   if(t==='pilz'){ for(let k=0;k<9;k++){ const px=((k*37)%40)-20, py=((k*23)%14)-8; g.fillStyle='#e8dcc0'; g.fillRect(px-1,py-3,2,4); g.fillStyle = k%3? '#c8694a':'#7ac8e8'; g.beginPath(); g.arc(px,py-3,3.5,Math.PI,0); g.fill(); } }
-  if(t==='gehege'){ g.strokeStyle='#8a6a3a'; g.lineWidth=2; g.beginPath(); g.moveTo(-24,0); g.lineTo(0,-12); g.lineTo(24,0); g.stroke(); for(let k=-2;k<=2;k++){ g.beginPath(); g.moveTo(k*12, -Math.abs(k)*-6-12+Math.abs(k)*6); g.lineTo(k*12,-Math.abs(k)*-6-20+Math.abs(k)*6); g.stroke(); }
+  if(t==='gehege'){ g.fillStyle='#3a3e42'; g.fillRect(-22,-34,44,22); g.fillStyle='#2a2d30'; for(let k=0;k<5;k++) g.fillRect(-20,-32+k*4,40,2); g.fillStyle='#39ff14'; g.globalAlpha=.55; g.fillRect(-22,-35,44,1.5); g.globalAlpha=1;
+    g.strokeStyle='#8a6a3a'; g.lineWidth=2; g.beginPath(); g.moveTo(-24,0); g.lineTo(0,-12); g.lineTo(24,0); g.stroke(); for(let k=-2;k<=2;k++){ g.beginPath(); g.moveTo(k*12, -Math.abs(k)*-6-12+Math.abs(k)*6); g.lineTo(k*12,-Math.abs(k)*-6-20+Math.abs(k)*6); g.stroke(); }
     drawDino(g,{type:'dreihorn',x:0,y:6,face:1,r:9,step:tm*2,moving:false,lunge:0,masked:false}); }
+  if(t==='waffen'){ // Waffenkammer: Speerständer, Bögen an der Wand, Kiste
+    g.fillStyle='#4a3a2a'; g.fillRect(-22,-2,20,4); g.strokeStyle='#8a6a3a'; g.lineWidth=1.6;
+    for(let k=0;k<5;k++){ g.beginPath(); g.moveTo(-20+k*4,0); g.lineTo(-18+k*4,-28); g.stroke(); g.fillStyle='#cfd6da'; g.beginPath(); g.moveTo(-18+k*4,-28); g.lineTo(-19.6+k*4,-23); g.lineTo(-16.4+k*4,-23); g.fill(); }
+    g.strokeStyle='#a07a40'; g.lineWidth=2; for(const bx of [6,14]){ g.beginPath(); g.arc(bx,-14,9,-1.2,1.2); g.stroke(); g.strokeStyle='#ddd'; g.lineWidth=.8; g.beginPath(); g.moveTo(bx+3,-22.5); g.lineTo(bx+3,-5.5); g.stroke(); g.strokeStyle='#a07a40'; g.lineWidth=2; }
+    g.fillStyle='#5a4028'; g.fillRect(2,-2,18,8); g.fillStyle='#39ff14'; g.globalAlpha=.7; g.fillRect(2,1,18,1.5); g.globalAlpha=1; }
   if(t==='sattlerei'){ g.fillStyle='#5a4a3a'; g.fillRect(-18,-6,16,8); g.fillStyle='#8a8f94'; g.fillRect(-16,-10,12,4); g.fillStyle='#b77a3a'; g.beginPath(); g.ellipse(10,-2,10,5,0,0,7); g.fill(); g.fillStyle='#8a5a2a'; g.fillRect(6,-8,8,3); }
   if(t==='brut'){ g.fillStyle='#6a5030'; g.beginPath(); g.ellipse(0,0,18,8,0,0,7); g.fill(); g.fillStyle='#b8a070'; g.beginPath(); g.ellipse(0,-1,14,6,0,0,7); g.fill();
     [[-6,-3],[2,-4],[7,0],[-1,1]].forEach(([ex,ey],k)=>{ g.fillStyle=k%2?'#e8e0c8':'#cfe0b8'; g.beginPath(); g.ellipse(ex,ey-3,3.2,4.2,0,0,7); g.fill(); g.fillStyle='rgba(90,120,60,.6)'; g.beginPath(); g.arc(ex-1,ey-4,0.9,0,7); g.fill(); }); }
