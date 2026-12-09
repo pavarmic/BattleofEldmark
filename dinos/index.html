@@ -1166,8 +1166,8 @@ const ROOMS = {
              lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
   generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:5, txt:'+5 Strom',
              lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+5 Strom']},
-  wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+4 Plätze für Leute',
-             lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+4 Plätze für Leute']},
+  wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
+             lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
   waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
              lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schleifen die Jäger ihre Klingen und nähen größere Beutel für Lockfrüchte.', gain:['Fängerinnen: 5 statt 3 Lockfrüchte','Später: bessere Waffen']},
   gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+3 Plätze für Dinos',
@@ -1220,7 +1220,7 @@ function openRoomSheet(k, buildAt){
 }
 function newBase(){ const cells = Array(BN*BN).fill(null); cells[2*BN+2]={t:'eingang',done:true}; cells[2*BN+3]={t:'wohn',done:true}; return {cells, sel:null}; }
 function baseCount(t, onlyDone=true){ return S.base.cells.filter(c=>c&&c.t===t&&(c.done||!onlyDone)).length; }
-function peopleCap(){ return 6 + 4*baseCount('wohn'); }
+function peopleCap(){ return 10 + 20*baseCount('wohn'); }
 function peopleTotal(){ return Object.values(S.army).reduce((a,b)=>a+b,0); }
 function baseNeighbor(i){ const c=i%BN, r=Math.floor(i/BN);
   return [[1,0],[-1,0],[0,1],[0,-1]].some(([dc,dr])=>{ const C=c+dc,R=r+dr; return C>=0&&R>=0&&C<BN&&R<BN&&S.base.cells[R*BN+C]; }); }
