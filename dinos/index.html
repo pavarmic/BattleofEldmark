@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&display=swap" rel="stylesheet">
 <style>
+  span.icE{display:inline-block;width:1.4em;text-align:center;font-size:1.05em;vertical-align:-0.1em}
   img.ic{width:1.4em;height:1.4em;vertical-align:-0.38em;margin-right:1px}
   #titleV{position:fixed;inset:0;z-index:20;background:#000}
   #titleCv{position:absolute;inset:0;display:block}
@@ -247,7 +248,7 @@ const TRAIN = {
 };
 const NO_FOES = true;   // Michi 2026-12-07: Feinde vorerst raus (nur fangen üben)
 const CATCH_COST = 20, SADDLE_COST = {H:40, A:3};
-const RES_NAME = {B:'Beeren', H:'Holz', A:'Bernstein'};
+const RES_NAME = {B:'Pflanzen', H:'Baustoffe', A:'Bernstein'};
 
 // ================== Spielzustand ==================
 const G = {
@@ -999,8 +1000,9 @@ const PROV = [
 ];
 const PV = id => PROV.find(p=>p.id===id);
 const SB = { // Gebäude auf der Karte
-  garten:   {name:'Beerengarten',   ico:'beeren', icon:'🫐', cost:{H:30},      txt:'+20 Beeren pro Runde'},
-  holz:     {name:'Holzfällerlager',ico:'holzlager', icon:'🪵', cost:{B:20},      txt:'+20 Holz pro Runde'},
+  garten:   {name:'Beerengarten',   ico:'beeren', icon:'🫐', cost:{H:30},      txt:'+20 Pflanzennahrung pro Runde'},
+  jagd:     {name:'Jagdhütte',      ico:'lager', icon:'🍖', cost:{H:30},      txt:'+20 Fleisch pro Runde'},
+  holz:     {name:'Holzfällerlager',ico:'holzlager', icon:'🪵', cost:{B:20},      txt:'+20 Baustoffe pro Runde'},
   grube:    {name:'Bernsteingrube', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
@@ -1008,30 +1010,37 @@ const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} }
 const BUILD_MAX = 3, TEAM_MAX = 10;
 const SAVE_KEY = 'echsenreiter-europa-1';
 let S;
-function newState(){ return { turn:1, res:{B:80,H:60,A:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
+function newState(){ return { turn:1, res:{B:80,F:40,H:60,A:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
   prov:Object.fromEntries(PROV.map(p=>[p.id,{owned:!!p.home, blds:[], rest:0}])), hunted:false, sel:'heim', mission:null }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t){ const o=JSON.parse(t); if(o && o.prov) return o; } }catch(e){} return null; }
 const sAfford = c => Object.keys(c).every(k=>S.res[k]>=c[k]);
 const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
+// Futter pro Runde (Michi): Fleischfresser fressen Fleisch, Pflanzenfresser Pflanzen
+const FEED = { raptor:{F:3}, dreihorn:{B:4}, langhals:{B:5} };
+function feed(){ const f={B:peopleTotal(),F:peopleTotal()};   // Menschen essen beides: je 1 Pflanzen + 1 Fleisch pro Runde
+  for(const t in S.dinos){ const n=S.dinos[t]; if(!n) continue; const d=FEED[U[t].dino]; if(d) for(const k in d) f[k]+=d[k]*n; } return f; }
+function netInc(){ const inc=income(), f=feed(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A}; }
+const sgn = v => `<small style="color:${v<0?'#ff8a6a':'#9c9'}">${v<0?'':'+'}${v}</small>`;
 function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
 function dinoSlots(){ return 3 + 5*baseCount('gehege'); }
 function hasBld(t){ return baseCount(t)>0 || PROV.some(p=>S.prov[p.id].blds.includes(t)); }
-function income(){ const inc={B:0,H:0,A:0};
-  for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.H+=5;
-    st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
+function income(){ const inc={B:0,F:0,H:0,A:0};
+  for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.F+=10; inc.H+=5;
+    st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='jagd') inc.F+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
   inc.B += 20*baseCount('pilz');
   return inc; }
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
 const IC = k => `<img class="ic" src="img/ico-${k}.webp" alt="">`;   // Michis Gemini-Icons
-const RES_ICON = {B:IC('beeren'),H:IC('holz'),A:IC('bernstein')};
+const ICF = '<span class="icE">🍖</span>';   // Fleisch (Gemini-Icon folgt)
+const RES_ICON = {B:IC('beeren'),F:ICF,H:IC('holz'),A:IC('bernstein')};
 const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
 function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
 function drawMap(){
-  const inc = income();
+  const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B} <small style="color:#9c9">+${inc.B}</small></span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
+    <span class="res">${IC('beeren')} ${S.res.B} ${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F} ${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
     <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
@@ -1085,14 +1094,18 @@ function drawPanel(){
 }
 function endTurn(){
   const inc = income(); for(const k in inc) S.res[k]+=inc[k];
+  const f = feed(), hungry=[]; for(const k in f){ S.res[k]-=f[k];
+    if(S.res[k]<0){ S.res[k]=0; const t=Object.keys(S.dinos).find(t=>S.dinos[t]>0 && FEED[U[t].dino] && FEED[U[t].dino][k]); if(t){ S.dinos[t]--; hungry.push(U[t].name); }
+      else { const p=['speer','bogen','faengerin'].find(p=>(S.army[p]||0)>(p==='faengerin'?1:0)); if(p){ S.army[p]--; hungry.push(U[p].name); } } } }
+  if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
   const fin = baseRoundEnd();
-  save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: +${inc.B} 🫐 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
+  save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: ${inc.B-f.B>=0?'+':''}${inc.B-f.B} 🫐 ${inc.F-f.F>=0?'+':''}${inc.F-f.F} 🍖 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
 }
 function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
+  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
   h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
   for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
@@ -1153,11 +1166,11 @@ function finishMission(won, home){
   for(const t in M.team){ const lost = M.team[t]-(back[t]||0); if(lost>0){ if(S.army[t]!=null) S.army[t]-=lost; else S.dinos[t]-=lost; } }
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
-  if(won){ st.owned=true; st.rest = 2; }
+  if(won){ st.owned=true; st.rest = 2; S.res.F += 20; }
   S.mission=null; S.sel = M.id; save(); G.started=false;
   showMap();
   if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
-  else if(home.length) toast(`${home.length} neue Dinos in der Armee!`,3);
+  else if(home.length) toast(`${home.length} neue Dinos in der Armee!${won?' Beute: +20 🍖 Fleisch.':''}`,3);
 }
 // ================== Basis unter der Erde (schräge Draufsicht) ==================
 const BN = 6;   // 6 x 6 Felder
@@ -1172,11 +1185,11 @@ const ROOMS = {
              lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schleifen die Jäger ihre Klingen und nähen größere Beutel für Lockfrüchte.', gain:['Fängerinnen: 5 statt 3 Lockfrüchte','Später: bessere Waffen']},
   gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+5 Plätze für Dinos',
              lore:'Hinter dem rostigen Stahltor ruhen die gezähmten Dinos auf Stroh. Jeder Hangar hat Platz für fünf.', gain:['+5 Dinokapazität']},
-  pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30}, pw:-1, txt:'+20 Beeren pro Runde',
-             lore:'Leuchtpilze wachsen in feuchten Beeten, Rohre bringen Wasser von oben. Essen gibt es auch dann, wenn die Jagd schlecht läuft.', gain:['+20 Nahrung pro Runde']},
+  pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30}, pw:-1, txt:'+20 Pflanzennahrung pro Runde',
+             lore:'Leuchtpilze wachsen in feuchten Beeten, Rohre bringen Wasser von oben. Essen gibt es auch dann, wenn die Jagd schlecht läuft.', gain:['+20 Pflanzennahrung pro Runde']},
   sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80}, pw:-1, once:true, txt:'Kampfsättel für Dinos',
              lore:'Aus Leder und altem Blech entstehen Kampfsättel. Mit Sattel trägt ein Dino einen Reiter in die Schlacht.', gain:['Dinos satteln möglich']},
-  brut:     {name:'Bruthöhle',       icon:'🥚', cost:{B:40,H:60}, pw:-2, txt:'Alle 3 Runden schlüpft ein Raptor',
+  brut:     {name:'Bruthöhle',       icon:'🥚', cost:{F:40,H:60}, pw:-2, txt:'Alle 3 Runden schlüpft ein Raptor',
              lore:'Unter warmen Lampen liegen die Eier im Sand. Alle drei Runden schlüpft ein junger Raptor.', gain:['+1 Raptor alle 3 Runden']},
   werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2}, pw:-2, once:true, txt:'Fundstücke aus den Ruinen untersuchen (kommt später)',
              lore:'Alte Bildschirme, Zahnräder, ein Roboterarm. Die Tüftler untersuchen Fundstücke aus den Ruinen der alten Welt.', gain:['Fundstücke erforschen (kommt später)']},
@@ -1343,7 +1356,7 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${ICF} ${S.res.F}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
@@ -1382,7 +1395,7 @@ document.getElementById('restartYes').onclick = ()=>{ document.getElementById('r
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-S = load() || newState(); S.view='map'; migrateBase();
+S = load() || newState(); S.view='map'; migrateBase(); if(S.res.F==null) S.res.F=40;
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 // ================== Titelbild ==================
