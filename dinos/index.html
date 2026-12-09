@@ -120,6 +120,10 @@
   #roomC{max-width:420px;width:100%;background:linear-gradient(180deg,#1d2022,#0b0c0d);border:2px solid #39ff14;box-shadow:0 0 24px rgba(57,255,20,.45);max-height:92vh;overflow:auto}
   #roomC .rsImg{background:radial-gradient(ellipse at 50% 60%,#203a1a,#000 70%);border-radius:10px;display:flex;justify-content:center;padding:10px 0}
   #roomC .rsImg img{width:min(78%,300px);height:auto;filter:drop-shadow(0 6px 10px #000)}
+  #roomC .rsImg.portrait{padding:0;background:none}
+  #roomC .rsImg.portrait img{width:100%;max-height:52vh;object-fit:cover;object-position:top;border-radius:10px;filter:none}
+  img.thumb{width:44px;height:56px;object-fit:cover;object-position:top;border-radius:7px;border:1px solid #39ff1488;margin-right:9px;flex:0 0 auto;cursor:pointer}
+  .trow .tn.wc{display:flex;align-items:center}
   #roomC h1{font:400 22px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6);margin:10px 0 4px}
   #roomC .lore{color:#c9d6c2;font-size:15px;margin:0 0 10px}
   #roomC .chips{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #39ff1455;padding-top:10px}
@@ -131,6 +135,10 @@
   #roomC .row button{flex:1;padding:11px;border-radius:10px;border:1px solid #39ff1466;background:linear-gradient(180deg,#34383a,#1b1d1f);color:#dfffd6;font:600 15px system-ui}
   #roomC .row button.hot{background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00;font:400 15px Bungee,system-ui;border-color:#b8ffa8}
   #roomC .row button:disabled{opacity:.4}
+
+  #armyC,#teamM .card{background:linear-gradient(180deg,#1d2022,#0b0c0d);border:2px solid #39ff14;box-shadow:0 0 24px rgba(57,255,20,.45)}
+  #armyC h1,#teamM .card h1{font:400 22px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6)}
+  #armyC > button,#teamM .card button.hot,#goBtn{background:linear-gradient(180deg,#5dff3a,#1fb80a)!important;color:#031a00!important;border-color:#b8ffa8!important;font:400 15px Bungee,system-ui!important}
 </style>
 </head>
 <body>
@@ -1086,16 +1094,17 @@ function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
   h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
-  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
+  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
   const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
   if(!dt.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
   for(const t of dt){ const raw = !U[t].saddle; const sc = raw && SADDLE_S[U[t].dino];
-    h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span>
+    h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span></span>
       ${raw?`<span class="row"><button data-s="${t}" ${hasBld('sattlerei')&&sAfford(sc)?'':'disabled'}>🛡️ Satteln</button></span>`:''}</div>`; }
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
   c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); refreshStrat(); });
   c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); refreshStrat(); });
+  c.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
 }
 // ---- Team auswählen und Jagd starten
@@ -1110,10 +1119,11 @@ function openTeam(P){
 }
 function drawTeam(){
   const ro = rosterOf(), n = Object.values(team).reduce((a,b)=>a+b,0);
-  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn">${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt '+(hasBld('waffen')?5:3)+' 🍎':''} · vorhanden: ${ro[t]}</small></span>
+  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt '+(hasBld('waffen')?5:3)+' 🍎':''} · vorhanden: ${ro[t]}</small></span></span>
     <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
   document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
     const v=(team[t]||0)+d; if(v<0||v>ro[t]) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
+  document.querySelectorAll('#teamList [data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
   const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn');
   hint.textContent = !team.faengerin ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
   go.disabled = !team.faengerin; go.style.opacity = go.disabled? .4 : 1;
@@ -1174,6 +1184,27 @@ const ROOMS = {
 function powerCap(){ return S.base.cells.reduce((a,c)=>a+(c&&c.done&&ROOMS[c.t].pw>0?ROOMS[c.t].pw:0),0); }
 function powerUse(){ return S.base.cells.reduce((a,c)=>a+(c&&ROOMS[c.t].pw<0?-ROOMS[c.t].pw:0),0); }
 function powerFree(){ return powerCap()-powerUse(); }
+// ---- Karten für Leute und Dinos (Michis Gemini-Porträts) – später auch fürs Wiki
+const UNIT_CARD = {
+  speer:     {lore:'Die erste Reihe jeder Jagd. Mit dem langen Speer hält er wütende Dinos auf Abstand, sein Schulterpanzer ist aus dem Blech eines alten Autos.', gain:['Hält viel aus','Nahkampf']},
+  bogen:     {lore:'Leise und schnell. Sie trifft aus großer Entfernung und hält Raubdinos vom Trupp fern, bevor sie zu nah kommen.', gain:['Schießt aus der Ferne']},
+  faengerin: {lore:'Ohne sie gibt es keine Dinos. Mit Lasso und roten Lockfrüchten zähmt sie wilde Tiere. Leere Beutel füllt sie an Beerenbüschen wieder auf.', gain:['Fängt Dinos','Trägt Lockfrüchte']},
+  raptor:    {lore:'Schlank, schnell und schlau. Gezähmte Raptoren sind die Späher der Sippe. Mit Sattel trägt ein Raptor einen Reiter durch jedes Gelände.', gain:['Sehr schnell']},
+  dreihorn:  {lore:'Ein lebender Rammbock. Das Dreihorn ist ruhig, solange man es in Ruhe lässt. Mit Kampfsattel und Rammschild bricht es durch jede Linie.', gain:['Sehr stark','Robust']},
+  langhals:  {lore:'Riesig und friedlich. Vom langen Hals aus sieht man weit über die Farnwälder. Ein Langhals trägt Lasten und schützt die Sippe mit seiner Größe.', gain:['Sieht sehr weit','Am meisten Leben']},
+};
+function openUnitCard(t){
+  const u=U[t], base=u.dino||t, C=UNIT_CARD[base]; if(!C) return;
+  const m=document.getElementById('roomM'), c=document.getElementById('roomC');
+  const chips = C.gain.map(x=>`<span class="chip good">${x}</span>`).join('') +
+    `<span class="chip">❤️ ${u.hp} Leben</span><span class="chip">⚔️ ${u.dmg} Schaden</span><span class="chip">🏃 Tempo ${u.spd}</span>` +
+    (u.ranged?`<span class="chip">🎯 Reichweite ${u.rng}</span>`:'') +
+    (RECRUIT[t]?`<span class="chip">Anwerben: ${cTxt(RECRUIT[t])}</span><span class="chip">−1 Platz 👥</span>`:'') +
+    (u.dino&&!u.saddle?`<span class="chip">Kampfsattel: ${cTxt(SADDLE_S[u.dino])}</span><span class="chip">−1 Dinoplatz</span>`:'') + (u.saddle?'<span class="chip good">Mit Kampfsattel</span>':'');
+  c.innerHTML = `<div class="rsImg portrait"><img src="img/karte-${base}.webp" alt=""></div><h1>${u.name}</h1><p class="lore">${C.lore}</p><div class="chips">${chips}</div><div class="row"><button id="rsClose">Schließen</button></div>`;
+  m.style.display='flex'; document.getElementById('rsClose').onclick=()=>m.style.display='none';
+}
+const thumb = t => `<img class="thumb" src="img/karte-${U[t].dino||t}.webp" alt="" data-card="${t}">`;
 function openRoomSheet(k, buildAt){
   const R=ROOMS[k], m=document.getElementById('roomM'), c=document.getElementById('roomC');
   const chips = R.gain.map(t=>`<span class="chip good">${t}</span>`).join('') +
