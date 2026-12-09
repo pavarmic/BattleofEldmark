@@ -1358,7 +1358,7 @@ const ITEMS = {
 };
 const SLOTS = {w:'Waffe', a:'Rüstung', g:'Ausrüstung'};
 const IEMO = {speer:'🪵',eisenspeer:'🔱',bogen:'🏹',langbogen:'🎯',lasso:'➰',wurfnetz:'🕸️',fell:'🧥',leder:'🦺',schrott:'🛡️',keins:'',beutel:'👝',verband:'🩹',stiefel:'🥾'};
-const ITEM_IMG = new Set();   // Gegenstände mit gemaltem Bild (img/item-<k>.webp), kommt mit Michis Gemini-Bogen
+const ITEM_IMG = new Set(['speer','eisenspeer','bogen','langbogen','lasso','wurfnetz','fell','leder','schrott','beutel','verband','stiefel']);   // Gegenstände mit gemaltem Bild (img/item-<k>.webp), kommt mit Michis Gemini-Bogen
 const itemPic = k => k==='keins' ? '' : ITEM_IMG.has(k) ? `<img src="img/item-${k}.webp" alt="">` : `<span class="iemo">${IEMO[k]||'?'}</span>`;
 const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
 const roleOf = p => ITEMS[p.w].role;
