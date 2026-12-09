@@ -1154,7 +1154,7 @@ const BN = 6;   // 6 x 6 Felder
 const ROOMS = {
   eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, pw:3, txt:'Hier geht es nach oben ans Licht.',
              lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
-  generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:5, txt:'+5 Strom', img:'leer',
+  generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:5, txt:'+5 Strom',
              lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+5 Strom']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+4 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+4 Plätze für Leute']},
@@ -1220,14 +1220,13 @@ function sizeBase(){
 const isoX = (c,r)=> BV.ox + (c-r)*BV.TW/2, isoY = (c,r)=> BV.oy + (c+r)*BV.TH/2;
 function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath(); g.moveTo(x,y); g.lineTo(x+BV.TW/2,y+BV.TH/2); g.lineTo(x,y+BV.TH); g.lineTo(x-BV.TW/2,y+BV.TH/2); g.closePath(); }
 // Gemalte Räume (Michis Gemini-Bogen): Ankerpunkt = untere Spitze [x, Bildhöhe] bei Breite 240
-const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247]};
+const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250]};
 const RIMG = {}; for(const k in RIMG_A){ RIMG[k]=new Image(); RIMG[k].src=`img/raum-${k}.webp`; RIMG[k].onload=()=>{ if(S&&S.view==='base') drawBase(); }; }
 function drawRoomImg(g, cell, c, r){
   const key = cell.done ? (ROOMS[cell.t].img||cell.t) : 'leer', im = RIMG[key]; if(!im || !im.complete || !im.naturalWidth) return false;
   const {TW,TH}=BV, k=TW/240, a=RIMG_A[key];
   const x=isoX(c,r), yb=isoY(c,r)+TH+TW*0.085;
   g.drawImage(im, x-a[0]*k, yb-im.naturalHeight*k, im.naturalWidth*k, im.naturalHeight*k);
-  if(cell.done && cell.t==='generator'){ const tm=performance.now()/1000; g.save(); g.shadowColor='#39ff14'; g.shadowBlur=14; g.font=`${TW*0.34}px system-ui`; g.textAlign='center'; g.globalAlpha=.75+.25*Math.sin(tm*4); g.fillText('⚡',x,isoY(c,r)+TH*0.8); g.restore(); }
   if(!cell.done){ g.fillStyle='rgba(0,0,0,.35)'; diamond(g,c,r,0); g.fill(); g.font=`${TW*0.22}px system-ui`; g.textAlign='center'; g.fillText('🔨',x,isoY(c,r)+TH*0.75); }
   return true;
 }
