@@ -248,7 +248,7 @@ const TRAIN = {
 };
 const NO_FOES = true;   // Michi 2026-12-07: Feinde vorerst raus (nur fangen üben)
 const CATCH_COST = 20, SADDLE_COST = {H:40, A:3};
-const RES_NAME = {B:'Pflanzen', H:'Baustoffe', A:'Bernstein'};
+const RES_NAME = {B:'Pflanzen', H:'Baustoffe', A:'Rohstoffe'};
 
 // ================== Spielzustand ==================
 const G = {
@@ -1003,7 +1003,7 @@ const SB = { // Gebäude auf der Karte
   garten:   {name:'Beerengarten',   ico:'beeren', icon:'🫐', cost:{H:30},      txt:'+20 Pflanzennahrung pro Runde'},
   jagd:     {name:'Jagdhütte',      ico:'lager', icon:'🍖', cost:{H:30},      txt:'+20 Fleisch pro Runde'},
   holz:     {name:'Holzfällerlager',ico:'holzlager', icon:'🪵', cost:{B:20},      txt:'+20 Baustoffe pro Runde'},
-  grube:    {name:'Bernsteingrube', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
+  grube:    {name:'Mine', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Rohstoffe pro Runde', amber:true},
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
 const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} };
@@ -1082,7 +1082,7 @@ function drawPanel(){
     if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
       h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${IC(b.ico)} ${b.name} · ${cTxt(b.cost)}</button>`; }
       h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>IC(b.ico)+' '+b.txt).join(' · ')}</p>`; }
-  } else if(reachable(p)) h += `<p style="margin-top:8px">Noch nicht erschlossen. Fangt hier <b>${p.need} Dinos</b>, dann gehört die Provinz euch.${p.amber?' Hier gibt es Bernstein!':''}</p>`;
+  } else if(reachable(p)) h += `<p style="margin-top:8px">Noch nicht erschlossen. Fangt hier <b>${p.need} Dinos</b>, dann gehört die Provinz euch.${p.amber?' Hier gibt es Rohstoffe!':''}</p>`;
   else h += `<p style="margin-top:8px">Zu weit weg. Erschließt zuerst eine Nachbarprovinz.</p>`;
   const el = document.getElementById('sPanel'); el.innerHTML = h;
   el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ const k=b.dataset.b; if(!sAfford(SB[k].cost)) return; sPay(SB[k].cost); st.blds.push(k); save(); drawMap(); toast(SB[k].name+' gebaut!',2); });
