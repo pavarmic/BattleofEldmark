@@ -436,6 +436,7 @@ function die(e, from){
   } else fx(e.x,e.y,'✖','#f88');
 }
 function stepUnit(u, dt){
+  if(u.regen && u.hp<u.max) u.hp=Math.min(u.max,u.hp+u.regen*dt);
   const d = U[u.type];
   u.cool = Math.max(0,u.cool-dt); u.hurtT = Math.max(0,u.hurtT-dt); if(!u.hurtT) u.hurtBy=null;
   const o = u.order;
@@ -460,7 +461,7 @@ function stepUnit(u, dt){
       if((u.team===2||u.guard) && dist(u.x,u.y,u.home.x,u.home.y)>330){ u.order={t:'move',x:u.home.x,y:u.home.y}; u.path=null; u.hp=Math.min(u.max,u.hp+20); break; }
       if(u.order.auto && u.team===0 && dist(u.x,u.y,e.x,e.y)>d.sight*1.6){ u.order={t:'idle'}; u.path=null; break; }
       const ed = edgeDist(u,e);
-      if(ed <= d.rng){ u.path=null; face(u,e.x); if(u.cool<=0){ u.cool=d.cd; attack(u,e); } }
+      if(ed <= d.rng+(u.rngB||0)){ u.path=null; face(u,e.x); if(u.cool<=0){ u.cool=d.cd; attack(u,e); } }
       else { u.repath=(u.repath||0)-dt; if(!u.path||u.repath<=0) pathTo(u,e.x,e.y); follow(u,dt); }
       break; }
     case 'gather': gather(u,dt); break;
@@ -478,7 +479,7 @@ function follow(u, dt){
   if(!u.path || !u.path.length) return false;
   const [px,py] = u.path[0]; const dd = dist(u.x,u.y,px,py);
   const tx=Math.floor(u.x/T), ty=Math.floor(u.y/T);
-  const sp = U[u.type].spd * (inMap(tx,ty)? (SPEED[tile[ti(tx,ty)]]||1) : 1) * dt;
+  const sp = (U[u.type].spd+(u.spdB||0)) * (inMap(tx,ty)? (SPEED[tile[ti(tx,ty)]]||1) : 1) * dt;
   if(dd<=sp+2){ u.x=px; u.y=py; u.path.shift(); return u.path.length>0 || true; }
   u.x += (px-u.x)/dd*sp; u.y += (py-u.y)/dd*sp; face(u,px); u.step += dt*U[u.type].spd/9; u.moving=true;
   return true;
@@ -492,8 +493,9 @@ function wander(u, dt){
 function attack(u, e){
   const d = U[u.type];
   const k = G.easy ? (u.team===1 ? 0.6 : u.team===2 ? 0.7 : 1.1) : 1;
-  if(d.ranged){ G.shots.push({x:u.x,y:u.y-(d.human?12:24),target:e,dmg:d.dmg*k,from:u,spd:320,col:'#ffd27a'}); }
-  else { damage(e, d.dmg*k*(0.85+rnd()*0.3), u); u.lunge = 0.15; }
+  const dm=d.dmg+(u.dmgB||0);
+  if(d.ranged){ G.shots.push({x:u.x,y:u.y-(d.human?12:24),target:e,dmg:dm*k,from:u,spd:320,col:'#ffd27a'}); }
+  else { damage(e, dm*k*(0.85+rnd()*0.3), u); u.lunge = 0.15; }
 }
 function nearestDrop(u){ let best=null, bd=1e9; for(const b of G.blds){ if(b.team!==0||!alive(b)||!b.done||!B[b.type].drop) continue; const d=dist(u.x,u.y,b.x,b.y); if(d<bd){bd=d;best=b;} } return best; }
 function nearestNode(kind, x, y, not){ let best=null, bd=600; for(const n of G.nodes){ if(n.kind!==kind||n.amount<=0||n===not) continue; const d=dist(x,y,n.x,n.y); if(d<bd){bd=d;best=n;} } return best; }
@@ -1110,7 +1112,7 @@ function endTurn(){
   { const m=Math.min(S.res.A, 2*baseCount('schmelze')); S.res.A-=m; S.res.W+=m; }
   const f = feed(), hungry=[]; for(const k in f){ S.res[k]-=f[k];
     if(S.res[k]<0){ S.res[k]=0; const t=Object.keys(S.dinos).find(t=>S.dinos[t]>0 && FEED[U[t].dino] && FEED[U[t].dino][k]); if(t){ S.dinos[t]--; hungry.push(U[t].name); }
-      else { const p=['speer','bogen','faengerin'].find(p=>(S.army[p]||0)>(p==='faengerin'?1:0)); if(p){ S.army[p]--; hungry.push(U[p].name); } } } }
+      else { const p=S.people.find(p=>roleOf(p)!=='faengerin') || (S.army.faengerin>1 && S.people.find(p=>roleOf(p)==='faengerin')); if(p){ hungry.push(p.n); removePerson(p); } } } }
   const overflow = clampMat(); if(overflow) setTimeout(()=>toast(`Materiallager voll: ${overflow} Material ging verloren. Baut ein Materiallager!`,4),12500);
   const spoiled = clampFood(); if(spoiled) setTimeout(()=>toast(`${spoiled} Essen ist verdorben: Das Lager ist voll. Baut ein Lebensmittellager!`,4),hungry.length?9500:4200);
   if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
@@ -1135,35 +1137,64 @@ function openDinos(){   // Dinos getrennt von der Armee (Michi: Armee = nur Mens
 }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>Eure Leute · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A} ${ICW} ${S.res.W}</h2>`;
-  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
-  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
+  let h = `<h1>Armee</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
+  for(const p of S.people){ const st=pStats(p), role=roleOf(p);
+    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc">${thumb(role)}<span><b style="color:#9dff7a">${p.n}</b> · ${U[role].name}<small>${ITEMS[p.w].name} · ${ITEMS[p.a].name}${p.g!=='keins'?' · '+ITEMS[p.g].name:''}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}</small></span></span><span style="color:#39ff14;font-size:20px">›</span></div>`; }
+  h += `<p style="margin-top:12px"><b>Anwerben</b> (braucht freien Platz im Mannschaftsquartier)</p><div class="row">`;
+  for(const t of ['speer','bogen','faengerin']) h += `<button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ ${U[t].name} · ${cTxt(RECRUIT[t])}</button>`;
+  h += `</div><p style="margin-top:12px"><b>Waffenkammer</b> ${hasBld('waffen')?'':'<small style="color:#ff9a7a">(erst bauen, dann könnt ihr hier Ausrüstung herstellen)</small>'}</p>`;
+  for(const k in ITEMS){ const it=ITEMS[k]; if(it.free) continue;
+    h += `<div class="trow"><span class="tn"><span>${it.name} <b>× ${S.inv[k]||0}</b> <small style="display:inline">im Lager</small><small>${SLOTS[it.slot]}${it.role?' für '+U[it.role].name:''} · ${it.txt} · ${cTxt(it.cost)}</small></span></span>
+      <span class="row"><button data-mk="${k}" ${hasBld('waffen')&&sAfford(it.cost)?'':'disabled'}>Herstellen</button></span></div>`; }
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
-  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); refreshStrat(); });
-  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); refreshStrat(); });
-  c.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
+  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); const np=newPerson(t); S.people.push(np); syncArmy(); save(); openArmy(); refreshStrat(); toast(np.n+' kommt zur Sippe!',2); });
+  c.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mk; if(!sAfford(ITEMS[k].cost)) return; sPay(ITEMS[k].cost); S.inv[k]=(S.inv[k]||0)+1; save(); openArmy(); refreshStrat(); toast(ITEMS[k].name+' hergestellt!',2); });
+  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPerson(+b.dataset.p));
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
 }
+function openPerson(id){
+  const p=S.people.find(q=>q.id===id); if(!p) return; const role=roleOf(p), st=pStats(p);
+  const m=document.getElementById('roomM'), c=document.getElementById('roomC');
+  let h = `<div class="rsImg portrait"><img src="img/karte-${role}.webp" alt=""></div><h1>${p.n}</h1><p class="lore">${U[role].name} · ${ITEMS[p.w].name}, ${ITEMS[p.a].name}${p.g!=='keins'?', '+ITEMS[p.g].name:''}</p>
+    <div class="chips"><span class="chip good">❤️ ${st.hp} Leben</span><span class="chip good">⚔️ ${st.dmg} Schaden</span><span class="chip good">🏃 Tempo ${st.spd}</span>${U[role].ranged?`<span class="chip good">🎯 Reichweite ${st.rng}</span>`:''}${st.lures?`<span class="chip good">🍎 ${st.lures} Lockfrüchte</span>`:''}${st.regen?'<span class="chip good">✚ heilt sich</span>':''}</div>`;
+  for(const sl of ['w','a','g']){
+    const opts = Object.keys(ITEMS).filter(k=>ITEMS[k].slot===sl && (k===p[sl] || ITEMS[k].free || (S.inv[k]||0)>0) && !(sl==='w' && ITEMS[k].role!==role && !ITEMS[k].free));
+    h += `<p style="margin:10px 0 4px"><b>${SLOTS[sl]}</b></p><div class="row" style="flex-wrap:wrap;margin-top:0">` + opts.map(k=>`<button class="${k===p[sl]?'hot':''}" data-eq="${sl}:${k}" style="flex:0 0 auto;width:auto;padding:7px 10px;font-size:13px">${ITEMS[k].name}${!ITEMS[k].free&&k!==p[sl]?' ('+S.inv[k]+')':''}</button>`).join('') + `</div>`; }
+  h += `<p style="font-size:12.5px;color:#9aa">Die Waffe bestimmt die Rolle: Speer = Speerträger, Bogen = Bogenschütze, Lasso/Netz = Fänger. Neue Ausrüstung stellt ihr in der Waffenkammer her.</p>`;
+  h += `<div class="row"><button id="rsClose">Fertig</button></div>`;
+  c.innerHTML=h; m.style.display='flex';
+  c.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{ const [sl,k]=b.dataset.eq.split(':'); if(k===p[sl]) return;
+    if(roleOf(p)==='faengerin' && sl==='w' && ITEMS[k].role!=='faengerin' && S.army.faengerin<=1) return toast('Die letzte Fängerin muss Fängerin bleiben.',2.5);
+    if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; syncArmy(); save(); openPerson(id); });
+  document.getElementById('rsClose').onclick=()=>{ m.style.display='none'; if(document.getElementById('armyM').style.display==='flex') openArmy(); refreshStrat(); };
+}
 // ---- Team auswählen und Jagd starten
-let team = {};
-function rosterOf(){ const r={}; for(const t in S.army) if(S.army[t]>0) r[t]=S.army[t]; for(const t in S.dinos) if(S.dinos[t]>0) r[t]=S.dinos[t]; return r; }
+let team = {}, teamP = new Set();
+function rosterOf(){ const r={}; for(const t in S.dinos) if(S.dinos[t]>0) r[t]=S.dinos[t]; return r; }
+function teamN(){ return teamP.size + Object.values(team).reduce((a,b)=>a+b,0); }
+function teamHasCatcher(){ return S.people.some(p=>teamP.has(p.id) && roleOf(p)==='faengerin'); }
 function openTeam(P){
-  S.pending = P.id; const ro = rosterOf(); team = {};
-  let n=0; const order=['faengerin','raptor_s','dreihorn_s','langhals_s','bogen','speer','raptor','dreihorn','langhals'];
-  for(const t of order){ const k=Math.min(ro[t]||0, t==='faengerin'?2:TEAM_MAX, TEAM_MAX-n); if(k>0){ team[t]=k; n+=k; } }
+  S.pending = P.id; const ro = rosterOf(); team = {}; teamP = new Set();
+  const order=['faengerin','bogen','speer']; let nf=0;
+  for(const r of order) for(const p of S.people) if(roleOf(p)===r && teamP.size<TEAM_MAX && !(r==='faengerin'&&nf>=2)){ teamP.add(p.id); if(r==='faengerin') nf++; }
+  for(const t of ['raptor_s','dreihorn_s','langhals_s','raptor','dreihorn','langhals']){ const k=Math.min(ro[t]||0, TEAM_MAX-teamN()); if(k>0) team[t]=k; }
   document.getElementById('teamSub').textContent = `Jagd: ${P.name} · Ziel: ${P.need} Dinos fangen`;
   document.getElementById('teamM').style.display='flex'; drawTeam();
 }
 function drawTeam(){
-  const ro = rosterOf(), n = Object.values(team).reduce((a,b)=>a+b,0);
-  document.getElementById('teamList').innerHTML = Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp}${t==='faengerin'?' · fängt Dinos, trägt '+(hasBld('waffen')?5:3)+' 🍎':''} · vorhanden: ${ro[t]}</small></span></span>
+  const ro = rosterOf(), n = teamN();
+  let h = S.people.map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc">${thumb(role)}<span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b> · ${U[role].name}<small>❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''} · ${ITEMS[p.w].name}</small></span></span>
+    <button data-tp="${p.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
+  h += Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp} · vorhanden: ${ro[t]}</small></span></span>
     <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
-  document.querySelectorAll('#teamList button').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
+  document.getElementById('teamList').innerHTML = h;
+  document.querySelectorAll('#teamList [data-tp]').forEach(b=>b.onclick=()=>{ const id=+b.dataset.tp; if(teamP.has(id)) teamP.delete(id); else { if(n>=TEAM_MAX) return toast('Der Trupp ist voll (höchstens '+TEAM_MAX+').',2); teamP.add(id); } drawTeam(); });
+  document.querySelectorAll('#teamList [data-t]').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
     const v=(team[t]||0)+d; if(v<0||v>ro[t]) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
   document.querySelectorAll('#teamList [data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
-  const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn');
-  hint.textContent = !team.faengerin ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
-  go.disabled = !team.faengerin; go.style.opacity = go.disabled? .4 : 1;
+  const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn'), ok=teamHasCatcher();
+  hint.textContent = !ok ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
+  go.disabled = !ok; go.style.opacity = go.disabled? .4 : 1;
 }
 document.getElementById('teamBack').onclick = ()=>{ document.getElementById('teamM').style.display='none'; };
 function resetMission(){
@@ -1171,13 +1202,16 @@ function resetMission(){
   Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null});
 }
 document.getElementById('goBtn').onclick = ()=>{
-  if(!team.faengerin) return;
+  if(!teamHasCatcher()) return;
   const P = PV(S.pending); const st = S.prov[P.id];
-  S.mission = {id:P.id, name:P.name, first:!st.owned, team:{...team}};
+  S.mission = {id:P.id, name:P.name, first:!st.owned, team:{...team}, pids:[...teamP]};
   S.hunted = true; save();
   resetMission(); setupMission(P); paintGround(); NEED = P.need;
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
-  let i=0; for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; if(t==='faengerin') u.lures=u.maxL=(hasBld('waffen')?5:3); }
+  let i=0;
+  for(const p of S.people) if(teamP.has(p.id)){ const role=roleOf(p), st=pStats(p); const u=addUnit(role, ...spots[i++], 0, {hp:st.hp, max:st.hp});
+    u.member=role; u.pid=p.id; u.pname=p.n; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
+  for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; }
   G.teamSize = i;
   document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
   G.started=true; G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on');
@@ -1187,7 +1221,11 @@ document.getElementById('goBtn').onclick = ()=>{
 function finishMission(won, home){
   const M = S.mission, st = S.prov[M.id];
   const back = {}; G.units.filter(u=>alive(u)&&u.team===0&&u.member).forEach(u=>back[u.member]=(back[u.member]||0)+1);
-  for(const t in M.team){ const lost = M.team[t]-(back[t]||0); if(lost>0){ if(S.army[t]!=null) S.army[t]-=lost; else S.dinos[t]-=lost; } }
+  const backD = {}; G.units.filter(u=>alive(u)&&u.team===0&&u.member&&!u.pid).forEach(u=>backD[u.member]=(backD[u.member]||0)+1);
+  for(const t in M.team){ const lost = M.team[t]-(backD[t]||0); if(lost>0) S.dinos[t]-=lost; }
+  const alivePid = new Set(G.units.filter(u=>alive(u)&&u.pid).map(u=>u.pid)), fallen=[];
+  for(const id of (M.pids||[])) if(!alivePid.has(id)){ const p=S.people.find(q=>q.id===id); if(p){ fallen.push(p.n); removePerson(p); } }
+  if(fallen.length) setTimeout(()=>toast('Nicht zurückgekehrt: '+fallen.join(', '),4),3200);
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
   if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
@@ -1211,8 +1249,8 @@ const ROOMS = {
              lore:'Ein großer Stollen voller Kisten, Regale und Stapel. Baustoffe, Rohstoffe und Werkmaterial werden hier sicher und trocken gelagert.', gain:['+200 Baustoffe-Lager','+40 Rohstoffe-Lager','+40 Werkmaterial-Lager']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
-  waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
-             lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schleifen die Jäger ihre Klingen und nähen größere Beutel für Lockfrüchte.', gain:['Fängerinnen: 5 statt 3 Lockfrüchte','Später: bessere Waffen']},
+  waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Hier stellt ihr Waffen, Rüstungen und Ausrüstung aus Werkmaterial her',
+             lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schmieden die Jäger Eisenspeere, nähen Rüstungen und größere Beutel für Lockfrüchte.', gain:['Waffen, Rüstungen, Ausrüstung herstellen','Kostet Werkmaterial']},
   gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+5 Plätze für Dinos',
              lore:'Hinter dem rostigen Stahltor ruhen die gezähmten Dinos auf Stroh. Jeder Hangar hat Platz für fünf.', gain:['+5 Dinokapazität']},
   pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30}, pw:-1, txt:'+20 Pflanzennahrung pro Runde',
@@ -1264,7 +1302,35 @@ function openRoomSheet(k, buildAt){
 function newBase(){ const cells = Array(BN*BN).fill(null); cells[2*BN+2]={t:'eingang',done:true}; cells[2*BN+3]={t:'wohn',done:true}; return {cells, sel:null}; }
 function baseCount(t, onlyDone=true){ return S.base.cells.filter(c=>c&&c.t===t&&(c.done||!onlyDone)).length; }
 function peopleCap(){ return 10 + 20*baseCount('wohn'); }
-function peopleTotal(){ return Object.values(S.army).reduce((a,b)=>a+b,0); }
+function peopleTotal(){ return (S.people||[]).length; }
+// ===== Leute einzeln, mit Ausrüstung (Michi: wie UFO / Jagged Alliance) =====
+const NAMES = ['Ada','Bren','Cora','Dax','Elin','Finn','Greta','Hark','Ilka','Jory','Kesh','Lina','Mats','Nora','Odo','Pia','Rune','Sila','Tamo','Ulla','Veit','Wren','Yara','Zeno','Arn','Bea','Cass','Dorn','Edda','Fyn','Gil','Hanne','Ivo','Juna','Kai','Lore','Mika','Nils','Oda','Per'];
+const ITEMS = {
+  speer:     {slot:'w', name:'Holzspeer',      role:'speer',     free:true, txt:'Nahkampf'},
+  eisenspeer:{slot:'w', name:'Eisenspeer',     role:'speer',     dmg:4, cost:{W:2}, txt:'+4 Schaden'},
+  bogen:     {slot:'w', name:'Jagdbogen',      role:'bogen',     free:true, txt:'Fernkampf'},
+  langbogen: {slot:'w', name:'Langbogen',      role:'bogen',     dmg:2, rng:30, cost:{W:3}, txt:'+2 Schaden, +30 Reichweite'},
+  lasso:     {slot:'w', name:'Lasso',          role:'faengerin', free:true, txt:'Fängt Dinos'},
+  wurfnetz:  {slot:'w', name:'Wurfnetz',       role:'faengerin', lures:1, spd:6, cost:{W:2}, txt:'+1 Lockfrucht, +6 Tempo'},
+  fell:      {slot:'a', name:'Fellkleidung',   free:true, txt:'Einfache Kleidung'},
+  leder:     {slot:'a', name:'Lederrüstung',   hp:15, cost:{W:1,H:10}, txt:'+15 Leben'},
+  schrott:   {slot:'a', name:'Schrottpanzer',  hp:30, spd:-6, cost:{W:4}, txt:'+30 Leben, etwas langsamer'},
+  keins:     {slot:'g', name:'nichts',         free:true, txt:''},
+  beutel:    {slot:'g', name:'Großer Beutel',  lures:2, cost:{W:1}, txt:'+2 Lockfrüchte (Fänger)'},
+  verband:   {slot:'g', name:'Verbandszeug',   regen:1, cost:{W:1,B:10}, txt:'Heilt sich langsam'},
+  stiefel:   {slot:'g', name:'Laufstiefel',    spd:10, cost:{W:2}, txt:'+10 Tempo'},
+};
+const SLOTS = {w:'Waffe', a:'Rüstung', g:'Ausrüstung'};
+const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
+const roleOf = p => ITEMS[p.w].role;
+function newPerson(role){ S.pid=(S.pid||0)+1; const used=new Set((S.people||[]).map(p=>p.n)); const n=NAMES.find(x=>!used.has(x)) || ('Jäger '+S.pid);
+  return {id:S.pid, n, w:BASIC[role], a:'fell', g:'keins'}; }
+function syncArmy(){ S.army={speer:0,bogen:0,faengerin:0}; for(const p of S.people) S.army[roleOf(p)]++; }
+function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
+function pStats(p){ const role=roleOf(p), u=U[role], st={hp:u.hp, dmg:u.dmg, spd:u.spd, rng:u.rng, lures:role==='faengerin'?3:0, regen:0};
+  for(const k of [p.w,p.a,p.g]){ const it=ITEMS[k]; if(it.hp) st.hp+=it.hp; if(it.dmg) st.dmg+=it.dmg; if(it.spd) st.spd+=it.spd; if(it.rng) st.rng+=it.rng; if(it.regen) st.regen+=it.regen; if(it.lures&&role==='faengerin') st.lures+=it.lures; }
+  return st; }
+function removePerson(p){ for(const k of [p.w,p.a,p.g]) if(!ITEMS[k].free) S.inv[k]=(S.inv[k]||0)+1; S.people=S.people.filter(q=>q!==p); syncArmy(); }
 function baseNeighbor(i){ const c=i%BN, r=Math.floor(i/BN);
   return [[1,0],[-1,0],[0,1],[0,-1]].some(([dc,dr])=>{ const C=c+dc,R=r+dr; return C>=0&&R>=0&&C<BN&&R<BN&&S.base.cells[R*BN+C]; }); }
 function migrateBase(){
@@ -1426,7 +1492,7 @@ document.getElementById('restartYes').onclick = ()=>{ document.getElementById('r
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-S = load() || newState(); S.view='map'; migrateBase(); if(S.res.F==null) S.res.F=40; if(S.res.W==null) S.res.W=0;
+S = load() || newState(); S.view='map'; migrateBase(); migratePeople(); if(S.res.F==null) S.res.F=40; if(S.res.W==null) S.res.W=0;
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 // ================== Titelbild ==================
