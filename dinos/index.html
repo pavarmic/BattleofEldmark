@@ -36,6 +36,17 @@
   .card button{display:block;width:100%;margin-top:12px;padding:12px;font:700 17px system-ui;border-radius:10px;border:1px solid var(--gold);background:#6b4f15;color:#fff;cursor:pointer}
   .card ul{padding-left:18px;margin:6px 0 10px}
   #strat{position:fixed;inset:0;z-index:5;background:#1a2216;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  #baseV{position:fixed;inset:0;z-index:5;background:#15110c;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  #baseTop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px}
+  #baseTop .title{font-weight:700;color:var(--gold);margin-right:auto}
+  #baseWrap{flex:0 0 auto;height:min(48vh,100vw);position:relative}
+  #baseCv{display:block;touch-action:manipulation}
+  #basePanel{flex:1 1 auto;min-height:0;overflow:auto;background:#11160fee;border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}
+  #basePanel h3{margin:0 0 2px;color:var(--gold);font-size:18px}
+  #basePanel p{margin:2px 0 8px;color:var(--muted);font-size:14px}
+  #basePanel .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  #basePanel button{background:#2f3a27;border:1px solid #5d6c48;color:var(--ink);border-radius:9px;padding:8px 11px;font:600 14px system-ui;cursor:pointer}
+  #basePanel button:disabled{opacity:.4}
   #sTop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px}
   #sTop .title{font-weight:700;color:var(--gold);margin-right:auto}
   #sMapWrap{flex:0 0 auto;height:min(46vh,92vw);min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
@@ -75,13 +86,18 @@
   <div id="sMapWrap"><svg id="sMap" viewBox="0 0 400 320"></svg></div>
   <div id="sPanel"></div>
 </div>
+<div id="baseV" style="display:none">
+  <div id="baseTop"></div>
+  <div id="baseWrap"><canvas id="baseCv"></canvas></div>
+  <div id="basePanel"></div>
+</div>
 <div class="modal" id="armyM" style="display:none"><div class="card" id="armyC"></div></div>
 <div class="modal" id="intro"><div class="card">
   <h1>Echsenreiter</h1>
   <h2>Prototyp · Kampagne Europa</h2>
   <p>Tausende Jahre lang lebte unsere Sippe in den Höhlen unter der Erde. Oben, so erzählten die Alten, hatte das Feuer der Bomben den Himmel verdunkelt, um die Sonnenkraft der bösen Maschine zu brechen.</p>
   <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
-  <p>Auf der <b>Karte</b> baut ihr in euren Provinzen Gärten, Gehege und Werkstätten, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
+  <p>Unter der Höhle liegt eure <b>Basis</b>: Grabt Raum für Raum aus, Wohnhöhlen, Pilzgärten, Dinohöhlen. Auf der <b>Karte</b> erschließt ihr Provinz für Provinz, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
   <ul>
     <li><b>Antippen</b> wählt eine Figur, <b>Doppeltippen</b> alle gleichen in der Nähe.</li>
     <li>Dann <b>Ziel antippen</b>: Boden = laufen, Feind = angreifen.</li>
@@ -905,8 +921,6 @@ const PV = id => PROV.find(p=>p.id===id);
 const SB = { // Gebäude auf der Karte
   garten:   {name:'Beerengarten',   icon:'🫐', cost:{H:30},      txt:'+20 Beeren pro Runde'},
   holz:     {name:'Holzfällerlager',icon:'🪵', cost:{B:20},      txt:'+20 Holz pro Runde'},
-  gehege:   {name:'Gehege',         icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
-  sattlerei:{name:'Sattlerei',      icon:'🛡️', cost:{H:80},      txt:'Kampfsättel für Dinos (unter Armee)'},
   grube:    {name:'Bernsteingrube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Bernstein pro Runde', amber:true},
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
@@ -921,11 +935,12 @@ function load(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t){ const o=JSO
 const sAfford = c => Object.keys(c).every(k=>S.res[k]>=c[k]);
 const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
 function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
-function dinoSlots(){ return 3 + 3*PROV.reduce((a,p)=>a+S.prov[p.id].blds.filter(b=>b==='gehege').length,0); }
-function hasBld(t){ return PROV.some(p=>S.prov[p.id].blds.includes(t)); }
+function dinoSlots(){ return 3 + 3*baseCount('gehege'); }
+function hasBld(t){ return baseCount(t)>0 || PROV.some(p=>S.prov[p.id].blds.includes(t)); }
 function income(){ const inc={B:0,H:0,A:0};
   for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.H+=5;
     st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
+  inc.B += 20*baseCount('pilz');
   return inc; }
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
@@ -969,10 +984,12 @@ function drawPanel(){
   if(canHunt(p)) act += `<button class="hot" id="huntBtn">🏹 Auf Jagd gehen</button>`;
   else if(reachable(p) && st.rest>0) act += `<button disabled>Herde wächst nach (${st.rest} Runde${st.rest>1?'n':''})</button>`;
   else if(reachable(p) && S.hunted) act += `<button disabled>Diese Runde schon gejagt</button>`;
+  if(p.home) act += `<button class="hot" id="baseBtn">🏠 Basis öffnen</button>`;
   act += `<button id="armyBtn">👥 Armee</button><button id="endTurn">⏭ Runde beenden</button></div>`;
   let h = `<h3>${p.home?'🏠':st.owned?'⛺':''} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
+  if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Wohnhöhlen, Pilzgärten, Dinohöhlen, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
   if(st.owned){
-    h += `<p style="margin-top:10px">Gebäude (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${SB[b].icon} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
+    h += `<p style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${SB[b].icon} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
     if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
       h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${b.icon} ${b.name} · ${cTxt(b.cost)}</button>`; }
       h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>b.icon+' '+b.txt).join(' · ')}</p>`; }
@@ -983,16 +1000,20 @@ function drawPanel(){
   const hb=document.getElementById('huntBtn'); if(hb) hb.onclick=()=>openTeam(p);
   document.getElementById('armyBtn').onclick = openArmy;
   document.getElementById('endTurn').onclick = endTurn;
+  const bb=document.getElementById('baseBtn'); if(bb) bb.onclick=()=>{ document.getElementById('strat').style.display='none'; showBase(); };
 }
 function endTurn(){
   const inc = income(); for(const k in inc) S.res[k]+=inc[k];
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
-  save(); drawMap(); toast(`Runde ${S.turn}: +${inc.B} 🫐 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`,3);
+  const fin = baseRoundEnd();
+  save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: +${inc.B} 🫐 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
 }
+function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · 🫐 ${S.res.B} 🪵 ${S.res.H} 🟠 ${S.res.A}</h2>`;
-  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])?'':'disabled'}>+ Anwerben</button></span></div>`;
+  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Wohnhöhlen)</p>`;
+  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
   const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
   if(!dt.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
@@ -1000,8 +1021,8 @@ function openArmy(){
     h += `<div class="trow"><span class="tn">${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span>
       ${raw?`<span class="row"><button data-s="${t}" ${hasBld('sattlerei')&&sAfford(sc)?'':'disabled'}>🛡️ Satteln</button></span>`:''}</div>`; }
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
-  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); drawMap(); });
-  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); drawMap(); });
+  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); refreshStrat(); });
+  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); refreshStrat(); });
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
 }
 // ---- Team auswählen und Jagd starten
@@ -1055,6 +1076,139 @@ function finishMission(won, home){
   if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
   else if(home.length) toast(`${home.length} neue Dinos in der Armee!`,3);
 }
+// ================== Basis unter der Erde (schräge Draufsicht) ==================
+const BN = 6;   // 6 x 6 Felder
+const ROOMS = {
+  eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, txt:'Hier geht es nach oben ans Licht.'},
+  wohn:     {name:'Wohnhöhle',       icon:'🛏️', cost:{H:40},      txt:'+4 Plätze für Leute'},
+  pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30},      txt:'+20 Beeren pro Runde'},
+  gehege:   {name:'Dinohöhle',       icon:'🦕', cost:{H:50},      txt:'+3 Plätze für Dinos'},
+  sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80},      txt:'Kampfsättel für Dinos', once:true},
+  brut:     {name:'Bruthöhle',       icon:'🥚', cost:{B:40,H:60}, txt:'Alle 3 Runden schlüpft ein Raptor'},
+  werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2},  txt:'Fundstücke aus den Ruinen untersuchen (kommt später)', once:true},
+};
+function newBase(){ const cells = Array(BN*BN).fill(null); cells[2*BN+2]={t:'eingang',done:true}; cells[2*BN+3]={t:'wohn',done:true}; return {cells, sel:null}; }
+function baseCount(t, onlyDone=true){ return S.base.cells.filter(c=>c&&c.t===t&&(c.done||!onlyDone)).length; }
+function peopleCap(){ return 6 + 4*baseCount('wohn'); }
+function peopleTotal(){ return Object.values(S.army).reduce((a,b)=>a+b,0); }
+function baseNeighbor(i){ const c=i%BN, r=Math.floor(i/BN);
+  return [[1,0],[-1,0],[0,1],[0,-1]].some(([dc,dr])=>{ const C=c+dc,R=r+dr; return C>=0&&R>=0&&C<BN&&R<BN&&S.base.cells[R*BN+C]; }); }
+function migrateBase(){
+  if(!S.base){ S.base = newBase();
+    // frühere Gebäude der Oberfläche, die jetzt unter die Erde gehören
+    const moveT = {gehege:'gehege', sattlerei:'sattlerei'}; let free=[2*BN+1, 1*BN+2, 3*BN+2, 2*BN+4, 1*BN+3, 3*BN+3];
+    for(const p of PROV){ const st=S.prov[p.id]; st.blds = st.blds.filter(b=>{ if(moveT[b] && free.length){ S.base.cells[free.shift()]={t:moveT[b],done:true}; return false; } return true; }); }
+  } }
+let BV = null; // Ansicht
+function showBase(){
+  S.view='base'; const v=document.getElementById('baseV'); v.style.display='flex'; S.base.sel = S.base.sel ?? 2*BN+2;
+  requestAnimationFrame(()=>{ sizeBase(); drawBase(); drawBasePanel(); });
+}
+function sizeBase(){
+  const cvb=document.getElementById('baseCv'), wrap=document.getElementById('baseWrap');
+  const w=wrap.clientWidth, h=wrap.clientHeight, dpr=Math.min(devicePixelRatio||1,2);
+  cvb.width=w*dpr; cvb.height=h*dpr; cvb.style.width=w+'px'; cvb.style.height=h+'px';
+  let c0=BN,c1=0,r0=BN,r1=0; S.base.cells.forEach((c,i)=>{ if(!c) return; const x=i%BN,y=Math.floor(i/BN); c0=Math.min(c0,x); c1=Math.max(c1,x); r0=Math.min(r0,y); r1=Math.max(r1,y); });
+  c0=Math.max(0,c0-1); r0=Math.max(0,r0-1); c1=Math.min(BN-1,c1+1); r1=Math.min(BN-1,r1+1);
+  const nc=c1-c0+1, nr=r1-r0+1, span=nc+nr;            // Breite der Raute in Feldern
+  const TW = Math.min(w*0.96/(span/2), h*0.92/((span/2)*0.5+0.35), 150);
+  const TH = TW/2, WH = TH*0.32;
+  // Mitte des Ausschnitts in die Mitte der Fläche
+  const cmx=(c0+c1+1)/2, cmy=(r0+r1+1)/2;
+  BV = {w,h,dpr,TW,TH,WH,c0,c1,r0,r1, ox: w/2 - (cmx-cmy)*TW/2, oy: h/2 - (cmx+cmy)*TH/2 + WH*0.5};
+}
+const isoX = (c,r)=> BV.ox + (c-r)*BV.TW/2, isoY = (c,r)=> BV.oy + (c+r)*BV.TH/2;
+function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath(); g.moveTo(x,y); g.lineTo(x+BV.TW/2,y+BV.TH/2); g.lineTo(x,y+BV.TH); g.lineTo(x-BV.TW/2,y+BV.TH/2); g.closePath(); }
+function drawBase(){
+  const cvb=document.getElementById('baseCv'), g=cvb.getContext('2d'); const {TW,TH,WH}=BV;
+  g.setTransform(BV.dpr,0,0,BV.dpr,0,0); g.clearRect(0,0,BV.w,BV.h);
+  // Erdreich ringsum
+  const grd=g.createLinearGradient(0,0,0,BV.h); grd.addColorStop(0,'#2a2117'); grd.addColorStop(1,'#15110c'); g.fillStyle=grd; g.fillRect(0,0,BV.w,BV.h);
+  for(let k=0;k<BN*BN*2;k++){ const s0=(k*7919)%997/997, s1=(k*104729)%991/991; g.fillStyle='rgba(120,95,60,.12)'; g.beginPath(); g.arc(s0*BV.w, s1*BV.h, 2+s0*4,0,7); g.fill(); }
+  // Rasenkante oben (Oberfläche)
+  g.fillStyle='rgba(90,140,60,.35)'; g.fillRect(0,0,BV.w,6);
+  const order=[]; for(let r=BV.r0;r<=BV.r1;r++) for(let c=BV.c0;c<=BV.c1;c++) order.push([c,r]); order.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+  for(const [c,r] of order){ const i=r*BN+c, cell=S.base.cells[i];
+    if(!cell){ // Fels: erhöhter Block
+      const x=isoX(c,r), y=isoY(c,r)-WH;
+      g.fillStyle='#4a3b2a'; g.beginPath(); g.moveTo(x-TW/2,y+TH/2); g.lineTo(x,y+TH); g.lineTo(x,y+TH+WH); g.lineTo(x-TW/2,y+TH/2+WH); g.fill();
+      g.fillStyle='#3a2e21'; g.beginPath(); g.moveTo(x+TW/2,y+TH/2); g.lineTo(x,y+TH); g.lineTo(x,y+TH+WH); g.lineTo(x+TW/2,y+TH/2+WH); g.fill();
+      diamond(g,c,r,WH); g.fillStyle = baseNeighbor(i) ? '#6b5640' : '#5a4834'; g.fill();
+      g.fillStyle='rgba(0,0,0,.18)'; for(let k=0;k<4;k++){ const a=((i*13+k*7)%10)/10, b2=((i*7+k*3)%10)/10; g.beginPath(); g.arc(x+(a-.5)*TW*0.5, y+TH/2+(b2-.5)*TH*0.5, 2+a*2,0,7); g.fill(); }
+      if(baseNeighbor(i) && S.base.sel===i){ diamond(g,c,r,WH); g.strokeStyle='#ffe27a'; g.lineWidth=2.5; g.stroke(); }
+      continue; }
+    // Raum: Boden
+    diamond(g,c,r,0); g.fillStyle = cell.done ? '#a08a68' : '#6e5f49'; g.fill(); g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1; g.stroke();
+    { const x=isoX(c,r), y=isoY(c,r); // Felswände hinten, wo Fels angrenzt
+      const back=(dc,dr)=>{ const C=c+dc,R=r+dr; return C<0||R<0||C>=BN||R>=BN||!S.base.cells[R*BN+C]; };
+      g.fillStyle='#5a4834';
+      if(back(0,-1)){ g.beginPath(); g.moveTo(x,y); g.lineTo(x+TW/2,y+TH/2); g.lineTo(x+TW/2,y+TH/2-WH); g.lineTo(x,y-WH); g.fill(); }
+      if(back(-1,0)){ g.fillStyle='#4a3b2a'; g.beginPath(); g.moveTo(x,y); g.lineTo(x-TW/2,y+TH/2); g.lineTo(x-TW/2,y+TH/2-WH); g.lineTo(x,y-WH); g.fill(); } }
+    drawRoom(g, cell, isoX(c,r), isoY(c,r)+TH/2);
+    if(S.base.sel===i){ diamond(g,c,r,0); g.strokeStyle='#ffe27a'; g.lineWidth=2.5; g.stroke(); }
+  }
+  // Namen
+  g.textAlign='center'; g.font=`700 ${Math.max(10,TW*0.13)}px system-ui`;
+  for(const [c,r] of order){ const i=r*BN+c, cell=S.base.cells[i]; if(!cell||S.base.sel!==i) continue; const x=isoX(c,r), y=isoY(c,r)+TH*1.0;
+    g.lineWidth=3; g.strokeStyle='rgba(0,0,0,.8)'; const n=ROOMS[cell.t].name; g.strokeText(n,x,y); g.fillStyle=cell.done?'#fff':'#ffd27a'; g.fillText(n,x,y); }
+}
+function drawRoom(g, cell, x, y){
+  const s = BV.TW/64; g.save(); g.translate(x,y); g.scale(s,s);
+  const t=cell.t, tm=performance.now()/1000;
+  if(!cell.done){ // Baustelle
+    g.strokeStyle='#c8a060'; g.lineWidth=2; for(let k=-1;k<=1;k++){ g.beginPath(); g.moveTo(k*12-6,6); g.lineTo(k*12+6,-14); g.stroke(); }
+    g.beginPath(); g.moveTo(-20,-4); g.lineTo(20,-4); g.stroke(); g.font='16px system-ui'; g.textAlign='center'; g.fillText('🔨',0,-14); g.restore(); return; }
+  if(t==='eingang'){ g.fillStyle='rgba(255,230,140,.28)'; g.beginPath(); g.moveTo(-6,-40); g.lineTo(6,-40); g.lineTo(18,6); g.lineTo(-18,6); g.fill();
+    g.strokeStyle='#a07a40'; g.lineWidth=2; g.beginPath(); g.moveTo(-5,4); g.lineTo(-3,-30); g.moveTo(5,4); g.lineTo(7,-30); for(let k=0;k<5;k++){ g.moveTo(-5+k*.4,-k*7); g.lineTo(5+k*.4,-k*7); } g.stroke(); }
+  if(t==='wohn'){ g.fillStyle='#7a4a3a'; g.beginPath(); g.ellipse(-12,-2,9,4,0.4,0,7); g.fill(); g.fillStyle='#4a6a7a'; g.beginPath(); g.ellipse(10,-4,9,4,-0.4,0,7); g.fill();
+    g.fillStyle='#ffb040'; g.beginPath(); g.arc(0,4,3.5+Math.sin(tm*8)*.6,0,7); g.fill(); g.fillStyle='rgba(255,170,60,.25)'; g.beginPath(); g.arc(0,4,10,0,7); g.fill(); }
+  if(t==='pilz'){ for(let k=0;k<9;k++){ const px=((k*37)%40)-20, py=((k*23)%14)-8; g.fillStyle='#e8dcc0'; g.fillRect(px-1,py-3,2,4); g.fillStyle = k%3? '#c8694a':'#7ac8e8'; g.beginPath(); g.arc(px,py-3,3.5,Math.PI,0); g.fill(); } }
+  if(t==='gehege'){ g.strokeStyle='#8a6a3a'; g.lineWidth=2; g.beginPath(); g.moveTo(-24,0); g.lineTo(0,-12); g.lineTo(24,0); g.stroke(); for(let k=-2;k<=2;k++){ g.beginPath(); g.moveTo(k*12, -Math.abs(k)*-6-12+Math.abs(k)*6); g.lineTo(k*12,-Math.abs(k)*-6-20+Math.abs(k)*6); g.stroke(); }
+    drawDino(g,{type:'dreihorn',x:0,y:6,face:1,r:9,step:tm*2,moving:false,lunge:0,masked:false}); }
+  if(t==='sattlerei'){ g.fillStyle='#5a4a3a'; g.fillRect(-18,-6,16,8); g.fillStyle='#8a8f94'; g.fillRect(-16,-10,12,4); g.fillStyle='#b77a3a'; g.beginPath(); g.ellipse(10,-2,10,5,0,0,7); g.fill(); g.fillStyle='#8a5a2a'; g.fillRect(6,-8,8,3); }
+  if(t==='brut'){ g.fillStyle='#6a5030'; g.beginPath(); g.ellipse(0,0,18,8,0,0,7); g.fill(); g.fillStyle='#b8a070'; g.beginPath(); g.ellipse(0,-1,14,6,0,0,7); g.fill();
+    [[-6,-3],[2,-4],[7,0],[-1,1]].forEach(([ex,ey],k)=>{ g.fillStyle=k%2?'#e8e0c8':'#cfe0b8'; g.beginPath(); g.ellipse(ex,ey-3,3.2,4.2,0,0,7); g.fill(); g.fillStyle='rgba(90,120,60,.6)'; g.beginPath(); g.arc(ex-1,ey-4,0.9,0,7); g.fill(); }); }
+  if(t==='werkstatt'){ g.fillStyle='#6a4a2a'; g.fillRect(-16,-8,32,8); g.strokeStyle='#bfc4c8'; g.lineWidth=2; g.save(); g.translate(8,-14); g.rotate(tm); g.beginPath(); for(let k=0;k<8;k++){ const a=k*Math.PI/4; g.moveTo(Math.cos(a)*3,Math.sin(a)*3); g.lineTo(Math.cos(a)*6,Math.sin(a)*6); } g.stroke(); g.restore(); g.fillStyle='#8aa0b0'; g.fillRect(-12,-12,8,4); }
+  g.restore();
+}
+function baseTap(ev){
+  const rct=ev.currentTarget.getBoundingClientRect(); const x=ev.clientX-rct.left, y=ev.clientY-rct.top;
+  for(const lift of [0, BV.WH]){ const dx=x-BV.ox, dy=y-(BV.oy-lift);
+    const c=Math.floor((dx/(BV.TW/2)+dy/(BV.TH/2))/2), r=Math.floor((dy/(BV.TH/2)-dx/(BV.TW/2))/2);
+    if(c>=0&&r>=0&&c<BN&&r<BN){ const i=r*BN+c; if(lift===0 && !S.base.cells[i]) continue; S.base.sel=i; drawBase(); drawBasePanel(); return; } }
+}
+function drawBasePanel(){
+  const inc=income();
+  document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
+    <span class="res">🫐 ${S.res.B}</span><span class="res">🪵 ${S.res.H}</span><span class="res">🟠 ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span>`;
+  document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
+  const i=S.base.sel, cell=S.base.cells[i]; let h='';
+  if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
+    if(!R.fixed && cell.done) h += `<div class="row"><button id="tearDown">Raum zuschütten</button></div>`;
+    if(!R.fixed && !cell.done) h += `<div class="row"><button id="cancelB">Bau abbrechen (Rohstoffe zurück)</button></div>`;
+  } else if(baseNeighbor(i)){ h += `<h3>⛏️ Fels</h3><p>Hier könnt ihr einen neuen Raum ausgraben. Er ist zur nächsten Runde fertig.</p><div class="row">`;
+    for(const k in ROOMS){ const R=ROOMS[k]; if(R.fixed) continue; if(R.once && baseCount(k,false)) continue;
+      h += `<button data-room="${k}" ${sAfford(R.cost)?'':'disabled'}>${R.icon} ${R.name} · ${cTxt(R.cost)}</button>`; }
+    h += `</div><p style="font-size:12.5px">${Object.values(ROOMS).filter(R=>!R.fixed).map(R=>R.icon+' '+R.txt).join(' · ')}</p>`;
+  } else h += `<h3>Fels</h3><p>Zu weit weg. Neue Räume müssen an einen bestehenden Raum anschließen.</p>`;
+  h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Armee</button><button id="bEnd">⏭ Runde beenden</button></div>`;
+  const el=document.getElementById('basePanel'); el.innerHTML=h;
+  el.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{ const k=b.dataset.room, R=ROOMS[k]; if(!sAfford(R.cost)) return; sPay(R.cost); S.base.cells[i]={t:k,done:false}; save(); drawBase(); drawBasePanel(); toast(R.name+' wird ausgegraben …',2); });
+  const td=document.getElementById('tearDown'); if(td) td.onclick=()=>{ S.base.cells[i]=null; if(!S.base.cells.some((c,j)=>c&&!baseNeighborConnected(j))) {} save(); drawBase(); drawBasePanel(); };
+  const cb=document.getElementById('cancelB'); if(cb) cb.onclick=()=>{ const R=ROOMS[cell.t]; for(const k in R.cost) S.res[k]+=R.cost[k]; S.base.cells[i]=null; save(); drawBase(); drawBasePanel(); };
+  document.getElementById('bArmy').onclick = openArmy;
+  document.getElementById('bEnd').onclick = ()=>{ endTurn(); drawBase(); drawBasePanel(); };
+}
+function baseNeighborConnected(){ return true; }
+function baseRoundEnd(){
+  let fin=[]; S.base.cells.forEach(c=>{ if(c && !c.done){ c.done=true; fin.push(ROOMS[c.t].name); } });
+  const br = baseCount('brut'); if(br){ S.brut=(S.brut||0)+1; if(S.brut>=3){ S.brut=0; for(let k=0;k<br;k++){ if(dinoTotal()<dinoSlots()){ S.dinos.raptor=(S.dinos.raptor||0)+1; fin.push('ein Raptor ist geschlüpft 🥚'); } } } }
+  return fin;
+}
+addEventListener('resize', ()=>{ if(S && S.view==='base'){ sizeBase(); drawBase(); } });
+setInterval(()=>{ if(S && S.view==='base' && BV) drawBase(); }, 120);
+document.getElementById('baseCv').addEventListener('pointerup', baseTap);
+
 document.getElementById('startBtn').onclick = ()=>{ document.getElementById('intro').style.display='none';
   if(S.view==='battle'){ G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on'); return; }
   showMap(); };
@@ -1064,7 +1218,7 @@ document.getElementById('restartYes').onclick = ()=>{ document.getElementById('r
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-S = load() || newState(); S.view='map';
+S = load() || newState(); S.view='map'; migrateBase();
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 try{ if(localStorage.getItem(SAVE_KEY)){ document.getElementById('intro').style.display='none'; showMap(); } }catch(e){}
