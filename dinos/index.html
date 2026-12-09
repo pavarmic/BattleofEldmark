@@ -1253,6 +1253,16 @@ function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath()
 // Gemalte Räume (Michis Gemini-Bogen): Ankerpunkt = untere Spitze [x, Bildhöhe] bei Breite 240
 const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250]};
 const RIMG = {}; for(const k in RIMG_A){ RIMG[k]=new Image(); RIMG[k].src=`img/raum-${k}.webp`; RIMG[k].onload=()=>{ if(S&&S.view==='base') drawBase(); }; }
+const FELS = [0,1,2,3].map(k=>{ const im=new Image(); im.src=`img/fels-${k}.webp`; im.onload=()=>{ if(S&&S.view==='base') drawBase(); }; return im; });
+function drawFelsImg(g, c, r, i){
+  const im = FELS[(c*7+r*13+((c*r)%3))%4]; if(!im.complete || !im.naturalWidth) return false;
+  const {TW,TH,WH}=BV, w=TW*1.03, h=im.naturalHeight*(w/240)*(0.25/0.272);
+  g.drawImage(im, isoX(c,r)-w/2, isoY(c,r)-WH-TW*0.008, w, h);
+  if(baseNeighbor(i)){ diamond(g,c,r,WH); g.fillStyle='rgba(57,255,20,.07)'; g.fill(); }
+  else { diamond(g,c,r,WH); g.fillStyle='rgba(0,0,0,.28)'; g.fill(); }
+  if(baseNeighbor(i) && S.base.sel===i){ diamond(g,c,r,WH); g.strokeStyle='#39ff14'; g.lineWidth=2.5; g.stroke(); }
+  return true;
+}
 function drawRoomImg(g, cell, c, r){
   const key = cell.done ? (ROOMS[cell.t].img||cell.t) : 'leer', im = RIMG[key]; if(!im || !im.complete || !im.naturalWidth) return false;
   const {TW,TH}=BV, k=TW/240, a=RIMG_A[key];
@@ -1265,14 +1275,15 @@ function drawBase(){
   const cvb=document.getElementById('baseCv'), g=cvb.getContext('2d'); const {TW,TH,WH}=BV;
   g.setTransform(BV.dpr,0,0,BV.dpr,0,0); g.clearRect(0,0,BV.w,BV.h);
   // Erdreich ringsum
-  const grd=g.createLinearGradient(0,0,0,BV.h); grd.addColorStop(0,'#2a2117'); grd.addColorStop(1,'#15110c'); g.fillStyle=grd; g.fillRect(0,0,BV.w,BV.h);
-  for(let k=0;k<BN*BN*2;k++){ const s0=(k*7919)%997/997, s1=(k*104729)%991/991; g.fillStyle='rgba(120,95,60,.12)'; g.beginPath(); g.arc(s0*BV.w, s1*BV.h, 2+s0*4,0,7); g.fill(); }
+  const grd=g.createLinearGradient(0,0,0,BV.h); grd.addColorStop(0,'#16110b'); grd.addColorStop(1,'#050403'); g.fillStyle=grd; g.fillRect(0,0,BV.w,BV.h);
+  for(let k=0;k<BN*BN*2;k++){ const s0=(k*7919)%997/997, s1=(k*104729)%991/991; g.fillStyle='rgba(120,95,60,.06)'; g.beginPath(); g.arc(s0*BV.w, s1*BV.h, 2+s0*4,0,7); g.fill(); }
   // Rasenkante oben (Oberfläche)
   g.fillStyle='rgba(90,140,60,.35)'; g.fillRect(0,0,BV.w,6);
   const order=[]; for(let r=BV.r0;r<=BV.r1;r++) for(let c=BV.c0;c<=BV.c1;c++) order.push([c,r]); order.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
   const order2 = order.filter(([c,r])=>!S.base.cells[r*BN+c]).concat(order.filter(([c,r])=>S.base.cells[r*BN+c]));   // erst Fels, dann gemalte Räume obendrauf
   for(const [c,r] of order2){ const i=r*BN+c, cell=S.base.cells[i];
     if(!cell){ // Fels: erhöhter Block
+      if(drawFelsImg(g,c,r,i)) continue;
       const x=isoX(c,r), y=isoY(c,r)-WH;
       g.fillStyle='#4a3b2a'; g.beginPath(); g.moveTo(x-TW/2,y+TH/2); g.lineTo(x,y+TH); g.lineTo(x,y+TH+WH); g.lineTo(x-TW/2,y+TH/2+WH); g.fill();
       g.fillStyle='#3a2e21'; g.beginPath(); g.moveTo(x+TW/2,y+TH/2); g.lineTo(x,y+TH); g.lineTo(x,y+TH+WH); g.lineTo(x+TW/2,y+TH/2+WH); g.fill();
