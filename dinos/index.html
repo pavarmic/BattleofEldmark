@@ -922,17 +922,17 @@ document.getElementById('pauseBtn').onclick = ()=>{ G.paused=!G.paused; const b=
 document.getElementById('helpBtn').onclick = ()=>{ G.paused=true; document.getElementById('startBtn').textContent='Weiter'; document.getElementById('pauseBtn').textContent='▶'; document.getElementById('pauseBtn').classList.add('on'); document.getElementById('intro').style.display='flex'; };
 // ================== Strategie-Ebene (Runden) ==================
 const PROV = [
-  {id:'heim', name:'Höhle im Schwarzwald', x:200,y:188, home:true, seed:11, map:{river:true,city:false}, herds:[['dreihorn',2],['langhals',2]], need:2,
+  {id:'heim', name:'Höhle im Schwarzwald', x:150,y:150, home:true, seed:11, map:{river:true,city:false}, herds:[['dreihorn',2],['langhals',2]], need:2,
    desc:'Unsere Heimat. Unter der Erde lebt die Sippe, oben wuchert der Farnwald.', nb:['rhein','autobahn','see']},
-  {id:'rhein', name:'Rheintal', x:118,y:126, seed:23, map:{river:true,city:false}, herds:[['dreihorn',3],['langhals',2]], need:3,
+  {id:'rhein', name:'Rheintal', x:62,y:112, seed:23, map:{river:true,city:false}, herds:[['dreihorn',3],['langhals',2]], need:3,
    desc:'Ein breiter Fluss voller Schilf. Dreihörner baden in den Furten.', nb:['heim','stadt']},
-  {id:'autobahn', name:'Alte Autobahn', x:292,y:140, seed:37, map:{river:false,city:true}, herds:[['raptor',4],['dreihorn',1]], need:3, amber:true,
+  {id:'autobahn', name:'Alte Autobahn', x:336,y:128, seed:37, map:{river:false,city:true}, herds:[['raptor',4],['dreihorn',1]], need:3, amber:true,
    desc:'Rissiger Asphalt, rostige Schilder. Flinke Raptoren flitzen über die Fahrbahn.', nb:['heim','stadt','alpen']},
-  {id:'see', name:'Seenland', x:122,y:256, seed:41, map:{river:false,city:false,lake:[36,20,7]}, herds:[['langhals',3],['dreihorn',1]], need:3,
-   desc:'Stille Seen. Langhälse fressen an den Ufern.', nb:['heim','alpen']},
-  {id:'stadt', name:'Ruinenstadt', x:212,y:66, seed:53, map:{river:true,city:true}, herds:[['raptor',3],['langhals',2],['dreihorn',2]], need:4, amber:true,
+  {id:'see', name:'Bodensee', x:252,y:250, seed:41, map:{river:false,city:false,lake:[36,20,7]}, herds:[['langhals',3],['dreihorn',1]], need:3,
+   desc:'Der große See im Süden. Langhälse fressen an den Ufern.', nb:['heim','alpen']},
+  {id:'stadt', name:'Ruinen von Stuttgart', x:236,y:52, seed:53, map:{river:true,city:true}, herds:[['raptor',3],['langhals',2],['dreihorn',2]], need:4, amber:true,
    desc:'Hochhäuser voller Ranken. Wer weiß, was hier noch alles lebt?', nb:['rhein','autobahn']},
-  {id:'alpen', name:'Alpenpass', x:290,y:250, seed:67, map:{river:false,city:false,rocks:40,trees:40}, herds:[['langhals',2],['dreihorn',3]], need:4, amber:true,
+  {id:'alpen', name:'Alpenpass', x:168,y:276, seed:67, map:{river:false,city:false,rocks:40,trees:40}, herds:[['langhals',2],['dreihorn',3]], need:4, amber:true,
    desc:'Felsen und Bergwiesen. Hier oben grasen die größten Dreihörner.', nb:['autobahn','see']},
 ];
 const PV = id => PROV.find(p=>p.id===id);
@@ -973,12 +973,7 @@ function drawMap(){
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
     <pattern id="wav" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4q3.5-3 7 0t7 0" fill="none" stroke="#5d8fa0" stroke-width="1" opacity=".5"/></pattern></defs>
-    <rect width="400" height="320" fill="#2b5566"/><rect width="400" height="320" fill="url(#wav)"/>
-    <path d="M60 40 Q120 18 200 30 Q290 14 360 44 Q392 120 380 210 Q366 296 300 312 L90 312 Q36 270 44 190 Q30 110 60 40Z" fill="url(#land)" stroke="#a8c08a" stroke-width="2"/>
-    <path d="M120 312 L150 272 L170 298 L200 262 L230 296 L262 252 L292 294 L322 262 L356 312Z" fill="#8f9a8a" opacity=".55"/>
-    <path d="M150 272 l6 9 l-11 0z M200 262 l7 10 l-13 0z M262 252 l7 10 l-13 0z M322 262 l6 9 l-12 0z" fill="#eef" opacity=".7"/>
-    <path d="M206 30 Q198 70 178 104 Q150 150 152 190 Q150 225 158 252" fill="none" stroke="#3f86a0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-    <ellipse cx="118" cy="282" rx="20" ry="8" fill="#3f86a0" opacity=".85"/>`;
+    <rect width="400" height="320" fill="#000"/><image href="img/karte.webp" x="0" y="0" width="400" height="320" preserveAspectRatio="xMidYMid slice"/>`;
   for(const p of PROV) for(const n of p.nb){ if(n<p.id) continue; const q=PV(n); svg += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#e8d9a8" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>`; }
   for(const p of PROV){ const st=S.prov[p.id], sel=S.sel===p.id, hunt=canHunt(p), reach=reachable(p);
     const fill = st.owned ? '#3f7fd0' : reach ? '#c89a2a' : '#6a6a5a';
