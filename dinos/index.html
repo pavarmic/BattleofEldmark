@@ -1162,10 +1162,10 @@ function finishMission(won, home){
 // ================== Basis unter der Erde (schräge Draufsicht) ==================
 const BN = 6;   // 6 x 6 Felder
 const ROOMS = {
-  eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, pw:3, txt:'Hier geht es nach oben ans Licht.',
+  eingang:  {name:'Höhleneingang',   icon:'🕳️', fixed:true, pw:5, txt:'Hier geht es nach oben ans Licht.',
              lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
-  generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:5, txt:'+5 Strom',
-             lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+5 Strom']},
+  generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:10, txt:'+10 Strom',
+             lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+10 Strom']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
   waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
