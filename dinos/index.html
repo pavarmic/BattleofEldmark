@@ -1196,9 +1196,9 @@ const ROOMS = {
              lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+10 Strom']},
   schmelze: {name:'Kombi-Schmelze',  icon:'🔥', cost:{H:60}, pw:-2, txt:'Macht aus 2 Rohstoffen 2 Werkmaterial pro Runde',
              lore:'Ein Ofen aus alten Ziegeln und Stahlfässern. Hier wird alles eingeschmolzen, was die Minen liefern, und zu Werkmaterial verarbeitet. Daraus entstehen Kampfsättel, Waffen, Ausrüstung und später sogar Fahrzeuge.', gain:['2 Rohstoffe → 2 Werkmaterial pro Runde','Für Sättel, Waffen, Ausrüstung, Fahrzeuge']},
-  speicher: {name:'Lebensmittellager', icon:'🥫', cost:{H:40}, pw:-1, img:'leer', txt:'+150 Platz für Pflanzen und Fleisch',
+  speicher: {name:'Lebensmittellager', icon:'🥫', cost:{H:40}, pw:-1, txt:'+150 Platz für Pflanzen und Fleisch',
              lore:'Kühle Felsnischen, Regale aus Schrott und alte Kühlschränke, die mit Strom wieder laufen. Was hier nicht reinpasst, verdirbt.', gain:['+150 Pflanzen-Lager','+150 Fleisch-Lager']},
-  matlager: {name:'Materiallager',   icon:'📦', cost:{H:40}, pw:0, img:'leer', txt:'+200 Baustoffe, +40 Rohstoffe, +40 Werkmaterial Lagerplatz',
+  matlager: {name:'Materiallager',   icon:'📦', cost:{H:40}, pw:0, txt:'+200 Baustoffe, +40 Rohstoffe, +40 Werkmaterial Lagerplatz',
              lore:'Ein großer Stollen voller Kisten, Regale und Stapel. Baustoffe, Rohstoffe und Werkmaterial werden hier sicher und trocken gelagert.', gain:['+200 Baustoffe-Lager','+40 Rohstoffe-Lager','+40 Werkmaterial-Lager']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
@@ -1285,7 +1285,7 @@ function sizeBase(){
 const isoX = (c,r)=> BV.ox + (c-r)*BV.TW/2, isoY = (c,r)=> BV.oy + (c+r)*BV.TH/2;
 function diamond(g,c,r,lift){ const x=isoX(c,r), y=isoY(c,r)-lift; g.beginPath(); g.moveTo(x,y); g.lineTo(x+BV.TW/2,y+BV.TH/2); g.lineTo(x,y+BV.TH); g.lineTo(x-BV.TW/2,y+BV.TH/2); g.closePath(); }
 // Gemalte Räume (Michis Gemini-Bogen): Ankerpunkt = untere Spitze [x, Bildhöhe] bei Breite 240
-const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250],"schmelze":[119.4,250]};
+const RIMG_A = {"eingang":[118.0,265],"wohn":[118.8,247],"waffen":[119.6,248],"gehege":[118.4,248],"pilz":[123.9,248],"sattlerei":[119.3,248],"brut":[118.4,247],"werkstatt":[119.0,247],"leer":[119.2,247],"generator":[119.4,250],"schmelze":[119.4,250],"speicher":[119.4,250],"matlager":[119.5,250]};
 const RIMG = {}; for(const k in RIMG_A){ RIMG[k]=new Image(); RIMG[k].src=`img/raum-${k}.webp`; RIMG[k].onload=()=>{ if(S&&S.view==='base') drawBase(); }; }
 const FELS = [0,1,2,3].map(k=>{ const im=new Image(); im.src=`img/fels-${k}.webp`; im.onload=()=>{ if(S&&S.view==='base') drawBase(); }; return im; });
 function drawFelsImg(g, c, r, i){
