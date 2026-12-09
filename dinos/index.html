@@ -1015,7 +1015,7 @@ function load(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t){ const o=JSO
 const sAfford = c => Object.keys(c).every(k=>S.res[k]>=c[k]);
 const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
 function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
-function dinoSlots(){ return 3 + 3*baseCount('gehege'); }
+function dinoSlots(){ return 3 + 5*baseCount('gehege'); }
 function hasBld(t){ return baseCount(t)>0 || PROV.some(p=>S.prov[p.id].blds.includes(t)); }
 function income(){ const inc={B:0,H:0,A:0};
   for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.H+=5;
@@ -1170,8 +1170,8 @@ const ROOMS = {
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
   waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
              lore:'Speere, Bögen und Pfeilkisten. An der Werkbank schleifen die Jäger ihre Klingen und nähen größere Beutel für Lockfrüchte.', gain:['Fängerinnen: 5 statt 3 Lockfrüchte','Später: bessere Waffen']},
-  gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+3 Plätze für Dinos',
-             lore:'Hinter dem rostigen Stahltor ruhen die gezähmten Dinos auf Stroh. Jeder Hangar hat Platz für drei.', gain:['+3 Dinokapazität']},
+  gehege:   {name:'Dino-Hangar',     icon:'🦕', cost:{H:50}, pw:-1, txt:'+5 Plätze für Dinos',
+             lore:'Hinter dem rostigen Stahltor ruhen die gezähmten Dinos auf Stroh. Jeder Hangar hat Platz für fünf.', gain:['+5 Dinokapazität']},
   pilz:     {name:'Pilzgarten',      icon:'🍄', cost:{H:30}, pw:-1, txt:'+20 Beeren pro Runde',
              lore:'Leuchtpilze wachsen in feuchten Beeten, Rohre bringen Wasser von oben. Essen gibt es auch dann, wenn die Jagd schlecht läuft.', gain:['+20 Nahrung pro Runde']},
   sattlerei:{name:'Sattlerei',       icon:'🛡️', cost:{H:80}, pw:-1, once:true, txt:'Kampfsättel für Dinos',
