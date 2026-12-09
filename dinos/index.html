@@ -1053,7 +1053,8 @@ function drawMap(){
   const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
     <span class="res">${IC('beeren')} ${S.res.B}${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F}${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H}${sgn(net.H)}</span><span class="res">${IC('bernstein')} ${S.res.A}${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W}${sgn(net.W)}</span>
-    <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+    <span class="res" id="dChip" style="cursor:pointer">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+  document.getElementById('dChip').onclick = openDinos;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
     <pattern id="wav" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4q3.5-3 7 0t7 0" fill="none" stroke="#5d8fa0" stroke-width="1" opacity=".5"/></pattern></defs>
@@ -1118,17 +1119,25 @@ function endTurn(){
   save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: ${inc.B-f.B>=0?'+':''}${inc.B-f.B} 🫐 ${inc.F-f.F>=0?'+':''}${inc.F-f.F} 🍖 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
 }
 function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
-function openArmy(){
+function openDinos(){   // Dinos getrennt von der Armee (Michi: Armee = nur Menschen)
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A} ${ICW} ${S.res.W}</h2>`;
-  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
-  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
-  h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
+  let h = `<h1>Dinos</h1><h2>Gezähmte Dinos im Dino-Hangar · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${ICW} ${S.res.W}</h2>`;
+  h += `<p ><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
   const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
   if(!dt.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
   for(const t of dt){ const raw = !U[t].saddle; const sc = raw && SADDLE_S[U[t].dino];
     h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span></span>
       ${raw?`<span class="row"><button data-s="${t}" ${hasBld('sattlerei')&&sAfford(sc)?'':'disabled'}>🛡️ Satteln</button></span>`:''}</div>`; }
+  h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
+  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openDinos(); refreshStrat(); });
+  c.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
+  document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
+}
+function openArmy(){
+  const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
+  let h = `<h1>Armee</h1><h2>Eure Leute · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A} ${ICW} ${S.res.W}</h2>`;
+  h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
+  for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
   c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); S.army[t]=(S.army[t]||0)+1; save(); openArmy(); refreshStrat(); });
   c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openArmy(); refreshStrat(); });
@@ -1388,13 +1397,14 @@ function drawBasePanel(){
       h += `<button data-room="${k}" ${sAfford(R.cost)&&(R.pw>=0||powerFree()>=-R.pw)?'':'style="opacity:.55"'}>${R.icon} ${R.name} · ${cTxt(R.cost)}${R.pw?` · ${R.pw>0?'+':'−'}${Math.abs(R.pw)}⚡`:''}</button>`; }
     h += `</div><p style="font-size:12.5px">Tippe einen Raum an: Seine Karte zeigt, was er bringt und wie viel Strom ⚡ er braucht. Freier Strom: ${powerFree()}.</p>`;
   } else h += `<h3>Fels</h3><p>Zu weit weg. Neue Räume müssen an einen bestehenden Raum anschließen.</p>`;
-  h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Armee</button><button id="bEnd">⏭ Runde beenden</button></div>`;
+  h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Armee</button><button id="bDinos">🦖 Dinos</button><button id="bEnd">⏭ Runde beenden</button></div>`;
   const el=document.getElementById('basePanel'); el.innerHTML=h;
   el.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>openRoomSheet(b.dataset.room, i));
   const sb=document.getElementById('sheetB'); if(sb) sb.onclick=()=>openRoomSheet(cell.t, null);
   const td=document.getElementById('tearDown'); if(td) td.onclick=()=>{ S.base.cells[i]=null; if(!S.base.cells.some((c,j)=>c&&!baseNeighborConnected(j))) {} save(); drawBase(); drawBasePanel(); };
   const cb=document.getElementById('cancelB'); if(cb) cb.onclick=()=>{ const R=ROOMS[cell.t]; for(const k in R.cost) S.res[k]+=R.cost[k]; S.base.cells[i]=null; save(); drawBase(); drawBasePanel(); };
   document.getElementById('bArmy').onclick = openArmy;
+  document.getElementById('bDinos').onclick = openDinos;
   document.getElementById('bEnd').onclick = ()=>{ endTurn(); drawBase(); drawBasePanel(); };
 }
 function baseNeighborConnected(){ return true; }
