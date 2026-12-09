@@ -64,7 +64,7 @@
   #basePanel button:disabled{opacity:.4}
   #sTop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px}
   #sTop .title{font-weight:700;color:var(--gold);margin-right:auto}
-  #sMapWrap{flex:0 0 auto;height:min(46vh,92vw);min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  #sMapWrap{flex:0 0 auto;height:min(40vh,80vw);min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
   #sMap{width:100%;height:100%;max-height:100%}
   #sMap .pv{cursor:pointer}
   #sPanel{flex:1 1 auto;min-height:0;background:#11160fee;border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);overflow:auto}
@@ -80,6 +80,41 @@
   .trow button,#diff button{display:inline-block;width:auto;margin:0;padding:6px 13px;font-size:18px;background:#2f3a27;border-color:#5d6c48}
   .trow b.c{min-width:22px;text-align:center;font-size:18px}
   #diff button{flex:1;font-size:15px}#diff button.on{background:#6b4f15;border-color:var(--gold)}
+
+  /* ===== Neon-Metall-Look für Karte + Basis (Michi 2026-12-09) ===== */
+  #strat,#baseV{background:#000 radial-gradient(ellipse at 50% 0%,#0b2a10 0%,#000 70%)}
+  #sTop .title,#baseTop .title{font:400 17px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.7);letter-spacing:.5px}
+  #strat .res,#baseV .res,#strat .tb,#baseV .tb{background:linear-gradient(180deg,#2a2d2a,#121412);border:1px solid #39ff1488;box-shadow:inset 0 1px 0 #ffffff1a,0 0 8px rgba(57,255,20,.25);color:#e8ffe0}
+  #sMapWrap{padding:0 8px}
+  #sMap{width:auto;height:100%;max-width:100%;aspect-ratio:400/320;border-radius:10px;box-shadow:0 0 0 2px #39ff14aa,0 0 18px rgba(57,255,20,.45)}
+  #sPanel,#basePanel{position:relative;margin-top:10px;border-top:2px solid #39ff14;box-shadow:0 -6px 18px rgba(57,255,20,.35);
+    background:
+      radial-gradient(circle at 10px 10px,#8a8f86 0 2.5px,#2a2c28 3px,transparent 4px),
+      radial-gradient(circle at calc(100% - 10px) 10px,#8a8f86 0 2.5px,#2a2c28 3px,transparent 4px),
+      repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 5px),
+      linear-gradient(180deg,#24272a 0%,#15171a 45%,#0c0d0e 100%)}
+  #sPanel h3,#basePanel h3{font:400 19px Bungee,system-ui;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.6);margin:2px 0 4px;display:flex;align-items:center;gap:8px}
+  #sPanel h3 img.ic,#basePanel h3 img.ic{width:38px;height:38px;filter:drop-shadow(0 0 6px rgba(57,255,20,.6))}
+  #sPanel p,#basePanel p{color:#b9c8b2}
+  #sPanel button,#armyC .row button,#basePanel button{background:linear-gradient(180deg,#34383a,#1b1d1f);border:1px solid #39ff1466;color:#dfffd6;border-radius:10px;
+    box-shadow:inset 0 1px 0 #ffffff22,0 2px 0 #000;font:600 14px system-ui;padding:9px 12px}
+  #sPanel button:active,#basePanel button:active{transform:translateY(1px)}
+  #sPanel button.hot,#basePanel button.hot{background:linear-gradient(180deg,#5dff3a,#1fb80a);border-color:#b8ffa8;color:#031a00;
+    font:400 15px Bungee,system-ui;text-shadow:none;box-shadow:0 0 14px rgba(57,255,20,.7),inset 0 1px 0 #ffffffaa}
+  #sPanel .bl{background:#0d140d;border:1px solid #39ff1466;color:#cfffbf}
+
+  /* Schalttafel (Michis Gemini-Bild) mit runden Knopf-Fenstern */
+  #sDeck{flex:0 0 auto;position:relative;width:min(100%,520px);margin:8px auto 0;aspect-ratio:1336/548;background:url(img/tafel.webp) center/100% 100% no-repeat}
+  #sDeck .port{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;
+    background:#000 center/128% no-repeat;box-shadow:inset 0 0 10px #000}
+  #sDeck .port:active{filter:brightness(1.4)}
+  #sDeck .port.off{filter:grayscale(.8) brightness(.45)}
+  #sDeck .port.pulse{animation:portP 1.6s ease-in-out infinite}
+  @keyframes portP{50%{box-shadow:0 0 16px 4px rgba(57,255,20,.9),inset 0 0 10px #000}}
+  #sDeck .port span{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(8px,2.3vw,12px) Bungee,system-ui;color:#39ff14;
+    background:#000d;padding:1px 4px;border-radius:5px;text-shadow:0 0 6px rgba(57,255,20,.8);pointer-events:none}
+  #sDeck .port b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 clamp(14px,4.4vw,24px) Bungee,system-ui;color:#39ff14;text-shadow:0 0 10px #39ff14;padding-bottom:12%}
+  #sDeck .gear span{font-size:clamp(9px,2.6vw,13px)}
 </style>
 </head>
 <body>
@@ -103,6 +138,7 @@
 <div id="strat" style="display:none">
   <div id="sTop"></div>
   <div id="sMapWrap"><svg id="sMap" viewBox="0 0 400 320"></svg></div>
+  <div id="sDeck"></div>
   <div id="sPanel"></div>
 </div>
 <div id="baseV" style="display:none">
@@ -969,24 +1005,24 @@ const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
 function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
 function drawMap(){
   const inc = income();
-  document.getElementById('sTop').innerHTML = `<span class="title">Europa · Runde ${S.turn}</span>
+  document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
     <span class="res">${IC('beeren')} ${S.res.B} <small style="color:#9c9">+${inc.B}</small></span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
     <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
     <pattern id="wav" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4q3.5-3 7 0t7 0" fill="none" stroke="#5d8fa0" stroke-width="1" opacity=".5"/></pattern></defs>
     <rect width="400" height="320" fill="#000"/><image href="img/karte.webp" x="0" y="0" width="400" height="320" preserveAspectRatio="xMidYMid slice"/>`;
-  for(const p of PROV) for(const n of p.nb){ if(n<p.id) continue; const q=PV(n); svg += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#e8d9a8" stroke-width="2" stroke-dasharray="5 5" opacity=".55"/>`; }
+  for(const p of PROV) for(const n of p.nb){ if(n<p.id) continue; const q=PV(n); svg += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#39ff14" stroke-width="1.6" stroke-dasharray="5 5" opacity=".55"/>`; }
   for(const p of PROV){ const st=S.prov[p.id], sel=S.sel===p.id, hunt=canHunt(p), reach=reachable(p);
     const fill = st.owned ? '#3f7fd0' : reach ? '#c89a2a' : '#6a6a5a';
     svg += `<g class="pv" data-id="${p.id}">
       <circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/>
-      ${sel?`<circle cx="${p.x}" cy="${p.y}" r="27" fill="none" stroke="#ffe27a" stroke-width="3"/>`:''}
+      ${sel?`<circle cx="${p.x}" cy="${p.y}" r="27" fill="none" stroke="#39ff14" stroke-width="3" style="filter:drop-shadow(0 0 4px #39ff14)"/>`:''}
       <circle cx="${p.x}" cy="${p.y}" r="22" fill="#000" opacity=".6"/>
       <image href="img/ico-${p.home?'heim':st.owned?'lager':reach?'jagd':'nebel'}.webp" x="${p.x-21}" y="${p.y-21}" width="42" height="42" opacity="${reach||st.owned?1:.75}"/>
       <text x="${p.x}" y="${p.y+38}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" stroke="#000a" stroke-width="3" paint-order="stroke">${p.name}</text>
       ${st.blds.map((b,i)=>`<image href="img/ico-${SB[b].ico}.webp" x="${p.x-7-(st.blds.length-1)*8+i*16}" y="${p.y-40}" width="14" height="14"/>`).join('')}
-      ${hunt&&!st.owned?`<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#ffe27a" stroke-width="2" opacity=".7"><animate attributeName="r" values="22;30;22" dur="2s" repeatCount="indefinite"/></circle>`:''}
+      ${hunt&&!st.owned?`<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#b8ffa8" stroke-width="2" opacity=".7"><animate attributeName="r" values="22;30;22" dur="2s" repeatCount="indefinite"/></circle>`:''}
     </g>`; }
   const map = document.getElementById('sMap'); map.innerHTML = svg;
   map.querySelectorAll('.pv').forEach(g=>g.onclick=()=>{ S.sel=g.dataset.id; drawMap(); document.getElementById('sPanel').scrollTop=0; });
@@ -995,16 +1031,20 @@ function drawMap(){
 function drawPanel(){
   const p = PV(S.sel), st = S.prov[p.id];
   const herds = p.herds.map(([t,n])=>`${n}× ${U[t].name}`).join(', ');
-  let act = `<div class="row">`;
-  if(canHunt(p)) act += `<button class="hot" id="huntBtn">🏹 Auf Jagd gehen</button>`;
-  else if(reachable(p) && st.rest>0) act += `<button disabled>Herde wächst nach (${st.rest} Runde${st.rest>1?'n':''})</button>`;
-  else if(reachable(p) && S.hunted) act += `<button disabled>Diese Runde schon gejagt</button>`;
-  if(p.home) act += `<button class="hot" id="baseBtn">🏠 Basis öffnen</button>`;
-  act += `<button id="armyBtn">👥 Armee</button><button id="endTurn">⏭ Runde beenden</button></div>`;
+  let huntTxt='Jagd', huntOn=canHunt(p);
+  if(!huntOn){ huntTxt = !reachable(p) ? 'Zu weit' : st.rest>0 ? `Pause ${st.rest}` : S.hunted ? 'Gejagt' : 'Jagd'; }
+  const port=(id,x,y,d,ico,txt,cls='')=>`<button class="port ${cls}" id="${id}" style="left:${x}%;top:${y}%;width:${d}%;${ico?`background-image:url(img/ico-${ico}.webp)`:''}">${ico?'':'<b>▶▶</b>'}<span>${txt}</span></button>`;
+  document.getElementById('sDeck').innerHTML =
+    port('huntBtn',49.96,30.75,14.3,'jagd',huntTxt,'gear '+(huntOn?'pulse':'off')) +
+    port('baseBtn',14.03,71.26,11.45,'heim','Basis') +
+    port('armyBtn',35.07,71.35,11.45,'lager','Armee') +
+    port('buildBtn',64.82,71.35,11.45,'holzlager','Bauen',st.owned?'':'off') +
+    port('endTurn',85.89,71.26,11.45,'','Runde');
+  let act = (!huntOn && reachable(p) && st.rest>0) ? `<p>Die Herde wächst nach: noch ${st.rest} Runde${st.rest>1?'n':''}.</p>` : (!huntOn && reachable(p) && S.hunted && !st.owned) ? `<p>Diese Runde wurde schon gejagt.</p>` : '';
   let h = `<h3>${IC(p.home?'heim':st.owned?'lager':reachable(p)?'jagd':'nebel')} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
   if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Wohnhöhlen, Pilzgärten, Dinohöhlen, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
   if(st.owned){
-    h += `<p style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${IC(SB[b].ico)} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
+    h += `<p id="bauen" style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${IC(SB[b].ico)} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
     if(st.blds.length<BUILD_MAX){ h += `<div class="row">`; for(const k in SB){ const b=SB[k]; if(b.amber && !p.amber) continue; if(k==='sattlerei' && hasBld('sattlerei')) continue;
       h += `<button data-b="${k}" ${sAfford(b.cost)?'':'disabled'}>${IC(b.ico)} ${b.name} · ${cTxt(b.cost)}</button>`; }
       h += `</div><p style="font-size:12.5px">${Object.entries(SB).filter(([k,b])=>(!b.amber||p.amber)&&!(k==='sattlerei'&&hasBld('sattlerei'))).map(([k,b])=>IC(b.ico)+' '+b.txt).join(' · ')}</p>`; }
@@ -1012,10 +1052,11 @@ function drawPanel(){
   else h += `<p style="margin-top:8px">Zu weit weg. Erschließt zuerst eine Nachbarprovinz.</p>`;
   const el = document.getElementById('sPanel'); el.innerHTML = h;
   el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ const k=b.dataset.b; if(!sAfford(SB[k].cost)) return; sPay(SB[k].cost); st.blds.push(k); save(); drawMap(); toast(SB[k].name+' gebaut!',2); });
-  const hb=document.getElementById('huntBtn'); if(hb) hb.onclick=()=>openTeam(p);
+  document.getElementById('huntBtn').onclick=()=>{ if(canHunt(p)) openTeam(p); else toast(!reachable(p)?'Zu weit weg. Erschließt zuerst eine Nachbarprovinz.':st.rest>0?'Die Herde wächst noch nach.':S.hunted?'Diese Runde wurde schon gejagt.':'Hier gibt es nichts mehr zu jagen.',2.5); };
+  document.getElementById('buildBtn').onclick=()=>{ const t=document.getElementById('bauen'); if(t) t.scrollIntoView({behavior:'smooth'}); else toast('Bauen könnt ihr nur in euren eigenen Provinzen.',2.5); };
   document.getElementById('armyBtn').onclick = openArmy;
   document.getElementById('endTurn').onclick = endTurn;
-  const bb=document.getElementById('baseBtn'); if(bb) bb.onclick=()=>{ document.getElementById('strat').style.display='none'; showBase(); };
+  document.getElementById('baseBtn').onclick=()=>{ document.getElementById('strat').style.display='none'; showBase(); };
 }
 function endTurn(){
   const inc = income(); for(const k in inc) S.res[k]+=inc[k];
