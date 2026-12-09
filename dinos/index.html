@@ -188,7 +188,7 @@
 </div></div>
 <div class="modal" id="teamM" style="display:none"><div class="card">
   <h1>Dein Jagdtrupp</h1>
-  <h2 id="teamSub">Wähle bis zu 6 Mitglieder</h2>
+  <h2 id="teamSub">Wähle bis zu 10 Mitglieder</h2>
   <div id="teamList"></div>
   <p id="teamHint" style="color:var(--muted);font-size:14px"></p>
   <button id="goBtn">Los geht's!</button>
@@ -1005,7 +1005,7 @@ const SB = { // Gebäude auf der Karte
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
 const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} };
-const BUILD_MAX = 3, TEAM_MAX = 6;
+const BUILD_MAX = 3, TEAM_MAX = 10;
 const SAVE_KEY = 'echsenreiter-europa-1';
 let S;
 function newState(){ return { turn:1, res:{B:80,H:60,A:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
