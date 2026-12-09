@@ -1006,11 +1006,11 @@ const SB = { // Gebäude auf der Karte
   grube:    {name:'Mine', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Rohstoffe pro Runde', amber:true},
 };
 const RECRUIT = { speer:{B:30}, bogen:{B:30,H:15}, faengerin:{B:40} };
-const SADDLE_S = { raptor:{H:30,A:2}, dreihorn:{H:40,A:3}, langhals:{H:50,A:4} };
+const SADDLE_S = { raptor:{H:30,W:2}, dreihorn:{H:40,W:3}, langhals:{H:50,W:4} };
 const BUILD_MAX = 3, TEAM_MAX = 10;
 const SAVE_KEY = 'echsenreiter-europa-1';
 let S;
-function newState(){ return { turn:1, res:{B:80,F:40,H:60,A:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
+function newState(){ return { turn:1, res:{B:80,F:40,H:60,A:0,W:0}, army:{speer:3,bogen:1,faengerin:1}, dinos:{},
   prov:Object.fromEntries(PROV.map(p=>[p.id,{owned:!!p.home, blds:[], rest:0}])), hunted:false, sel:'heim', mission:null }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t){ const o=JSON.parse(t); if(o && o.prov) return o; } }catch(e){} return null; }
@@ -1020,7 +1020,8 @@ const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
 const FEED = { raptor:{F:3}, dreihorn:{B:4}, langhals:{B:5} };
 function feed(){ const f={B:peopleTotal(),F:peopleTotal()};   // Menschen essen beides: je 1 Pflanzen + 1 Fleisch pro Runde
   for(const t in S.dinos){ const n=S.dinos[t]; if(!n) continue; const d=FEED[U[t].dino]; if(d) for(const k in d) f[k]+=d[k]*n; } return f; }
-function netInc(){ const inc=income(), f=feed(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A}; }
+function smelt(){ return Math.min(S.res.A + income().A, 2*baseCount('schmelze')); }   // Kombi-Schmelze: Rohstoffe -> Werkmaterial
+function netInc(){ const inc=income(), f=feed(), m=smelt(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A-m, W:m}; }
 const sgn = v => `<small style="color:${v<0?'#ff8a6a':'#9c9'}">${v<0?'':'+'}${v}</small>`;
 function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
 function dinoSlots(){ return 3 + 5*baseCount('gehege'); }
@@ -1034,13 +1035,14 @@ const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
 const IC = k => `<img class="ic" src="img/ico-${k}.webp" alt="">`;   // Michis Gemini-Icons
 const ICF = '<span class="icE">🍖</span>';   // Fleisch (Gemini-Icon folgt)
-const RES_ICON = {B:IC('beeren'),F:ICF,H:IC('holz'),A:IC('bernstein')};
+const ICW = '<span class="icE">🔩</span>';   // Werkmaterial (Gemini-Icon folgt)
+const RES_ICON = {B:IC('beeren'),F:ICF,H:IC('holz'),A:IC('bernstein'),W:ICW};
 const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
 function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
 function drawMap(){
   const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B} ${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F} ${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} <small style="color:#9c9">+${inc.A}</small></span>
+    <span class="res">${IC('beeren')} ${S.res.B} ${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F} ${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H} <small style="color:#9c9">+${inc.H}</small></span><span class="res">${IC('bernstein')} ${S.res.A} ${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W} ${sgn(net.W)}</span>
     <span class="res">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
@@ -1094,6 +1096,7 @@ function drawPanel(){
 }
 function endTurn(){
   const inc = income(); for(const k in inc) S.res[k]+=inc[k];
+  { const m=Math.min(S.res.A, 2*baseCount('schmelze')); S.res.A-=m; S.res.W+=m; }
   const f = feed(), hungry=[]; for(const k in f){ S.res[k]-=f[k];
     if(S.res[k]<0){ S.res[k]=0; const t=Object.keys(S.dinos).find(t=>S.dinos[t]>0 && FEED[U[t].dino] && FEED[U[t].dino][k]); if(t){ S.dinos[t]--; hungry.push(U[t].name); }
       else { const p=['speer','bogen','faengerin'].find(p=>(S.army[p]||0)>(p==='faengerin'?1:0)); if(p){ S.army[p]--; hungry.push(U[p].name); } } } }
@@ -1105,7 +1108,7 @@ function endTurn(){
 function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A}</h2>`;
+  let h = `<h1>Armee</h1><h2>Leute und gezähmte Dinos · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${IC('bernstein')} ${S.res.A} ${ICW} ${S.res.W}</h2>`;
   h += `<p><b>Leute</b> (${peopleTotal()}/${peopleCap()} Plätze, mehr mit Mannschaftsquartieren)</p>`;
   for(const t of ['speer','bogen','faengerin']) h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.army[t]||0}</b><small>Anwerben: ${cTxt(RECRUIT[t])}</small></span></span><span class="row"><button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ Anwerben</button></span></div>`;
   h += `<p style="margin-top:12px"><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
@@ -1179,6 +1182,8 @@ const ROOMS = {
              lore:'Die alte Leiter führt hinauf ans Licht. Ein Kurbel-Dynamo am Schacht liefert ein wenig Strom für die ganze Basis.', gain:['Weg an die Oberfläche']},
   generator:{name:'Generator',       icon:'⚡', cost:{B:20,H:50}, pw:10, txt:'+10 Strom',
              lore:'Ein Wasserrad im unterirdischen Bach dreht einen alten Dynamo aus der Ruinenstadt. Mehr Strom heißt: mehr Räume.', gain:['+10 Strom']},
+  schmelze: {name:'Kombi-Schmelze',  icon:'🔥', cost:{H:60}, pw:-2, img:'leer', txt:'Macht aus 2 Rohstoffen 2 Werkmaterial pro Runde',
+             lore:'Ein Ofen aus alten Ziegeln und Stahlfässern. Hier wird alles eingeschmolzen, was die Minen liefern, und zu Werkmaterial verarbeitet. Daraus entstehen Kampfsättel, Waffen, Ausrüstung und später sogar Fahrzeuge.', gain:['2 Rohstoffe → 2 Werkmaterial pro Runde','Für Sättel, Waffen, Ausrüstung, Fahrzeuge']},
   wohn:     {name:'Mannschaftsquartier', icon:'🛏️', cost:{H:40}, pw:-1, txt:'+20 Plätze für Leute',
              lore:'Stockbetten aus altem Schrott, Felle als Decken. Hier schläft die Mannschaft zwischen den Jagden.', gain:['+20 Plätze für Leute']},
   waffen:   {name:'Waffenkammer',    icon:'⚔️', cost:{B:20,H:60}, pw:-1, once:true, txt:'Fängerinnen tragen 5 statt 3 Lockfrüchte, später bessere Waffen',
@@ -1191,7 +1196,7 @@ const ROOMS = {
              lore:'Aus Leder und altem Blech entstehen Kampfsättel. Mit Sattel trägt ein Dino einen Reiter in die Schlacht.', gain:['Dinos satteln möglich']},
   brut:     {name:'Bruthöhle',       icon:'🥚', cost:{F:40,H:60}, pw:-2, txt:'Alle 3 Runden schlüpft ein Raptor',
              lore:'Unter warmen Lampen liegen die Eier im Sand. Alle drei Runden schlüpft ein junger Raptor.', gain:['+1 Raptor alle 3 Runden']},
-  werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,A:2}, pw:-2, once:true, txt:'Fundstücke aus den Ruinen untersuchen (kommt später)',
+  werkstatt:{name:'Tüftlerwerkstatt',icon:'⚙️', cost:{H:60,W:2}, pw:-2, once:true, txt:'Fundstücke aus den Ruinen untersuchen (kommt später)',
              lore:'Alte Bildschirme, Zahnräder, ein Roboterarm. Die Tüftler untersuchen Fundstücke aus den Ruinen der alten Welt.', gain:['Fundstücke erforschen (kommt später)']},
 };
 function powerCap(){ return S.base.cells.reduce((a,c)=>a+(c&&c.done&&ROOMS[c.t].pw>0?ROOMS[c.t].pw:0),0); }
@@ -1356,7 +1361,7 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${ICF} ${S.res.F}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}</span><span class="res">${ICF} ${S.res.F}</span><span class="res">${IC('holz')} ${S.res.H}</span><span class="res">${IC('bernstein')} ${S.res.A}</span><span class="res">${ICW} ${S.res.W}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
@@ -1395,7 +1400,7 @@ document.getElementById('restartYes').onclick = ()=>{ document.getElementById('r
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-S = load() || newState(); S.view='map'; migrateBase(); if(S.res.F==null) S.res.F=40;
+S = load() || newState(); S.view='map'; migrateBase(); if(S.res.F==null) S.res.F=40; if(S.res.W==null) S.res.W=0;
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 // ================== Titelbild ==================
