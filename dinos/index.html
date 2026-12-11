@@ -663,7 +663,21 @@ const toWorld = (sx,sy) => [cam.x + sx/cam.z, cam.y + sy/cam.z];
 
 // Gelände einmal vorzeichnen
 const ground = document.createElement('canvas'); ground.width=W; ground.height=H;
-function paintGround(){
+// Kleine Pflanzen (Michis Gemini-Bogen) werden flach in den Boden gemalt, sobald die Bilder da sind
+const PFL = ['farnbusch','gras','blumen','schilf','pilze','stamm','stein','palme'];
+const PFL_IMG = {}; for(const k of PFL){ const im=new Image(); im.src=`img/pfl-${k}.webp`; PFL_IMG[k]=im; }
+function paintPlants(){
+  const ims=Object.values(PFL_IMG); if(ims.some(im=>!im.complete)) { setTimeout(paintPlants,200); return; } if(ims.some(im=>!im.naturalWidth)) return;
+  const g=ground.getContext('2d'), R=Math.random, pick=a=>a[Math.floor(R()*a.length)];
+  const nearWater=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>inMap(x+i,y+j)&&tile[ti(x+i,y+j)]===2);
+  const put=(k,x,y,w)=>{ const im=PFL_IMG[k], h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,x-w/2,y-h,w,h); };
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)], px=x*T+R()*T, py=y*T+T*0.4+R()*T*0.6;
+    if(v===0 && nearWater(x,y) && R()<0.6) put('schilf',px,py,18+R()*6);
+    else if(v===0 && R()<0.16) put(pick(['gras','gras','blumen','farnbusch','stein']),px,py,14+R()*8);
+    else if(v===5 && R()<0.35) put(pick(['farnbusch','pilze','stamm','palme','farnbusch']),px,py,16+R()*10);
+    else if(v===3 && R()<0.2) put(pick(['gras','farnbusch','stein']),px,py,14+R()*6); }
+}
+function paintGround(){ setTimeout(paintPlants,0);
   const g = ground.getContext('2d');
   const s0 = seed; seed = 99;
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
