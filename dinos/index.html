@@ -148,23 +148,30 @@
   #sTop .title{font-size:14px!important}
 
   /* Ausrüstungs-Ansicht (Figur + Felder) */
-  .doll{position:relative;height:min(52vh,380px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #39ff1455}
+  .doll{position:relative;height:clamp(270px,46vh,340px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #39ff1455}
   .doll .fig{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);object-fit:cover;opacity:.95;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
-  .doll .col{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:6px}
+  .doll .col{position:absolute;top:0;bottom:22px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px}
   .doll .col.l{left:0}.doll .col.r{right:0}
   .pslot{width:70px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
   .pslot .pic,.itile .pic{width:66px;height:66px;border-radius:12px;background:rgba(0,0,0,.72);border:2px solid #39ff14;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 10px rgba(57,255,20,.2);display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .doll .pslot .pic{width:54px;height:54px;border-radius:10px}
+  .doll .pslot .pic{width:50px;height:50px;border-radius:10px}
+  .pslot{touch-action:none}.pslot.lift .pic{opacity:.3}
+  .dstats{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:14px 4px 5px;background:linear-gradient(transparent,#000d);font:800 13px system-ui;color:#9dff7a}
+  #lagerBox{margin-top:8px;border:1px solid #39ff1444;border-radius:12px;padding:6px;background:#0a0f0a}
+  #lagerBox.hint{border-color:#39ff14}#lagerBox.over{background:#173a10}
+  .itabs{display:flex;gap:4px;margin-bottom:6px}
+  .itabs button{flex:1;min-width:0;padding:7px 1px;font:700 10.5px system-ui;white-space:nowrap;border-radius:8px;background:#111;color:#9aa;border:1px solid #39ff1433;margin:0;width:auto}
+  .itabs button.on{background:#39ff14;color:#031a00}.itabs button b{font-size:10px;opacity:.8}
   .pslot.empty .pic{border-style:dashed;opacity:.7}
   .pslot.hint .pic{animation:portP 1s ease-in-out infinite}
   .pslot.over .pic{background:rgba(57,255,20,.35);transform:scale(1.08)}
-  .pslot span{font:700 10px system-ui;white-space:nowrap;color:#dfffd6;background:#000b;padding:1px 5px;border-radius:5px;text-align:center}
+  .pslot span{font:700 9.5px system-ui;white-space:nowrap;color:#dfffd6;background:#000b;padding:1px 5px;border-radius:5px;text-align:center}
   .pic img{width:100%;height:100%;object-fit:cover}
   .pic .iemo{font:34px/1 system-ui!important;background:none!important;padding:0!important}
-  .invgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+  .invgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;min-height:76px}
   .itile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:none;cursor:grab}
-  .itile .pic{width:60px;height:60px;border-width:1px;border-color:#39ff1488;box-shadow:none}
-  .itile span{font:600 10.5px system-ui;color:#c9d6c2;text-align:center;line-height:1.15}
+  .itile .pic{width:52px;height:52px;border-width:1px;border-color:#39ff1488;box-shadow:none}
+  .itile span{font:600 9.5px system-ui;color:#c9d6c2;text-align:center;line-height:1.15}
   .itile b{position:absolute;top:-4px;right:2px;background:#39ff14;color:#031a00;border-radius:9px;font:800 11px system-ui;padding:0 5px}
   .itile.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;width:64px}
 </style>
@@ -1173,38 +1180,49 @@ function openArmy(){
   c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPerson(+b.dataset.p));
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
 }
+// Lager-Reiter (Michi): Waffen, Munition, Ausrüstung, Medi-Paks
+const ICATS = [['waffen','Waffen'],['muni','Munition'],['aus','Ausrüstung'],['medi','Medi-Paks']];
+const icat = k => { const sl=ITEMS[k].slot; return sl==='w'?'waffen': sl==='m'?'muni': sl==='b'?'medi':'aus'; };
+let PTAB = 'waffen';
 function openPerson(id){
-  const p=S.people.find(q=>q.id===id); if(!p) return; const role=roleOf(p), st=pStats(p);
+  const p=S.people.find(q=>q.id===id); if(!p) return; fixSlots(p); const role=roleOf(p), st=pStats(p);
   const m=document.getElementById('roomM'), c=document.getElementById('roomC');
-  fixSlots(p); const catOf = sl => PSLOTS.find(s=>s.id===sl).cat;
+  const catOf = sl => PSLOTS.find(s=>s.id===sl).cat;
   const slot = sl => `<div class="pslot${p[sl]==='keins'?' empty':''}" data-slot="${sl}"><div class="pic">${itemPic(p[sl])}</div><span>${p[sl]==='keins'?SLOTS[catOf(sl)]:ITEMS[p[sl]].name}</span></div>`;
   const avail = Object.keys(ITEMS).filter(k=>k!=='keins' && (ITEMS[k].free ? !EQ(p).includes(k) : (S.inv[k]||0)>0));
-  let h = `<h1 style="margin-top:0">${p.n}</h1>
+  const cnt = t => avail.filter(k=>icat(k)===t).length;
+  const shown = avail.filter(k=>icat(k)===PTAB);
+  const empt = {waffen:'Keine weiteren Waffen im Lager.', muni:'Noch keine Munition. Kommt später aus der Waffenkammer.', aus:'Keine Ausrüstung im Lager. Die Waffenkammer stellt welche her.', medi:'Keine Medi-Paks. Verbandszeug macht die Waffenkammer.'};
+  c.innerHTML = `<h1 style="margin:0 0 6px">${p.n} <small style="font:600 13px system-ui;color:#9aa">${wName(p)}</small></h1>
     <div class="doll"><img class="fig" src="img/karte-${role}.webp" alt="">
-      <div class="col l">${slot('w')}${slot('o')}${slot('b1')}${slot('b2')}</div><div class="col r">${slot('a')}${slot('f')}${slot('r')}</div></div>
-    <div class="chips" style="border:0;padding-top:6px"><span class="chip good">❤️ ${st.hp}</span><span class="chip good">⚔️ ${st.dmg}</span><span class="chip good">🏃 ${st.spd}</span>${U[role].ranged?`<span class="chip good">🎯 ${st.rng}</span>`:''}${st.lures?`<span class="chip good">🍎 ${st.lures}</span>`:''}${st.regen?'<span class="chip good">✚ heilt</span>':''}</div>
-    <p style="margin:10px 0 4px"><b>Lager</b> <small style="color:#9aa">Ziehe einen Gegenstand auf ein Feld oder tippe ihn an.</small></p>
-    <div class="invgrid">${avail.map(k=>`<div class="itile" data-it="${k}" title="${ITEMS[k].name}"><div class="pic">${itemPic(k)}</div><span>${ITEMS[k].name}</span>${ITEMS[k].free?'':`<b>${S.inv[k]}</b>`}</div>`).join('') || '<small style="color:#9aa">Leer. In der Waffenkammer könnt ihr Ausrüstung herstellen.</small>'}</div>
-    <p style="font-size:12px;color:#9aa;margin:8px 0 0">Was jemand im Kampf tut, hängt nur an der Waffe: Speer = Nahkampf, Bogen = Fernkampf, Lasso = Dinos fangen, ohne Waffe = Fäuste. Feld antippen = ablegen.</p>
+      <div class="col l">${slot('w')}${slot('o')}${slot('b1')}${slot('b2')}</div><div class="col r">${slot('a')}${slot('f')}${slot('r')}</div>
+      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>🏃 ${st.spd}</span>${U[role].ranged?`<span>🎯 ${st.rng}</span>`:''}${st.lures?`<span>🍎 ${st.lures}</span>`:''}${st.regen?'<span>✚</span>':''}</div></div>
+    <div id="lagerBox"><div class="itabs">${ICATS.map(([t,n])=>`<button data-tab="${t}" class="${t===PTAB?'on':''}">${n}${cnt(t)?` <b>${cnt(t)}</b>`:''}</button>`).join('')}</div>
+    <div class="invgrid">${shown.map(k=>`<div class="itile" data-it="${k}"><div class="pic">${itemPic(k)}</div><span>${ITEMS[k].name}</span>${ITEMS[k].free?'':`<b>${S.inv[k]}</b>`}</div>`).join('') || `<small style="color:#9aa;grid-column:1/-1;padding:10px 0">${empt[PTAB]}</small>`}</div></div>
+    <p style="font-size:11.5px;color:#9aa;margin:6px 0 0">In die Rahmen ziehen = anlegen. Aus dem Rahmen ins Lager ziehen oder antippen = ablegen.</p>
     <div class="row"><button id="rsClose">Fertig</button></div>`;
-  c.innerHTML=h; m.style.display='flex';
+  m.style.display='flex';
+  const rerender = () => { syncArmy(); save(); const sc=c.scrollTop; openPerson(id); c.scrollTop=sc; };
   const slotsFor = k => PSLOTS.filter(s=>s.cat===ITEMS[k].slot).map(s=>s.id);
   const equip = (k,sl) => { const ok=slotsFor(k); sl = sl || ok.find(x=>p[x]==='keins') || ok[0]; if(!sl||k===p[sl]) return;
-    if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; syncArmy(); save(); openPerson(id); };
-  const unequip = sl => { const cur=p[sl]; if(cur==='keins') return; const base='keins';
-    if(!ITEMS[cur].free) S.inv[cur]=(S.inv[cur]||0)+1; p[sl]=base; syncArmy(); save(); openPerson(id); };
-  c.querySelectorAll('[data-slot]').forEach(e=>e.onclick=()=>unequip(e.dataset.slot));
-  // Ziehen und Ablegen (Finger oder Maus); kurzes Antippen legt direkt an
-  c.querySelectorAll('[data-it]').forEach(tile=>{
-    tile.onpointerdown = ev => { ev.preventDefault(); const k=tile.dataset.it, sx=ev.clientX, sy=ev.clientY; let ghost=null, moved=false;
-      const els = slotsFor(k).map(id=>c.querySelector(`[data-slot="${id}"]`)); els.forEach(e=>e.classList.add('hint'));
-      const hit = e => els.find(el=>{ const r=el.getBoundingClientRect(); return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom; });
-      const mv = e => { if(!moved && Math.hypot(e.clientX-sx,e.clientY-sy)>8){ moved=true; ghost=tile.cloneNode(true); ghost.className='itile ghost'; document.body.appendChild(ghost); }
-        if(ghost){ ghost.style.left=(e.clientX-32)+'px'; ghost.style.top=(e.clientY-32)+'px'; const h=hit(e); els.forEach(el=>el.classList.toggle('over', el===h)); } };
-      const up = e => { removeEventListener('pointermove',mv); removeEventListener('pointerup',up); els.forEach(el=>el.classList.remove('hint','over')); if(ghost) ghost.remove();
-        if(!moved) return equip(k); const h=hit(e); if(h) equip(k, h.dataset.slot); };
-      addEventListener('pointermove',mv); addEventListener('pointerup',up); };
-  });
+    if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; rerender(); };
+  const unequip = sl => { const cur=p[sl]; if(cur==='keins') return; if(!ITEMS[cur].free) S.inv[cur]=(S.inv[cur]||0)+1; p[sl]='keins'; rerender(); };
+  const moveSlot = (from,to) => { if(from===to) return; [p[from],p[to]]=[p[to],p[from]]; rerender(); };
+  c.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.tab; const sc=c.scrollTop; openPerson(id); c.scrollTop=sc; });
+  // Ziehen und Ablegen (Finger oder Maus): Lager -> Rahmen, Rahmen -> Lager, Rahmen -> Rahmen. Kurz antippen geht auch.
+  const inside = (el,e) => { const r=el.getBoundingClientRect(); return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom; };
+  const startDrag = (src, k, fromSlot, onTap) => src.onpointerdown = ev => { ev.preventDefault(); const sx=ev.clientX, sy=ev.clientY; let ghost=null, moved=false;
+    const els = slotsFor(k).filter(id=>id!==fromSlot).map(id=>c.querySelector(`[data-slot="${id}"]`)); const box = fromSlot ? document.getElementById('lagerBox') : null;
+    const targets = box ? [...els, box] : els; targets.forEach(e=>e.classList.add('hint'));
+    const hit = e => targets.find(el=>inside(el,e));
+    const mv = e => { if(!moved && Math.hypot(e.clientX-sx,e.clientY-sy)>8){ moved=true; ghost=document.createElement('div'); ghost.className='itile ghost'; ghost.innerHTML=`<div class="pic">${itemPic(k)}</div>`; document.body.appendChild(ghost); if(fromSlot) src.classList.add('lift'); }
+      if(ghost){ ghost.style.left=(e.clientX-32)+'px'; ghost.style.top=(e.clientY-32)+'px'; const h=hit(e); targets.forEach(el=>el.classList.toggle('over', el===h)); } };
+    const up = e => { removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); targets.forEach(el=>el.classList.remove('hint','over')); src.classList.remove('lift'); if(ghost) ghost.remove();
+      if(!moved) return onTap(); const h=hit(e); if(!h) return;
+      if(h===box) unequip(fromSlot); else if(fromSlot) moveSlot(fromSlot, h.dataset.slot); else equip(k, h.dataset.slot); };
+    addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up); };
+  c.querySelectorAll('[data-it]').forEach(t=>startDrag(t, t.dataset.it, null, ()=>equip(t.dataset.it)));
+  c.querySelectorAll('[data-slot]').forEach(e=>{ const sl=e.dataset.slot; if(p[sl]==='keins') return; startDrag(e, p[sl], sl, ()=>unequip(sl)); });
   document.getElementById('rsClose').onclick=()=>{ m.style.display='none'; if(document.getElementById('armyM').style.display==='flex') openArmy(); refreshStrat(); };
 }
 // ---- Team auswählen und Jagd starten
