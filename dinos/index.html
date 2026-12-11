@@ -369,7 +369,7 @@ function setupMission(P){
   const spots = [[22,30],[40,32],[20,12],[44,14],[52,30],[33,6],[52,8],[28,22]];
   (P.herds||[]).forEach(([type,n],i)=>{ const [hx,hy]=spots[(i*3+P.seed)%spots.length];
     for(let k=0;k<n;k++){ const q=freeSpot(hx,hy,3); if(q) addUnit(type, ...q, 2); } });
-  G.cave = cave;
+  G.cave = cave; addDeco();
   centerOn(cave.x+120, cave.y-40);
 }
 
@@ -795,7 +795,8 @@ function drawHumanOld(c,u){
 function drawBld(c,b){
   const x=b.tx*T, y=b.ty*T, w=b.w*T, h=b.h*T;
   c.save(); if(!b.done) c.globalAlpha = 0.55+0.45*b.prog;
-  if(b.type==='hoehle'){
+  if(b.type==='hoehle' && drawObj(c,'hoehle',x+w/2,y+h+8,124)){}
+  else if(b.type==='hoehle'){
     c.fillStyle='#6d6a5e'; c.beginPath(); c.ellipse(x+w/2,y+h*0.6,w*0.52,h*0.45,0,0,7); c.fill();
     c.fillStyle='#8a8676'; c.beginPath(); c.ellipse(x+w/2-6,y+h*0.5,w*0.42,h*0.35,0,0,7); c.fill();
     c.fillStyle='#1a1410'; c.beginPath(); c.ellipse(x+w/2,y+h*0.62,w*0.22,h*0.2,0,Math.PI,0); c.lineTo(x+w/2+w*0.22,y+h*0.72); c.lineTo(x+w/2-w*0.22,y+h*0.72); c.fill();
@@ -824,8 +825,23 @@ function drawBld(c,b){
   if(b.queue.length){ bar(c, x+w/2, y+h+4, w*0.8, 1-b.queue[0].t/TRAIN[b.queue[0].type].time, '#7ab8ff'); }
 }
 function bar(c,x,y,w,f,col){ c.fillStyle='rgba(0,0,0,.6)'; c.fillRect(x-w/2-1,y-1,w+2,5); c.fillStyle=col; c.fillRect(x-w/2,y,w*Math.max(0,Math.min(1,f)),3); }
+// Gemalte Landschaft (Michis Gemini-Bogen): img/obj-<name>.webp
+const OBJ_IMG = {}; for(const k of ['busch','farn','fels','hoehle','auto','windrad','mauer','lager']){ const im=new Image(); im.src=`img/obj-${k}.webp`; OBJ_IMG[k]=im; }
+function drawObj(c, k, x, yb, w, flip){ const im=OBJ_IMG[k]; if(!im || !im.complete || !im.naturalWidth) return false; const h=w*im.naturalHeight/im.naturalWidth;
+  if(flip){ c.save(); c.translate(x,0); c.scale(-1,1); c.drawImage(im,-w/2,yb-h,w,h); c.restore(); } else c.drawImage(im,x-w/2,yb-h,w,h); return true; }
+function addDeco(){ G.deco=[]; const R=Math.random, D=(k,x,y,w)=>G.deco.push({kind:'deco',k,x,y,w,flip:R()<0.5});
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)], near=dist(x,y,7,30)<9;
+    if(v===6 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===6) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===6)) D('fels',(x+1)*T,(y+2)*T,62+R()*10);
+    if(v===3 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===3) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===3)) D('mauer',(x+1)*T,(y+2)*T,70);
+    if(v===1 && !near && R()<0.018) D('auto',x*T+T/2,y*T+T*0.8,48); }
+  for(let k=0,t=0;k<2&&t<200;t++){ const x=Math.floor(rr(2,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]===0 && dist(x,y,7,30)>14){ D('windrad',x*T,y*T,84); k++; } }
+  D('lager',5.2*T,35*T,66);
+}
 function drawNode(c,n){
+  if(n.kind==='deco'){ drawObj(c,n.k,n.x,n.y,n.w,n.flip); return; }
   if(n.amount<=0) return;
+  if(n.kind==='beeren' && drawObj(c,'busch',n.x,n.y+10,34+n.var*6,n.var<0.5)) return;
+  if(n.kind==='holz' && drawObj(c,'farn',n.x,n.y+9,40*(0.85+n.var*0.4),n.var<0.5)) return;
   if(n.kind==='beeren'){ c.fillStyle='#2f6a2a'; c.beginPath(); c.arc(n.x-4,n.y,9,0,7); c.arc(n.x+5,n.y-2,8,0,7); c.arc(n.x,n.y-7,7,0,7); c.fill();
     c.fillStyle='#4a3ac8'; const k=Math.ceil(7*n.amount/n.max); for(let i=0;i<k;i++){ const a=i*2.4; c.beginPath(); c.arc(n.x+Math.cos(a)*(4+i%3*2.5), n.y-4+Math.sin(a)*(3+i%3*2), 2.2,0,7); c.fill(); } }
   else if(n.kind==='holz'){ const s=0.85+n.var*0.4;
@@ -851,6 +867,7 @@ function render(){
   const list=[];
   for(const n of G.nodes) if(n.amount>0 && inView(n.x,n.y,40)) list.push(n);
   for(const b of G.blds) if(alive(b) && inView(b.x,b.y,120)) list.push(b);
+  for(const d of G.deco||[]) if(inView(d.x,d.y,120)) list.push(d);
   for(const u of G.units) if(alive(u) && inView(u.x,u.y,60)) list.push(u);
   list.sort((a,b)=>(a.kind==='bld'?(a.ty+a.h)*T-4:a.y)-(b.kind==='bld'?(b.ty+b.h)*T-4:b.y));
   // Auswahlringe
