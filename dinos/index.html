@@ -704,7 +704,19 @@ function inView(x,y,pad){ return x>cam.x-pad && y>cam.y-pad && x<cam.x+VW/cam.z+
 const COL = {
   raptor:['#6f8f3a','#4c6624','#c8d07a'], dreihorn:['#b98a4a','#8a6233','#e8cf9a'], langhals:['#6f8aa0','#4d6478','#c9d6de'],
 };
+// Gemalte Dinos (Michis Gemini-Bogen): fig-<typ>.webp, Anker = Füße; [ankerX, höhe, breite]
+const DFIG_A = {raptor:[80,99,149], dreihorn:[95,99,162], langhals:[75,144,152], raptor_s:[81,116,150], dreihorn_s:[98,130,161], langhals_s:[75,144,152]};
+const DFIG_K = {raptor:44/149, dreihorn:56/162, langhals:60/152};
+const DFIG_IMG = {}; for(const k in DFIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; DFIG_IMG[k]=im; }
+function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-30; return e.y-e.r*1.6-6; }
 function drawDino(c, u){
+  const im = DFIG_IMG[u.type];
+  if(im && im.complete && im.naturalWidth){ const [ax,h,w]=DFIG_A[u.type], k=DFIG_K[U[u.type].dino];
+    const bob = u.moving ? Math.abs(Math.sin(u.step))*1.4 : 0;
+    c.save(); c.translate(u.x + (u.lunge>0?4*u.face:0), u.y+4-bob); c.scale(u.face*k, k); c.drawImage(im,-ax,-h,w,h); c.restore(); return; }
+  drawDinoOld(c,u);
+}
+function drawDinoOld(c, u){
   const d = U[u.type], k = d.dino, col = u.masked ? ['#5a5a5e','#38383c','#8a8a8e'] : COL[k];
   const s = u.r/12; const wob = u.moving ? Math.sin(u.step)*2.2 : 0;
   c.save(); c.translate(u.x, u.y); c.scale(u.face*s, s);
@@ -850,7 +862,7 @@ function render(){
       if(e.team!==2 || catchable(e)){ cx.strokeStyle = e.team===0?'rgba(90,160,255,.9)': e.team===1?'rgba(255,70,50,.9)':'rgba(255,220,90,.9)'; cx.lineWidth=1.6;
         cx.beginPath(); cx.ellipse(e.x,e.y+3,e.r+1,(e.r+1)*0.45,0,0,7); cx.stroke(); }
       if(U[e.type].dino) drawDino(cx,e); else drawHuman(cx,e);
-      if(e.hp<e.max) bar(cx, e.x, e.y-e.r*1.6-(e.type.startsWith('langhals')?22:U[e.type].human?20:6), e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
+      if(e.hp<e.max) bar(cx, e.x, figTop(e)-3, e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
       if(e.order.t==='catch' && e.catchT){ cx.strokeStyle='#ffe27a'; cx.lineWidth=3; cx.beginPath(); cx.arc(e.order.target.x, e.order.target.y-10, e.order.target.r+8, -1.57, -1.57+6.283*e.catchT/3); cx.stroke(); }
     } else if(e.kind==='bld') drawBld(cx,e); else drawNode(cx,e);
   }
