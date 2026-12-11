@@ -1119,16 +1119,15 @@ function income(){ const inc={B:0,F:0,H:0,A:0};
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
 const IC = k => `<img class="ic" src="img/ico-${k}.webp" alt="">`;   // Michis Gemini-Icons
-const ICF = '<span class="icE">🍖</span>';   // Fleisch (Gemini-Icon folgt)
-const ICW = '<span class="icE">🔩</span>';   // Werkmaterial (Gemini-Icon folgt)
-const RES_ICON = {B:IC('beeren'),F:ICF,H:IC('holz'),A:IC('bernstein'),W:ICW};
+const ICF = IC('fleisch'), ICW = IC('werk'), ICA = IC('erz');
+const RES_ICON = {B:IC('beeren'),F:ICF,H:IC('holz'),A:ICA,W:ICW};
 const cTxt = c => Object.keys(c).map(k=>c[k]+' '+RES_ICON[k]).join(' ');
 function showMap(){ S.view='map'; document.getElementById('strat').style.display='flex'; drawMap(); }
 function drawMap(){
   const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F}${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H}${sgn(net.H)}</span><span class="res">${IC('bernstein')} ${S.res.A}${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W}${sgn(net.W)}</span>
-    <span class="res" id="dChip" style="cursor:pointer">${IC('jagd')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+    <span class="res">${IC('beeren')} ${S.res.B}${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F}${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H}${sgn(net.H)}</span><span class="res">${ICA} ${S.res.A}${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W}${sgn(net.W)}</span>
+    <span class="res" id="dChip" style="cursor:pointer">${IC('dino')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
   document.getElementById('dChip').onclick = openDinos;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
@@ -1391,7 +1390,7 @@ const thumb = t => `<img class="thumb" src="img/karte-${U[t].dino||t}.webp" alt=
 function openRoomSheet(k, buildAt){
   const R=ROOMS[k], m=document.getElementById('roomM'), c=document.getElementById('roomC');
   const chips = R.gain.map(t=>`<span class="chip good">${t}</span>`).join('') +
-    (R.pw ? `<span class="chip ${R.pw>0?'good':'bad'}">${R.pw>0?'+':'−'}${Math.abs(R.pw)} ⚡ Strom</span>` : '') +
+    (R.pw ? `<span class="chip ${R.pw>0?'good':'bad'}">${R.pw>0?'+':'−'}${Math.abs(R.pw)} ${IC('strom')} Strom</span>` : '') +
     (R.cost ? `<span class="chip">Kosten: ${cTxt(R.cost)}</span>` : '');
   let can = buildAt!=null && sAfford(R.cost) && (R.pw>=0 || powerFree()>=-R.pw);
   let why = buildAt==null ? '' : !sAfford(R.cost) ? 'Nicht genug Rohstoffe.' : (R.pw<0 && powerFree()<-R.pw) ? `Zu wenig Strom (frei: ${powerFree()}). Baut zuerst einen Generator.` : '';
@@ -1565,7 +1564,7 @@ function baseTap(ev){
 function drawBasePanel(){
   const inc=income();
   document.getElementById('baseTop').innerHTML = `<button class="tb" id="baseBack">◀ Karte</button><span class="title">Basis · Runde ${S.turn}</span>
-    <span class="res">${IC('beeren')} ${S.res.B}/${foodCap()}</span><span class="res">${ICF} ${S.res.F}/${foodCap()}</span><span class="res">${IC('holz')} ${S.res.H}/${matCap().H}</span><span class="res">${IC('bernstein')} ${S.res.A}/${matCap().A}</span><span class="res">${ICW} ${S.res.W}/${matCap().W}</span><span class="res">👥 ${peopleTotal()}/${peopleCap()}</span><span class="res">🦖 ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">⚡ ${powerUse()}/${powerCap()}</span>`;
+    <span class="res">${IC('beeren')} ${S.res.B}/${foodCap()}</span><span class="res">${ICF} ${S.res.F}/${foodCap()}</span><span class="res">${IC('holz')} ${S.res.H}/${matCap().H}</span><span class="res">${ICA} ${S.res.A}/${matCap().A}</span><span class="res">${ICW} ${S.res.W}/${matCap().W}</span><span class="res">${IC('leute')} ${peopleTotal()}/${peopleCap()}</span><span class="res">${IC('dino')} ${dinoTotal()}/${dinoSlots()}</span><span class="res" style="${powerFree()<0?'color:#ff9a7a':''}">${IC('strom')} ${powerUse()}/${powerCap()}</span>`;
   document.getElementById('baseBack').onclick = ()=>{ document.getElementById('baseV').style.display='none'; showMap(); };
   const i=S.base.sel, cell=S.base.cells[i]; let h='';
   if(cell){ const R=ROOMS[cell.t]; h += `<h3>${R.icon} ${R.name}${cell.done?'':' (im Bau)'}</h3><p>${R.txt}${cell.done?'':' · Fertig in der nächsten Runde.'}</p>`;
