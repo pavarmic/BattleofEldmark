@@ -940,13 +940,13 @@ function updateUI(){
     selInfo.innerHTML = 'Tippe eine Figur oder ein Gebäude an.';
     btn('👥 Ganzes Team', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0); });
     btn('⚔️ Kämpfer', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type!=='faengerin'); });
-    btn('🪢 Fängerin', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin'); if(G.sel[0]) centerOn(G.sel[0].x,G.sel[0].y); });
+    btn('🪢 Mit Lasso', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin'); if(G.sel[0]) centerOn(G.sel[0].x,G.sel[0].y); });
     btn('⛺ Lager', ()=>centerOn(G.cave.x,G.cave.y));
     return;
   }
   const e = s[0];
   if(e.kind==='unit' && e.team===0){
-    const types={}; s.forEach(u=>types[U[u.type].name]=(types[U[u.type].name]||0)+1);
+    const types={}; s.forEach(u=>{ const n=u.pname||U[u.type].name; types[n]=(types[n]||0)+1; });
     selInfo.innerHTML = Object.entries(types).map(([n,c])=>`<b>${c>1?c+'× ':''}${n}</b>`).join(', ') + (s.length===1?` · ❤️ ${Math.ceil(e.hp)}/${e.max}`+(e.type==='faengerin'?` · 🍎 ${e.lures}`:''):'');
     if(false){ const hasS=G.blds.some(b=>b.team===0&&b.type==='sattlerei'&&b.done&&alive(b));
       btn(`🛡️ Kampfsattel (${costTxt(SADDLE_COST)})`, ()=>{ if(!hasS) return toast('Dafür brauchst du eine Sattlerei.'); if(!canAfford(SADDLE_COST)) return toast('Nicht genug Rohstoffe.'); pay(SADDLE_COST);
@@ -1160,15 +1160,15 @@ function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Armee</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
   for(const p of S.people){ const st=pStats(p), role=roleOf(p);
-    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc">${thumb(role)}<span><b style="color:#9dff7a">${p.n}</b> · ${U[role].name}<small>${EQ(p).filter(k=>k!=='keins'&&k!=='fell').map(k=>ITEMS[k].name).join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}</small></span></span><span style="color:#39ff14;font-size:20px">›</span></div>`; }
+    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}</small></span></span><span style="color:#39ff14;font-size:20px">›</span></div>`; }
   h += `<p style="margin-top:12px"><b>Anwerben</b> (braucht freien Platz im Mannschaftsquartier)</p><div class="row">`;
-  for(const t of ['speer','bogen','faengerin']) h += `<button data-r="${t}" ${sAfford(RECRUIT[t])&&peopleTotal()<peopleCap()?'':'disabled'}>+ ${U[t].name} · ${cTxt(RECRUIT[t])}</button>`;
+  h += `<button data-r="1" ${sAfford(RECRUIT_P)&&peopleTotal()<peopleCap()?'':'disabled'}>+ Mensch anwerben · ${cTxt(RECRUIT_P)}</button>`;
   h += `</div><p style="margin-top:12px"><b>Waffenkammer</b> ${hasBld('waffen')?'':'<small style="color:#ff9a7a">(erst bauen, dann könnt ihr hier Ausrüstung herstellen)</small>'}</p>`;
   for(const k in ITEMS){ const it=ITEMS[k]; if(it.free) continue;
     h += `<div class="trow"><span class="tn"><span>${it.name} <b>× ${S.inv[k]||0}</b> <small style="display:inline">im Lager</small><small>${SLOTS[it.slot]}${it.role?' für '+U[it.role].name:''} · ${it.txt} · ${cTxt(it.cost)}</small></span></span>
       <span class="row"><button data-mk="${k}" ${hasBld('waffen')&&sAfford(it.cost)?'':'disabled'}>Herstellen</button></span></div>`; }
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
-  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ const t=b.dataset.r; if(!sAfford(RECRUIT[t])||peopleTotal()>=peopleCap()) return; sPay(RECRUIT[t]); const np=newPerson(t); S.people.push(np); syncArmy(); save(); openArmy(); refreshStrat(); toast(np.n+' kommt zur Sippe!',2); });
+  c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ if(!sAfford(RECRUIT_P)||peopleTotal()>=peopleCap()) return; sPay(RECRUIT_P); const np=newPerson(); S.people.push(np); syncArmy(); save(); openArmy(); refreshStrat(); toast(np.n+' kommt zur Sippe, noch ohne Ausrüstung.',2.5); });
   c.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mk; if(!sAfford(ITEMS[k].cost)) return; sPay(ITEMS[k].cost); S.inv[k]=(S.inv[k]||0)+1; save(); openArmy(); refreshStrat(); toast(ITEMS[k].name+' hergestellt!',2); });
   c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPerson(+b.dataset.p));
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
@@ -1179,20 +1179,19 @@ function openPerson(id){
   fixSlots(p); const catOf = sl => PSLOTS.find(s=>s.id===sl).cat;
   const slot = sl => `<div class="pslot${p[sl]==='keins'?' empty':''}" data-slot="${sl}"><div class="pic">${itemPic(p[sl])}</div><span>${p[sl]==='keins'?SLOTS[catOf(sl)]:ITEMS[p[sl]].name}</span></div>`;
   const avail = Object.keys(ITEMS).filter(k=>k!=='keins' && (ITEMS[k].free ? !EQ(p).includes(k) : (S.inv[k]||0)>0));
-  let h = `<h1 style="margin-top:0">${p.n} <small style="font:600 14px system-ui;color:#9aa">${U[role].name}</small></h1>
+  let h = `<h1 style="margin-top:0">${p.n}</h1>
     <div class="doll"><img class="fig" src="img/karte-${role}.webp" alt="">
       <div class="col l">${slot('w')}${slot('o')}${slot('b1')}${slot('b2')}</div><div class="col r">${slot('a')}${slot('f')}${slot('r')}</div></div>
     <div class="chips" style="border:0;padding-top:6px"><span class="chip good">❤️ ${st.hp}</span><span class="chip good">⚔️ ${st.dmg}</span><span class="chip good">🏃 ${st.spd}</span>${U[role].ranged?`<span class="chip good">🎯 ${st.rng}</span>`:''}${st.lures?`<span class="chip good">🍎 ${st.lures}</span>`:''}${st.regen?'<span class="chip good">✚ heilt</span>':''}</div>
     <p style="margin:10px 0 4px"><b>Lager</b> <small style="color:#9aa">Ziehe einen Gegenstand auf ein Feld oder tippe ihn an.</small></p>
     <div class="invgrid">${avail.map(k=>`<div class="itile" data-it="${k}" title="${ITEMS[k].name}"><div class="pic">${itemPic(k)}</div><span>${ITEMS[k].name}</span>${ITEMS[k].free?'':`<b>${S.inv[k]}</b>`}</div>`).join('') || '<small style="color:#9aa">Leer. In der Waffenkammer könnt ihr Ausrüstung herstellen.</small>'}</div>
-    <p style="font-size:12px;color:#9aa;margin:8px 0 0">Die Waffe bestimmt die Rolle: Speer = Speerträger, Bogen = Bogenschütze, Lasso = Fänger. Feld antippen = ablegen.</p>
+    <p style="font-size:12px;color:#9aa;margin:8px 0 0">Was jemand im Kampf tut, hängt nur an der Waffe: Speer = Nahkampf, Bogen = Fernkampf, Lasso = Dinos fangen, ohne Waffe = Fäuste. Feld antippen = ablegen.</p>
     <div class="row"><button id="rsClose">Fertig</button></div>`;
   c.innerHTML=h; m.style.display='flex';
   const slotsFor = k => PSLOTS.filter(s=>s.cat===ITEMS[k].slot).map(s=>s.id);
   const equip = (k,sl) => { const ok=slotsFor(k); sl = sl || ok.find(x=>p[x]==='keins') || ok[0]; if(!sl||k===p[sl]) return;
-    if(role==='faengerin' && sl==='w' && ITEMS[k].role!=='faengerin' && S.army.faengerin<=1) return toast('Die letzte Fängerin muss Fängerin bleiben.',2.5);
     if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; syncArmy(); save(); openPerson(id); };
-  const unequip = sl => { const cur=p[sl]; if(cur==='keins') return; const base = sl==='w'?BASIC[role]:sl==='a'?'fell':'keins'; if(cur===base) return;
+  const unequip = sl => { const cur=p[sl]; if(cur==='keins') return; const base='keins';
     if(!ITEMS[cur].free) S.inv[cur]=(S.inv[cur]||0)+1; p[sl]=base; syncArmy(); save(); openPerson(id); };
   c.querySelectorAll('[data-slot]').forEach(e=>e.onclick=()=>unequip(e.dataset.slot));
   // Ziehen und Ablegen (Finger oder Maus); kurzes Antippen legt direkt an
@@ -1223,7 +1222,7 @@ function openTeam(P){
 }
 function drawTeam(){
   const ro = rosterOf(), n = teamN();
-  let h = S.people.map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc">${thumb(role)}<span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b> · ${U[role].name}<small>❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''} · ${ITEMS[p.w].name}</small></span></span>
+  let h = S.people.map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b><small>${wName(p)} · ❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''}</small></span></span>
     <button data-tp="${p.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
   h += Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp} · vorhanden: ${ro[t]}</small></span></span>
     <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
@@ -1371,12 +1370,14 @@ const IEMO = {speer:'🪵',eisenspeer:'🔱',bogen:'🏹',langbogen:'🎯',lasso
 const ITEM_IMG = new Set(['speer','eisenspeer','bogen','langbogen','lasso','wurfnetz','fell','leder','schrott','beutel','verband','stiefel']);   // Gegenstände mit gemaltem Bild (img/item-<k>.webp), kommt mit Michis Gemini-Bogen
 const itemPic = k => k==='keins' ? '' : ITEM_IMG.has(k) ? `<img src="img/item-${k}.webp" alt="">` : `<span class="iemo">${IEMO[k]||'?'}</span>`;
 const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
-const roleOf = p => ITEMS[p.w].role;
+const roleOf = p => ITEMS[p.w].role || 'speer';   // Kampfweise kommt nur von der Waffe; ohne Waffe = Fäuste
+const wName = p => p.w==='keins' ? 'unbewaffnet' : ITEMS[p.w].name;
+const RECRUIT_P = {B:30};
 function newPerson(role){ S.pid=(S.pid||0)+1; const used=new Set((S.people||[]).map(p=>p.n)); const n=NAMES.find(x=>!used.has(x)) || ('Jäger '+S.pid);
-  const p={id:S.pid, n, w:BASIC[role], a:'fell'}; fixSlots(p); return p; }
+  const p={id:S.pid, n, w:role?BASIC[role]:'keins', a:role?'fell':'keins'}; fixSlots(p); return p; }
 function syncArmy(){ S.army={speer:0,bogen:0,faengerin:0}; for(const p of S.people) S.army[roleOf(p)]++; }
 function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { S.people.forEach(fixSlots); syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
-function pStats(p){ const role=roleOf(p), u=U[role], st={hp:u.hp, dmg:u.dmg, spd:u.spd, rng:u.rng, lures:role==='faengerin'?3:0, regen:0};
+function pStats(p){ const role=roleOf(p), u=U[role], st={hp:50, dmg:u.dmg, spd:58, rng:u.rng, lures:role==='faengerin'?3:0, regen:0}; if(p.w==='keins') st.dmg=3;
   for(const k of EQ(p)){ const it=ITEMS[k]; if(it.hp) st.hp+=it.hp; if(it.dmg) st.dmg+=it.dmg; if(it.spd) st.spd+=it.spd; if(it.rng) st.rng+=it.rng; if(it.regen) st.regen+=it.regen; if(it.lures&&role==='faengerin') st.lures+=it.lures; }
   return st; }
 function removePerson(p){ for(const k of EQ(p)) if(!ITEMS[k].free) S.inv[k]=(S.inv[k]||0)+1; S.people=S.people.filter(q=>q!==p); syncArmy(); }
