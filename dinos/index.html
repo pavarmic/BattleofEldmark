@@ -1127,7 +1127,8 @@ function drawMap(){
   const inc = income(), net = netInc();
   document.getElementById('sTop').innerHTML = `<span class="title">Runde ${S.turn}</span>
     <span class="res">${IC('beeren')} ${S.res.B}${sgn(net.B)}</span><span class="res">${ICF} ${S.res.F}${sgn(net.F)}</span><span class="res">${IC('holz')} ${S.res.H}${sgn(net.H)}</span><span class="res">${ICA} ${S.res.A}${sgn(net.A)}</span><span class="res">${ICW} ${S.res.W}${sgn(net.W)}</span>
-    <span class="res" id="dChip" style="cursor:pointer">${IC('dino')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sHelp">?</button>`;
+    <span class="res" id="dChip" style="cursor:pointer">${IC('dino')} ${dinoTotal()}/${dinoSlots()}</span><button class="tb" id="sTribes" title="Stämme">🛡</button><button class="tb" id="sHelp">?</button>`;
+  document.getElementById('sTribes').onclick = ()=>openTribes(0);
   document.getElementById('dChip').onclick = openDinos;
   document.getElementById('sHelp').onclick = ()=>{ document.getElementById('startBtn').textContent='Weiter'; document.getElementById('intro').style.display='flex'; };
   let svg = `<defs><radialGradient id="land" cx="50%" cy="55%" r="65%"><stop offset="0" stop-color="#5d7f3e"/><stop offset="1" stop-color="#3d5a2a"/></radialGradient>
@@ -1375,6 +1376,21 @@ const UNIT_CARD = {
   dreihorn:  {lore:'Ein lebender Rammbock. Das Dreihorn ist ruhig, solange man es in Ruhe lässt. Mit Kampfsattel und Rammschild bricht es durch jede Linie.', gain:['Sehr stark','Robust']},
   langhals:  {lore:'Riesig und friedlich. Vom langen Hals aus sieht man weit über die Farnwälder. Ein Langhals trägt Lasten und schützt die Sippe mit seiner Größe.', gain:['Sieht sehr weit','Am meisten Leben']},
 };
+// Die vier Stämme (Michi 2026-12-11): man spielt einen und kämpft gegen die anderen drei. Bilder von Michi (Gemini).
+const TRIBES = [
+  {id:'sippe',   name:'Die Höhlensippe',    home:'Schwarzwald', you:true, lore:'Tausende Jahre lebte die Sippe in den Höhlen unter dem Schwarzwald. Jetzt wagt sie sich als Erste nach oben. Niemand versteht die Dinos so gut wie sie: Mit Lasso und roten Lockfrüchten zähmt sie selbst scheue Raptoren.', gain:['Beste Dinofänger','Mehr Lockfrüchte','Zähmt schneller']},
+  {id:'fluss',   name:'Die Flussleute',     home:'Rheintal', lore:'Sie kamen aus einem alten Bunker am Rhein und leben heute auf Flößen zwischen Schilf und eingestürzten Brücken. Mit Netzen und Knochenharpunen fischen sie, und die Langhälse folgen ihnen durchs Wasser.', gain:['Stark am Wasser','Netze und Harpunen','Lieben Langhälse']},
+  {id:'schrott', name:'Die Schrottsammler', home:'Ruinen von Stuttgart', lore:'In den Ruinen der alten Stadt graben sie nach Metall. Ihre Rüstungen sind aus rostigem Autoblech, ihre Waffen geschmiedet aus Stahlträgern. In den Trümmern der toten KI finden sie Technik, die sonst keiner kennt.', gain:['Starke Rüstungen und Waffen','Viel Werkmaterial','Wenige Dinos']},
+  {id:'berg',    name:'Der Bergclan',       home:'Alpen', lore:'Hoch oben im Schnee hat der Bergclan die Kälte überlebt. Sie sind zäh, wortkarg und reiten gewaltige Dreihörner mit Rammschilden, die jede Palisade durchbrechen.', gain:['Zäh und kälteerprobt','Dreihorn-Reiter mit Rammschild']},
+];
+function openTribes(i){
+  i = i||0; const T0=TRIBES[i], m=document.getElementById('roomM'), c=document.getElementById('roomC');
+  c.innerHTML = `<div class="row" style="margin:0 0 8px;gap:4px">${TRIBES.map((t,k)=>`<button data-tr="${k}" style="flex:1;width:auto;margin:0;padding:6px 2px;font-size:11px;${k===i?'background:#39ff14;color:#031a00':''}">${t.name.replace(/^Die |^Der /,'')}</button>`).join('')}</div>
+    <div class="rsImg portrait"><img src="img/stamm-${T0.id}.webp" alt="" style="object-position:center 75%"></div><h1>${T0.name}</h1><p style="margin:-4px 0 6px;color:#9aa">Heimat: ${T0.home}${T0.you?' · <b style="color:#39ff14">Das seid ihr!</b>':' · Gegner'}</p>
+    <p class="lore">${T0.lore}</p><div class="chips">${T0.gain.map(x=>`<span class="chip good">${x}</span>`).join('')}</div><div class="row"><button id="rsClose">Schließen</button></div>`;
+  m.style.display='flex'; document.getElementById('rsClose').onclick=()=>m.style.display='none';
+  c.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>openTribes(+b.dataset.tr));
+}
 function openUnitCard(t){
   const u=U[t], base=u.dino||t, C=UNIT_CARD[base]; if(!C) return;
   const m=document.getElementById('roomM'), c=document.getElementById('roomC');
