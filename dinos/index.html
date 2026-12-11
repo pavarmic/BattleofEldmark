@@ -522,6 +522,7 @@ function attack(u, e){
   const d = U[u.type];
   const k = G.easy ? (u.team===1 ? 0.6 : u.team===2 ? 0.7 : 1.1) : 1;
   const dm=d.dmg+(u.dmgB||0);
+  u.atkT = 0.4;
   if(d.ranged){ G.shots.push({x:u.x,y:u.y-(d.human?12:24),target:e,dmg:dm*k,from:u,spd:320,col:'#ffd27a'}); }
   else { damage(e, dm*k*(0.85+rnd()*0.3), u); u.lunge = 0.15; }
 }
@@ -746,7 +747,22 @@ function eye(c,x,y,u){ if(u.masked){ c.fillStyle='#232326'; c.beginPath(); c.ell
   else { c.fillStyle='#111'; c.beginPath(); c.arc(x,y,0.9,0,7); c.fill(); } }
 function rider(c,x,y,bow){ c.fillStyle='#d9a877'; c.beginPath(); c.arc(x,y-7,2.6,0,7); c.fill(); c.fillStyle='#3d5f8a'; c.fillRect(x-2.5,y-5,5,5);
   c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); if(bow){ c.arc(x+3,y-4,4,-1.2,1.2); } else { c.moveTo(x+1,y-3); c.lineTo(x+12,y-9); } c.stroke(); }
+// Gemalte Menschen (Michis Gemini-Bogen, schräg von oben): fig-<art>-<ruhe|angriff>.webp, Anker = Füße
+const FIG_A = {'faust-ruhe':[24,104],'speer-ruhe':[26,113],'bogen-ruhe':[25,104],'faengerin-ruhe':[26,103],'faust-angriff':[30,95],'speer-angriff':[38,93],'bogen-angriff':[29,112],'faengerin-angriff':[29,94]};
+const FIG_IMG = {}; for(const k in FIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; FIG_IMG[k]=im; }
+const FIG_K = 0.29;
 function drawHuman(c,u){
+  const art = u.gfx || (u.type==='sammler'?'faust':u.type), atk = u.atkT>0 || (u.order.t==='catch' && u.catchT);
+  const key = art+'-'+(atk?'angriff':'ruhe'), im = FIG_IMG[key];
+  if(im && im.complete && im.naturalWidth){ const [ax,h]=FIG_A[key], w=im.naturalWidth;
+    const bob = u.moving ? Math.abs(Math.sin(u.step*2))*1.6 : 0;
+    c.save(); c.translate(u.x,u.y+4-bob); c.scale(u.face*FIG_K, FIG_K); c.drawImage(im,-ax,-h,w,h); c.restore();
+    if(art==='faengerin' && u.lures){ c.fillStyle='#e0402a'; for(let i=0;i<u.lures;i++){ c.beginPath(); c.arc(u.x-9*u.face,u.y-24+i*4,1.8,0,7); c.fill(); } }
+    if(u.carry){ c.fillStyle = u.carryK==='B'?'#5a4aa8':u.carryK==='H'?'#8a5a2a':'#f0a020'; c.beginPath(); c.arc(u.x-6*u.face,u.y-16,3,0,7); c.fill(); }
+    return; }
+  drawHumanOld(c,u);
+}
+function drawHumanOld(c,u){
   const wob = u.moving||u.order.t==='gather'&&u.order.work ? Math.sin(u.step*2)*1.5 : 0;
   c.save(); c.translate(u.x,u.y); c.scale(u.face,1);
   c.strokeStyle='#3b2a1a'; c.lineWidth=2; c.beginPath(); c.moveTo(-2,0); c.lineTo(-2+wob,6); c.moveTo(2,0); c.lineTo(2-wob,6); c.stroke();
@@ -834,7 +850,7 @@ function render(){
       if(e.team!==2 || catchable(e)){ cx.strokeStyle = e.team===0?'rgba(90,160,255,.9)': e.team===1?'rgba(255,70,50,.9)':'rgba(255,220,90,.9)'; cx.lineWidth=1.6;
         cx.beginPath(); cx.ellipse(e.x,e.y+3,e.r+1,(e.r+1)*0.45,0,0,7); cx.stroke(); }
       if(U[e.type].dino) drawDino(cx,e); else drawHuman(cx,e);
-      if(e.hp<e.max) bar(cx, e.x, e.y-e.r*1.6-(e.type.startsWith('langhals')?22:6), e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
+      if(e.hp<e.max) bar(cx, e.x, e.y-e.r*1.6-(e.type.startsWith('langhals')?22:U[e.type].human?20:6), e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
       if(e.order.t==='catch' && e.catchT){ cx.strokeStyle='#ffe27a'; cx.lineWidth=3; cx.beginPath(); cx.arc(e.order.target.x, e.order.target.y-10, e.order.target.r+8, -1.57, -1.57+6.283*e.catchT/3); cx.stroke(); }
     } else if(e.kind==='bld') drawBld(cx,e); else drawNode(cx,e);
   }
@@ -1000,7 +1016,7 @@ function loop(now){
 }
 function simulate(dt){
   G.t += dt;
-  for(const u of G.units){ u.moving=false; if(u.lunge>0) u.lunge-=dt; }
+  for(const u of G.units){ u.moving=false; if(u.lunge>0) u.lunge-=dt; if(u.atkT>0) u.atkT-=dt; }
   for(const u of G.units) if(alive(u)) stepUnit(u, dt);
   for(const b of G.blds) if(alive(b)) stepBld(b, dt);
   stepShots(dt); separate();
@@ -1267,7 +1283,7 @@ document.getElementById('goBtn').onclick = ()=>{
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
   let i=0;
   for(const p of S.people) if(teamP.has(p.id)){ const role=roleOf(p), st=pStats(p); const u=addUnit(role, ...spots[i++], 0, {hp:st.hp, max:st.hp});
-    u.member=role; u.pid=p.id; u.pname=p.n; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
+    u.member=role; u.gfx = p.w==='keins' ? 'faust' : role; u.pid=p.id; u.pname=p.n; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
   for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; }
   G.teamSize = i;
   document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
