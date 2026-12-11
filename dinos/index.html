@@ -1082,7 +1082,7 @@ const PROV = [
 const PV = id => PROV.find(p=>p.id===id);
 const SB = { // Gebäude auf der Karte
   garten:   {name:'Beerengarten',   ico:'beeren', icon:'🫐', cost:{H:30},      txt:'+20 Pflanzennahrung pro Runde'},
-  jagd:     {name:'Jagdhütte',      ico:'lager', icon:'🍖', cost:{H:30},      txt:'+20 Fleisch pro Runde'},
+  jagd:     {name:'Jagdhütte',      ico:'jagdhuette', icon:'🍖', cost:{H:30},      txt:'+20 Fleisch pro Runde'},
   holz:     {name:'Holzfällerlager',ico:'holzlager', icon:'🪵', cost:{B:20},      txt:'+20 Baustoffe pro Runde'},
   grube:    {name:'Mine', ico:'grube', icon:'🟠', cost:{B:20,H:40}, txt:'+2 Rohstoffe pro Runde', amber:true},
 };
@@ -1141,7 +1141,7 @@ function drawMap(){
       <circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/>
       ${sel?`<circle cx="${p.x}" cy="${p.y}" r="27" fill="none" stroke="#39ff14" stroke-width="3" style="filter:drop-shadow(0 0 4px #39ff14)"/>`:''}
       <circle cx="${p.x}" cy="${p.y}" r="22" fill="#000" opacity=".6"/>
-      <image href="img/ico-${p.home?'heim':st.owned?'lager':reach?'jagd':'nebel'}.webp" x="${p.x-21}" y="${p.y-21}" width="42" height="42" opacity="${reach||st.owned?1:.75}"/>
+      <image href="img/ico-${p.home?'heim':st.owned?'wappen-sippe':reach?'jagd':'nebel'}.webp" x="${p.x-21}" y="${p.y-21}" width="42" height="42" opacity="${reach||st.owned?1:.75}"/>
       <text x="${p.x}" y="${p.y+38}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" stroke="#000a" stroke-width="3" paint-order="stroke">${p.name}</text>
       ${st.blds.map((b,i)=>`<image href="img/ico-${SB[b].ico}.webp" x="${p.x-7-(st.blds.length-1)*8+i*16}" y="${p.y-40}" width="14" height="14"/>`).join('')}
       ${hunt&&!st.owned?`<circle cx="${p.x}" cy="${p.y}" r="24" fill="none" stroke="#b8ffa8" stroke-width="2" opacity=".7"><animate attributeName="r" values="22;30;22" dur="2s" repeatCount="indefinite"/></circle>`:''}
@@ -1163,7 +1163,7 @@ function drawPanel(){
     port('buildBtn',64.82,71.35,11.45,'holzlager','Bauen',st.owned?'':'off') +
     port('endTurn',85.89,71.26,11.45,'','Runde');
   let act = (!huntOn && reachable(p) && st.rest>0) ? `<p>Die Herde wächst nach: noch ${st.rest} Runde${st.rest>1?'n':''}.</p>` : (!huntOn && reachable(p) && S.hunted && !st.owned) ? `<p>Diese Runde wurde schon gejagt.</p>` : '';
-  let h = `<h3>${IC(p.home?'heim':st.owned?'lager':reachable(p)?'jagd':'nebel')} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
+  let h = `<h3>${IC(p.home?'heim':st.owned?'wappen-sippe':reachable(p)?'jagd':'nebel')} ${p.name}</h3><p>${p.desc} Gesichtet: ${herds}.</p>` + act;
   if(p.home) h += `<p style="margin-top:10px">Unter der Höhle liegt eure Basis: Mannschaftsquartiere, Waffenkammer, Dino-Hangars, Pilzgärten, Sattlerei. Oben an der Oberfläche könnt ihr zusätzlich bauen:</p>`;
   if(st.owned){
     h += `<p id="bauen" style="margin-top:10px">Gebäude an der Oberfläche (${st.blds.length}/${BUILD_MAX}): ${st.blds.length? st.blds.map(b=>`<span class="bl">${IC(SB[b].ico)} ${SB[b].name}</span>`).join('') : 'noch keine'}</p>`;
@@ -1385,8 +1385,8 @@ const TRIBES = [
 ];
 function openTribes(i){
   i = i||0; const T0=TRIBES[i], m=document.getElementById('roomM'), c=document.getElementById('roomC');
-  c.innerHTML = `<div class="row" style="margin:0 0 8px;gap:4px">${TRIBES.map((t,k)=>`<button data-tr="${k}" style="flex:1;width:auto;margin:0;padding:6px 2px;font-size:11px;${k===i?'background:#39ff14;color:#031a00':''}">${t.name.replace(/^Die |^Der /,'')}</button>`).join('')}</div>
-    <div class="rsImg portrait"><img src="img/stamm-${T0.id}.webp" alt="" style="object-position:center 75%"></div><h1>${T0.name}</h1><p style="margin:-4px 0 6px;color:#9aa">Heimat: ${T0.home}${T0.you?' · <b style="color:#39ff14">Das seid ihr!</b>':' · Gegner'}</p>
+  c.innerHTML = `<div class="row" style="margin:0 0 8px;gap:4px">${TRIBES.map((t,k)=>`<button data-tr="${k}" style="flex:1;width:auto;margin:0;padding:6px 2px;font-size:11px;${k===i?'background:#39ff14;color:#031a00':''}"><img src="img/ico-wappen-${t.id}.webp" alt="" style="width:30px;height:30px;display:block;margin:0 auto 2px">${t.name.replace(/^Die |^Der /,'')}</button>`).join('')}</div>
+    <div class="rsImg portrait"><img src="img/stamm-${T0.id}.webp" alt="" style="object-position:center 75%"></div><h1 style="display:flex;align-items:center;gap:8px"><img src="img/ico-wappen-${T0.id}.webp" alt="" style="width:44px;height:44px">${T0.name}</h1><p style="margin:-4px 0 6px;color:#9aa">Heimat: ${T0.home}${T0.you?' · <b style="color:#39ff14">Das seid ihr!</b>':' · Gegner'}</p>
     <p class="lore">${T0.lore}</p><div class="chips">${T0.gain.map(x=>`<span class="chip good">${x}</span>`).join('')}</div><div class="row"><button id="rsClose">Schließen</button></div>`;
   m.style.display='flex'; document.getElementById('rsClose').onclick=()=>m.style.display='none';
   c.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>openTribes(+b.dataset.tr));
