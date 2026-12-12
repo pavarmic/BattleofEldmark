@@ -1084,14 +1084,20 @@ function addHouseLoot(h){ const K=(x,y)=>G.deco.push({kind:'deco',k:'kiste',x:x*
   G.deco.push({kind:'deco',k:'zapfsaeule',x:(h.tx+5)*T,y:(h.ty+h.h+1)*T+T*0.6,w:22,flip:false,loot:true,searched:false}); }
 const houseSeen = h => { for(let i=0;i<h.w;i++) for(let j=0;j<h.h;j++) if(seenT[ti(h.tx+i,h.ty+j)]) return true; return false; };
 const houseOpen = h => G.units.some(u=>alive(u)&&u.team===0&&u.tx>=h.tx&&u.tx<h.tx+h.w&&u.ty>=h.ty&&u.ty<h.ty+h.h);
+// Gemalte Tankstelle (Michis Gemini-Bild): mit Dach / ohne Dach
+const HOUSE_IMG = {}; for(const k of ['zu','offen']){ const im=new Image(); im.src=`img/haus-tankstelle-${k}.webp`; HOUSE_IMG[k]=im; }
+const imgOk = im => im && im.complete && im.naturalWidth;
+function drawHouseImg(c,h,k){ const im=HOUSE_IMG[k]; const w=(h.w+1.6)*T, hh=w*im.naturalHeight/im.naturalWidth; c.drawImage(im,(h.tx+h.w/2)*T-w/2,(h.ty+h.h)*T+T*0.45-hh,w,hh); }
 function drawHouseFloor(c,h){ // Boden und Wände (von schräg oben)
+  if(imgOk(HOUSE_IMG.offen) && imgOk(HOUSE_IMG.zu)){ if(houseOpen(h)) drawHouseImg(c,h,'offen'); return; }
   for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; const v=houseM[ti(X,Y)];
     if(v===1){ c.fillStyle=(i+j)%2?'#8d8a80':'#9a978c'; c.fillRect(X*T,Y*T,T,T); c.strokeStyle='rgba(0,0,0,.12)'; c.strokeRect(X*T+.5,Y*T+.5,T-1,T-1); } }
   for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; if(houseM[ti(X,Y)]!==2) continue;
     c.fillStyle='#5c564c'; c.fillRect(X*T,Y*T-10,T,T+10); c.fillStyle='#b9b2a2'; c.fillRect(X*T,Y*T-10,T,8);
     c.fillStyle='rgba(60,110,40,.5)'; if((X*7+Y*3)%5===0){ c.beginPath(); c.arc(X*T+T/2,Y*T+T-6,7,0,7); c.fill(); } }
   const [dx,dy]=h.door; c.fillStyle='#3a2a1a'; c.fillRect(dx*T+3,dy*T+T-6,T-6,4); }
-function drawHouseRoof(c,h){ const x=h.tx*T-6, y=h.ty*T-22, w=h.w*T+12, hh=h.h*T+10;
+function drawHouseRoof(c,h){ if(imgOk(HOUSE_IMG.zu) && imgOk(HOUSE_IMG.offen)) return drawHouseImg(c,h,'zu');
+  const x=h.tx*T-6, y=h.ty*T-22, w=h.w*T+12, hh=h.h*T+10;
   c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(x+8,y+hh-4,w,14);
   c.fillStyle='#6d6a62'; c.fillRect(x,y,w,hh); c.fillStyle='#7d7a70'; for(let k=0;k<w;k+=16) c.fillRect(x+k,y,8,hh);
   c.fillStyle='#4a4741'; c.fillRect(x,y+hh-12,w,12); c.fillStyle='rgba(70,120,40,.55)'; c.beginPath(); c.arc(x+30,y+20,16,0,7); c.arc(x+w-40,y+hh-30,20,0,7); c.fill();
