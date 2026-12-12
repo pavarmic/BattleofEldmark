@@ -882,7 +882,7 @@ function drawBld(c,b){
 }
 function bar(c,x,y,w,f,col){ c.fillStyle='rgba(0,0,0,.6)'; c.fillRect(x-w/2-1,y-1,w+2,5); c.fillStyle=col; c.fillRect(x-w/2,y,w*Math.max(0,Math.min(1,f)),3); }
 // Gemalte Landschaft (Michis Gemini-Bogen): img/obj-<name>.webp
-const OBJ_IMG = {}; for(const k of ['busch','farn','fels','hoehle','auto','windrad','mauer','lager']){ const im=new Image(); im.src=`img/obj-${k}.webp`; OBJ_IMG[k]=im; }
+const OBJ_IMG = {}; for(const k of ['busch','farn','fels','hoehle','auto','windrad','mauer','lager','kiste','zapfsaeule','fass','bruecke','regal','spind']){ const im=new Image(); im.src=`img/obj-${k}.webp`; OBJ_IMG[k]=im; }
 function drawObj(c, k, x, yb, w, flip){ const im=OBJ_IMG[k]; if(!im || !im.complete || !im.naturalWidth) return false; const h=w*im.naturalHeight/im.naturalWidth;
   if(flip){ c.save(); c.translate(x,0); c.scale(-1,1); c.drawImage(im,-w/2,yb-h,w,h); c.restore(); } else c.drawImage(im,x-w/2,yb-h,w,h); return true; }
 function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.random, D=(k,x,y,w)=>G.deco.push({kind:'deco',k,x,y,w,flip:R()<0.5, loot:['auto','mauer','windrad'].includes(k), searched:false});
@@ -892,12 +892,19 @@ function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.rando
     if(v===1 && !near && R()<0.018) D('auto',x*T+T/2,y*T+T*0.8,48); }
   for(let k=0,t=0;k<2&&t<200;t++){ const x=Math.floor(rr(2,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]===0 && dist(x,y,7,30)>14){ D('windrad',x*T,y*T,84); k++; } }
   D('lager',5.2*T,35*T,66);
+  for(let k=0,t=0;k<3&&t<400;t++){ const x=Math.floor(rr(14,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]!==0||houseM[ti(x,y)]||block[ti(x,y)]) continue; let road=false; for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) if(inMap(x+i,y+j)&&tile[ti(x+i,y+j)]===1) road=true; if(road){ D('fass',x*T+T/2,y*T+T*0.9,42); k++; } }
+  G.bridges=[]; const seenB=new Set(); for(let i=0;i<MW*MH;i++){ if(tile[i]!==4||seenB.has(i)) continue; const st=[i], cl=[]; seenB.add(i); while(st.length){ const c=st.pop(); cl.push(c); const cx=c%MW, cy=(c/MW)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const nx=cx+dx, ny=cy+dy; if(!inMap(nx,ny)) continue; const n=ti(nx,ny); if(tile[n]===4&&!seenB.has(n)){ seenB.add(n); st.push(n); } } }
+    const nearRoad = cl.some(c=>{ const cx=c%MW, cy=(c/MW)|0; return [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].some(([dx,dy])=>inMap(cx+dx,cy+dy)&&tile[ti(cx+dx,cy+dy)]===1); });
+    if(nearRoad && cl.length>=2 && cl.length<=8){ const mx=cl.reduce((a,c)=>a+c%MW,0)/cl.length, my=cl.reduce((a,c)=>a+((c/MW)|0),0)/cl.length; const bx=(mx+0.5)*T, by=(my+0.5)*T, o=G.bridges.find(q=>dist(q.x,q.y,bx,by)<4*T); if(o){ o.x=(o.x+bx)/2; o.y=(o.y+by)/2; } else G.bridges.push({x:bx, y:by}); } }
 }
 // Ruinen durchsuchen (Michi 2026-12-12): Autowracks, Ruinenmauern, Windräder
 const LOOT_ITEMS = ['eisenspeer','langbogen','leder','schrott','beutel','verband','stiefel','wurfnetz'];
 function rollLoot(d){ const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
   const add=(k,n)=>{ L.res[k]=(L.res[k]||0)+n; got.push('+'+n+' '+{A:'Rohstoffe',W:'Werkmaterial',H:'Baustoffe'}[k]); };
   if(d.k==='kiste'){ add('W',ri(2,4)); if(R()<0.5) add('A',ri(2,4)); if(R()<0.35){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
+  if(d.k==='fass'){ add('A',ri(2,4)); if(R()<0.4) add('W',1); }
+  if(d.k==='regal'){ add('W',ri(1,3)); if(R()<0.4){ const it=['verband','beutel'][Math.floor(R()*2)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
+  if(d.k==='spind'){ add('W',ri(1,2)); if(R()<0.6){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
   if(d.k==='zapfsaeule'){ add('A',ri(2,4)); add('W',1); }
   if(d.k==='auto'){ add('A',ri(3,6)); if(R()<0.5) add('W',ri(1,2)); }
   if(d.k==='mauer'){ add('H',ri(15,30)); if(R()<0.5) add('A',ri(2,4)); }
@@ -905,7 +912,7 @@ function rollLoot(d){ const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), 
   if(R()<0.45){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); }
   return got; }
 function drawNode(c,n){
-  if(n.kind==='deco'){ const dd=()=> n.k==='kiste'?drawKiste(c,n) : n.k==='zapfsaeule'?drawZapf(c,n) : drawObj(c,n.k,n.x,n.y,n.w,n.flip);
+  if(n.kind==='deco'){ const dd=()=> drawObj(c,n.k,n.x,n.y,n.w,n.flip) || (n.k==='kiste'?drawKiste(c,n) : n.k==='zapfsaeule'?drawZapf(c,n) : 0);
     if(n.loot&&n.searched){ c.save(); c.globalAlpha=0.55; dd(); c.restore(); return; }
     dd();
     if(n.loot){ const t=G.t*3+n.x; c.save(); c.globalAlpha=0.65+0.35*Math.sin(t); c.font='14px system-ui'; c.textAlign='center'; c.fillText('🔍',n.x,n.y-n.w*0.55-4+Math.sin(t)*2); c.restore(); }
@@ -930,6 +937,7 @@ function render(){
   const sx=Math.max(0,cam.x), sy=Math.max(0,cam.y), sw=Math.min(W-sx, VW/cam.z+2), sh=Math.min(H-sy, VH/cam.z+2);
   cx.imageSmoothingEnabled = true; cx.drawImage(ground, sx,sy,sw,sh, sx,sy,sw,sh);
   for(const h of G.houses||[]) drawHouseFloor(cx,h);
+  for(const b of G.bridges||[]) drawObj(cx,'bruecke',b.x,b.y+T*1.7,6*T,false);
   // Platzierungsvorschau
   if(G.placing && G.hover){ const d=B[G.placing]; const [tx,ty]=G.hover; const ok=canPlace(G.placing,tx,ty);
     cx.fillStyle= ok?'rgba(90,220,90,.35)':'rgba(230,60,60,.35)'; cx.fillRect(tx*T,ty*T,d.w*T,d.h*T); cx.strokeStyle=ok?'#9f9':'#f99'; cx.strokeRect(tx*T,ty*T,d.w*T,d.h*T); }
@@ -1069,7 +1077,7 @@ function updateUI(){
         if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
       if(!adj(me,tg) && !(inRange(me,tg) && !(me.type==='faengerin'&&isHuman(me)))) walk();
     } else if(tg && tg.kind==='deco'){ const c=Math.round(me.zeMax*ACT_PCT.search);
-      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
+      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule',fass:'Fässer und Reifen',regal:'Regal',spind:'Spind'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
       if(!tg.searched){ if(!isHuman(me)) info+=' · nur Menschen können suchen'; else if(nearObj(me,tg)) btn(`🔍 Durchsuchen · ${c} ZE`, ()=>doSearch(me,tg), {dis:me.ze<c, hot:true}); else walk(); }
     } else if(tg && tg.kind==='beeren'){ info += `<br>Ziel: <b>Beerenbusch</b> · noch ${tg.amount} Lockfrüchte`;
       if(me.type==='faengerin'&&isHuman(me)){ if(nearObj(me,tg)) btn('🍎 Lockfrucht pflücken · 8 ZE', ()=>doPick(me,tg), {dis:me.ze<8||tg.amount<=0}); else walk(); } else info+=' · nur wer ein Lasso trägt, pflückt Lockfrüchte'; }
@@ -1108,10 +1116,9 @@ function placeHouse(type){ const H=HOUSE_T[type];
     const iw=x+4; for(let j=1;j<H.h-1;j++) if(j!==2){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
     G.houses.push(h); return h; }
   return null; }
-function addHouseLoot(h){ const K=(x,y)=>G.deco.push({kind:'deco',k:'kiste',x:x*T+T/2,y:y*T+T*0.85,w:26,flip:false,loot:true,searched:false,inside:h});
-  K(h.tx+1,h.ty+1); K(h.tx+5,h.ty+1); K(h.tx+5,h.ty+3); K(h.tx+1,h.ty+3);
-  G.deco.push({kind:'deco',k:'zapfsaeule',x:(h.tx+2)*T,y:(h.ty+h.h+1)*T+T*0.6,w:22,flip:false,loot:true,searched:false});
-  G.deco.push({kind:'deco',k:'zapfsaeule',x:(h.tx+5)*T,y:(h.ty+h.h+1)*T+T*0.6,w:22,flip:false,loot:true,searched:false}); }
+function addHouseLoot(h){ const D=(k,x,y,w,inside)=>G.deco.push({kind:'deco',k,x:x*T+T/2,y:y*T+T*0.9,w,flip:false,loot:true,searched:false,inside:inside?h:null});
+  D('kiste',h.tx+1,h.ty+1,30,1); D('regal',h.tx+3,h.ty+1,32,1); D('spind',h.tx+5,h.ty+1,24,1); D('kiste',h.tx+5,h.ty+3,30,1);
+  D('zapfsaeule',h.tx+2,h.ty+h.h+1,26); D('zapfsaeule',h.tx+4,h.ty+h.h+1,26); D('fass',h.tx+h.w+1,h.ty+2,44); }
 const houseSeen = h => { for(let i=0;i<h.w;i++) for(let j=0;j<h.h;j++) if(seenT[ti(h.tx+i,h.ty+j)]) return true; return false; };
 const houseOpen = h => G.units.some(u=>alive(u)&&u.team===0&&u.tx>=h.tx&&u.tx<h.tx+h.w&&u.ty>=h.ty&&u.ty<h.ty+h.h);
 // Gemalte Tankstelle (Michis Gemini-Bild): mit Dach / ohne Dach
