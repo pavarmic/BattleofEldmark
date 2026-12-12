@@ -148,7 +148,7 @@
   #sTop .title{font-size:14px!important}
 
   /* Ausrüstungs-Ansicht (Figur + Felder) */
-  .doll{position:relative;height:clamp(270px,46vh,340px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #39ff1455}
+  .doll{position:relative;height:clamp(230px,39vh,330px);border-radius:12px;overflow:hidden;background:#000;border:1px solid #39ff1455}
   .doll .fig{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);object-fit:cover;opacity:.95;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 78%,transparent 100%)}
   .doll .col{position:absolute;top:0;bottom:22px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px}
   .doll .col.l{left:0}.doll .col.r{right:0}
@@ -156,6 +156,11 @@
   .pslot .pic,.itile .pic{width:66px;height:66px;border-radius:12px;background:rgba(0,0,0,.72);border:2px solid #39ff14;box-shadow:0 0 12px rgba(57,255,20,.45),inset 0 0 10px rgba(57,255,20,.2);display:flex;align-items:center;justify-content:center;overflow:hidden}
   .doll .pslot .pic{width:50px;height:50px;border-radius:10px}
   .pslot{touch-action:none}.pslot.lift .pic{opacity:.3}
+  .pvals{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:5px 0 2px}
+  .pvals span{display:flex;flex-direction:column;align-items:center;background:#0c100b;border:1px solid #39ff1440;border-radius:7px;padding:2px 1px 3px;cursor:pointer}
+  .pvals i{font-style:normal;font-size:13px;line-height:1}.pvals b{font:700 13px system-ui;color:#9dff7a;line-height:1.1}
+  .pvals em{display:block;width:80%;height:3px;background:#222;border-radius:2px;overflow:hidden}.pvals u{display:block;height:100%;background:#39ff14}
+  .pvals small{font-size:8.5px;color:#9aa;white-space:nowrap;overflow:hidden;max-width:100%}
   .dstats{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:14px 4px 5px;background:linear-gradient(transparent,#000d);font:800 13px system-ui;color:#9dff7a}
   #lagerBox{margin-top:8px;border:1px solid #39ff1444;border-radius:12px;padding:6px;background:#0a0f0a}
   #lagerBox.hint{border-color:#39ff14}#lagerBox.over{background:#173a10}
@@ -186,8 +191,8 @@
 <div id="top">
   <span class="res" title="Lockfrüchte">🍎 <span id="rL">0</span></span>
   <span class="res" title="Gefangene Dinos">🦖 <span id="rD">0</span></span>
-  <span class="res" title="Zeit">⏱ <span id="rT">0:00</span></span>
-  <button class="tb" id="pauseBtn">⏸</button>
+  <span class="res" title="Zug">Zug <span id="rT">1</span></span>
+  <button class="tb" id="pauseBtn" style="display:none">⏸</button>
   <button class="tb" id="restartBtn" title="Zurück zur Karte">🏳</button>
   <button class="tb" id="helpBtn">?</button>
 </div>
@@ -215,10 +220,12 @@
   <p>Heute steigt zum ersten Mal ein Jagdtrupp ans Licht. Wo einst Städte standen, wuchern Farne über Straßen und Türme. Und überall: Dinos.</p>
   <p>Unter der Höhle liegt eure <b>Basis</b>: Grabt Raum für Raum aus, Mannschaftsquartiere, Waffenkammer, Dino-Hangars, Pilzgärten. Auf der <b>Karte</b> erschließt ihr Provinz für Provinz, Runde für Runde. Von dort zieht ein <b>Jagdtrupp</b> los: Fangt wilde Dinos und bringt sie ins Lager. Jede geglückte Jagd erschließt eine neue Provinz.</p>
   <ul>
-    <li><b>Antippen</b> wählt eine Figur, <b>Doppeltippen</b> alle gleichen in der Nähe.</li>
-    <li>Dann <b>Ziel antippen</b>: Boden = laufen, Feind = angreifen.</li>
-    <li><b>Fängerin</b> + Dino antippen = fangen (kostet 1 🍎 Lockfrucht). Neue Lockfrüchte gibt es an Beerenbüschen.</li>
-    <li>Ein Finger <b>ziehen</b> = Karte verschieben, zwei Finger = zoomen, <b>⏸</b> = Pause.</li>
+    <li>Die Jagd läuft in <b>Zügen</b>. Jede Figur hat <b>⏱ Zeiteinheiten</b>: Laufen, Angreifen, Fangen und Suchen kosten welche.</li>
+    <li>Figur antippen, dann ein grünes Feld antippen (zeigt die Kosten), nochmal tippen = los.</li>
+    <li>Dino oder Ruine antippen: unten erscheinen Knöpfe mit Trefferchance und Kosten.</li>
+    <li>Wer ein <b>Lasso</b> trägt, fängt Dinos (kostet 1 🍎 Lockfrucht, Beerenbüsche geben neue).</li>
+    <li><b>⏭ Zug beenden</b>: Dann ziehen die Dinos. Wer noch Zeiteinheiten übrig hat, kann mit <b>Reaktion</b> zuerst zuschlagen.</li>
+    <li>Ein Finger <b>ziehen</b> = Karte verschieben, zwei Finger = zoomen.</li>
   </ul>
   <button id="startBtn">Zur Karte</button>
 </div></div>
@@ -351,7 +358,7 @@ function addBld(type, tx, ty, team, done=true){
 function addUnit(type, x, y, team, extra){
   const d = U[type];
   const u = Object.assign({id:nextId++, kind:'unit', type, team, x, y, hp:d.hp, max:d.hp, r:d.r,
-    face:1, step:rnd()*6, cool:0, order:{t:'idle'}, path:null, home:{x,y}, carry:0, carryK:null, masked:false, hurtBy:null, hurtT:0}, extra||{});
+    face:1, step:rnd()*6, cool:0, order:{t:'idle'}, path:null, home:{x,y}, tx:Math.floor(x/T), ty:Math.floor(y/T), zeMax:d.dino?DZE[d.dino]:55, ze:0, carry:0, carryK:null, masked:false, hurtBy:null, hurtT:0}, extra||{});
   G.units.push(u); return u;
 }
 function freeSpot(cx, cy, rad){
@@ -589,12 +596,7 @@ function spawnFrom(b, type){
   for(let r=1;r<6;r++) for(let a=0;a<12;a++){ const x=Math.round(b.tx+b.w/2+Math.cos(a/12*6.283)*(b.w/2+r)), y=Math.round(b.ty+b.h/2+Math.sin(a/12*6.283)*(b.h/2+r));
     if(walkable(x,y)){ const u=addUnit(type, x*T+T/2, y*T+T/2, b.team); if(b.rally){ u.order={t:'move',x:b.rally.x,y:b.rally.y}; } toast(U[type].name+' ist bereit.'); return u; } }
 }
-function stepShots(dt){
-  for(const s of G.shots){ const e=s.target; if(!alive(e)){ s.dead=true; continue; }
-    const ty = e.y - (e.kind==='bld'?10:8); const d=dist(s.x,s.y,e.x,ty); const sp=s.spd*dt;
-    if(d<=sp){ damage(e,s.dmg,s.from); s.dead=true; } else { s.x+=(e.x-s.x)/d*sp; s.y+=(ty-s.y)/d*sp; } }
-  G.shots = G.shots.filter(s=>!s.dead);
-}
+function stepShots(dt){ for(const s of G.shots){ const d=dist(s.x,s.y,s.tx,s.ty), sp=s.spd*dt; if(d<=sp) s.dead=true; else { s.x+=(s.tx-s.x)/d*sp; s.y+=(s.ty-s.y)/d*sp; } } G.shots=G.shots.filter(s=>!s.dead); }
 function separate(){
   const us = G.units; const n = us.length;
   for(let i=0;i<n;i++){ const a=us[i]; if(!alive(a)) continue;
@@ -621,7 +623,7 @@ const EXIT_R = 4.5*T;
 function caughtAlive(){ return G.units.filter(u=>alive(u)&&u.team===0&&u.caught); }
 function atExit(u){ return dist(u.x,u.y,G.cave.x,G.cave.y+T) < EXIT_R; }
 const GOALS = [
-  {txt:()=>`Fange ${NEED} Dinos (${caughtAlive().length}/${NEED}). Fängerin antippen, dann einen wilden Dino.`, done:()=>caughtAlive().length>=NEED,
+  {txt:()=>`Fange ${NEED} Dinos (${caughtAlive().length}/${NEED}). Wer ein Lasso trägt, neben einen Dino laufen, Dino antippen, Fangen.`, done:()=>caughtAlive().length>=NEED,
    then:()=>toast('Geschafft! Jetzt alle zurück zum Lager (grüner Kreis)!',5)},
   {txt:()=>`Bring die gefangenen Dinos zum Lager (grüner Kreis): ${caughtAlive().filter(atExit).length}/${NEED} sind da.`, done:()=>caughtAlive().filter(atExit).length>=NEED,
    then:()=>win()},
@@ -648,7 +650,7 @@ function endScreen(won){
   const names = {}; home.forEach(u=>names[U[u.type].name]=(names[U[u.type].name]||0)+1);
   const list = Object.entries(names).map(([n,k])=>k+'× '+n).join(', ') || 'keine';
   const P = S.mission;
-  c.innerHTML = won ? `<h1>Jagd geglückt!</h1><h2>${P.name}</h2><p>${P.first ? 'Die Sippe schlägt hier ein Lager auf. Die Provinz gehört jetzt zu euch!' : 'Die Herde wächst nach. In ein paar Runden könnt ihr wieder jagen.'}</p><p>Heimgebracht: <b>${list}</b> · Zeit: ${fmtT(G.t)}</p><button id="backMap">Zurück zur Karte</button>`
+  c.innerHTML = won ? `<h1>Jagd geglückt!</h1><h2>${P.name}</h2><p>${P.first ? 'Die Sippe schlägt hier ein Lager auf. Die Provinz gehört jetzt zu euch!' : 'Die Herde wächst nach. In ein paar Runden könnt ihr wieder jagen.'}</p><p>Heimgebracht: <b>${list}</b> · Züge: ${G.turn}</p><button id="backMap">Zurück zur Karte</button>`
     : `<h1>Rückzug</h1><h2>${P.name}</h2><p>Der Trupp kehrt zurück. ${home.length? 'Immerhin mitgebracht: <b>'+list+'</b>.' : 'Diesmal ohne Beute.'}</p><button id="backMap">Zurück zur Karte</button>`;
   document.getElementById('backMap').onclick = ()=>{ m.style.display='none'; finishMission(won, home); };
 }
@@ -657,7 +659,7 @@ const fmtT = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // ================== Kamera und Zeichnen ==================
 const cv = document.getElementById('game'), cx = cv.getContext('2d');
 const mini = document.getElementById('mini'), mx = mini.getContext('2d');
-const cam = {x:0, y:0, z: IS_PHONE ? 0.85 : 1.3};
+const cam = {x:0, y:0, z: IS_PHONE ? 1.05 : 1.4};
 let VW=0, VH=0, BARH=80;
 function resize(){
   VW = innerWidth; VH = innerHeight; cv.width = VW*DPR; cv.height = VH*DPR; cv.style.width=VW+'px'; cv.style.height=VH+'px';
@@ -898,6 +900,17 @@ function render(){
   // Höhlenausgang
   cx.strokeStyle='rgba(120,255,140,.8)'; cx.lineWidth=3; cx.setLineDash([10,8]); cx.beginPath(); cx.arc(G.cave.x,G.cave.y+T,EXIT_R,0,7); cx.stroke(); cx.setLineDash([]);
   cx.fillStyle='rgba(120,255,140,.08)'; cx.fill();
+  // Rundenkampf: erreichbare Felder, geplanter Weg, Ziel
+  if(G.phase==='player' && G.reachU && alive(G.reachU) && !G.units.some(u=>u.mv)){ const st=G.reachSt, u=G.reachU;
+    const x0=Math.max(0,Math.floor(cam.x/T)), y0=Math.max(0,Math.floor(cam.y/T)), x1=Math.min(MW-1,Math.ceil((cam.x+VW/cam.z)/T)), y1=Math.min(MH-1,Math.ceil((cam.y+VH/cam.z)/T));
+    cx.strokeStyle='rgba(57,255,20,.22)'; cx.lineWidth=1;
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const i=ti(x,y); if(rSeen[i]!==st) continue; const half = rC[i] > u.ze/2;
+      cx.fillStyle = half ? 'rgba(255,214,60,.10)' : 'rgba(57,255,20,.13)'; cx.fillRect(x*T+1,y*T+1,T-2,T-2); cx.strokeRect(x*T+1.5,y*T+1.5,T-3,T-3); } }
+  if(G.plan){ cx.fillStyle='#9dff7a'; for(const [x,y] of G.plan.path){ cx.beginPath(); cx.arc(x*T+T/2,y*T+T/2,3,0,7); cx.fill(); }
+    cx.strokeStyle='#39ff14'; cx.lineWidth=2.5; cx.strokeRect(G.plan.x*T+2,G.plan.y*T+2,T-4,T-4);
+    cx.font='bold 12px system-ui'; cx.textAlign='center'; cx.lineWidth=3; cx.strokeStyle='#000'; cx.strokeText(G.plan.cost+' ZE',G.plan.x*T+T/2,G.plan.y*T-4); cx.fillStyle='#9dff7a'; cx.fillText(G.plan.cost+' ZE',G.plan.x*T+T/2,G.plan.y*T-4); }
+  if(G.target && (G.target.kind!=='unit'||alive(G.target))){ const t=G.target, yy=t.kind==='deco'?t.y-T*0.4:t.y+3, r=t.kind==='deco'?t.w*0.45:(t.r||12)+7;
+    cx.strokeStyle = t.kind==='unit' ? '#ff6a4a' : '#ffe27a'; cx.lineWidth=2.5; cx.setLineDash([6,4]); cx.beginPath(); cx.ellipse(t.x,yy,r,r*0.5,0,0,7); cx.stroke(); cx.setLineDash([]); }
   // Alles nach y sortiert zeichnen (Tiefe)
   const list=[];
   for(const n of G.nodes) if(n.amount>0 && inView(n.x,n.y,40)) list.push(n);
@@ -914,7 +927,10 @@ function render(){
       if(e.team!==2 || catchable(e)){ cx.strokeStyle = e.team===0?'rgba(90,160,255,.9)': e.team===1?'rgba(255,70,50,.9)':'rgba(255,220,90,.9)'; cx.lineWidth=1.6;
         cx.beginPath(); cx.ellipse(e.x,e.y+3,e.r+1,(e.r+1)*0.45,0,0,7); cx.stroke(); }
       if(U[e.type].dino) drawDino(cx,e); else drawHuman(cx,e);
-      if(e.hp<e.max) bar(cx, e.x, figTop(e)-3, e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
+      if(e.hp<e.max || e.team===0) bar(cx, e.x, figTop(e)-3, e.r*1.8, e.hp/e.max, e.team===0?'#4ac05a':e.team===1?'#e0483e':'#e0c040');
+      if(e.team===0 && e.zeMax) bar(cx, e.x, figTop(e)-9, e.r*1.8, Math.max(0,e.ze)/e.zeMax, '#3fa9ff');
+      if(e.panicNow || e.panic){ cx.font='13px system-ui'; cx.textAlign='center'; cx.fillText('😱', e.x+e.r, figTop(e)-6); }
+      if(e.team===2 && e.angry){ cx.font='bold 13px system-ui'; cx.textAlign='center'; cx.fillStyle='#ff6a4a'; cx.fillText('!', e.x, figTop(e)-8); }
       if(e.order.t==='catch' && e.catchT){ cx.strokeStyle='#ffe27a'; cx.lineWidth=3; cx.beginPath(); cx.arc(e.order.target.x, e.order.target.y-10, e.order.target.r+8, -1.57, -1.57+6.283*e.catchT/3); cx.stroke(); }
     } else if(e.kind==='bld') drawBld(cx,e); else drawNode(cx,e);
   }
@@ -962,43 +978,16 @@ function pickAt(wx, wy){
 }
 function tap(sx, sy){
   const [wx,wy] = toWorld(sx,sy);
-  if(G.placing){ const [tx,ty]=placeTile(wx,wy); if(G.hover && G.hover[0]===tx && G.hover[1]===ty || !IS_PHONE) tryPlace(tx,ty); else G.hover=[tx,ty]; updateUI(); return; }
-  const hit = pickAt(wx,wy);
-  const now = performance.now();
-  const mine = G.sel.filter(e=>alive(e)&&e.kind==='unit'&&e.team===0);
-  if(hit && hit.team===0){
-    if(hit.kind==='unit' && now-lastTap.t<380 && lastTap.id===hit.id){ // Doppeltipp: alle gleichen im Bild
-      G.sel = G.units.filter(u=>alive(u)&&u.team===0&&u.type===hit.type&&inView(u.x,u.y,0));
-    } else if(hit.kind==='unit' && mine.length && !mine.includes(hit) && G.addMode){ G.sel.push(hit); }
-    else G.sel=[hit];
-    lastTap={t:now,id:hit.id}; updateUI(); return;
-  }
-  if(mine.length){ command(mine, hit, wx, wy); return; }
-  G.sel = hit ? [hit] : []; updateUI();
-}
-function command(us, hit, wx, wy){
-  let col='#9f9';
-  if(hit && hit.kind==='unit' && hit.team!==0){
-    const catchers = us.filter(u=>u.type==='faengerin');
-    if(catchable(hit) && catchers.length){ catchers.forEach(u=>{ u.order={t:'catch',target:hit}; u.path=null; u.paid=false; });
-      us.filter(u=>u.type!=='faengerin').forEach(u=>{ if(U[hit.type].herb && hit.team===2) moveNear(u,hit.x,hit.y); else { u.order={t:'attack',target:hit}; u.path=null; } }); col='#ffe27a'; }
-    else if(catchers.length===us.length && U[hit.type].dino && !catchable(hit)){ toast(hit.masked?'Erst schwächen (unter 40 %), dann die Maske zerbrechen!':'Diesen Raubdino erst schwächen!'); return; }
-    else { us.forEach(u=>{ if(u.type==='sammler'&&us.length>1) return; u.order={t:'attack',target:hit}; u.path=null; }); col='#f66';
-      if(hit.team===2 && !hit.aggro) hit.hurtBy=us[0]; }
-  } else if(hit && hit.kind==='bld' && hit.team!==0){ us.forEach(u=>{ u.order={t:'attack',target:hit}; u.path=null; }); col='#f66'; }
-  else if(hit && hit.kind==='deco'){ const h=us.filter(u=>U[u.type].human); h.forEach(u=>{ u.order={t:'search',node:hit}; u.path=null; });
-    us.filter(u=>!U[u.type].human).forEach(u=>moveNear(u,hit.x,hit.y)); if(!h.length) toast('Nur Menschen können Ruinen durchsuchen.'); col='#39ff14'; }
-  else if(hit && hit.kind==='beeren'){ const f=us.filter(u=>u.type==='faengerin');
-    f.forEach(u=>{ u.order={t:'refill',node:hit}; u.path=null; }); us.filter(u=>u.type!=='faengerin').forEach(u=>moveNear(u,hit.x,hit.y));
-    if(!f.length) toast('Nur die Fängerin pflückt Lockfrüchte.'); }
-  else if(hit && hit.kind!=='unit' && hit.kind!=='bld'){ // Rohstoff
-    const g = us.filter(u=>u.type==='sammler'); g.forEach(u=>{ u.order={t:'gather',node:hit,kind:hit.kind,phase:'go'}; u.path=null; });
-    us.filter(u=>u.type!=='sammler').forEach(u=>moveNear(u,hit.x,hit.y)); if(!g.length) toast('Nur Sammler können sammeln.');
-  } else if(hit && hit.kind==='bld' && hit.team===0 && hit.done && B[hit.type].drop){ us.forEach(u=>{ if(u.carry){ u.order={t:'gather',node:null,kind:u.carryK==='B'?'beeren':u.carryK==='H'?'holz':'bernstein',phase:'back'}; } else moveNear(u,hit.x,hit.y); }); }
-  else { // Formation um den Zielpunkt
-    const n=us.length, cols=Math.ceil(Math.sqrt(n)); us.forEach((u,i)=>{ const gx=wx+((i%cols)-(cols-1)/2)*26, gy=wy+(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*26;
-      u.order={t: G.attackMove?'amove':'move', x:gx, y:gy}; u.path=null; }); }
-  G.mark = {x:wx,y:wy,t:0.6,col};
+  if(G.phase!=='player' || G.over || G.units.some(u=>u.mv)) return;
+  const hit = pickAt(wx,wy), me = G.sel[0] && alive(G.sel[0]) && G.sel[0].team===0 && G.sel[0].kind==='unit' ? G.sel[0] : null;
+  if(hit && hit.kind==='unit' && hit.team===0){ G.sel=[hit]; G.plan=null; G.target=null; selReach(); updateUI(); return; }
+  if(hit && (hit.kind==='unit' || hit.kind==='deco' || hit.kind==='beeren')){ G.target=hit; G.plan=null; G.mark={x:hit.x,y:hit.y,t:0.5,col:'#ffe27a'}; updateUI(); return; }
+  if(!me) return;
+  const x=Math.floor(wx/T), y=Math.floor(wy/T);
+  if(G.plan && G.plan.x===x && G.plan.y===y){ doMove(me,x,y); G.target=null; updateUI(); return; }
+  if(G.reachU!==me) selReach();
+  if(!canReach(G.reachSt,x,y)){ G.plan=null; G.target=null; toast(walkable(x,y)&&!occAt(x,y)?'Zu weit für die übrigen Zeiteinheiten.':'Da kann man nicht hin.',1.6); updateUI(); return; }
+  G.plan={x,y,cost:rC[ti(x,y)],path:reachPath(x,y)}; G.target=null; updateUI();
 }
 function moveNear(u,x,y){ const a=rr(0,6.28); u.order={t:'move',x:x+Math.cos(a)*30,y:y+Math.sin(a)*30}; u.path=null; }
 
@@ -1022,50 +1011,164 @@ function tryPlace(tx,ty){ const type=G.placing;
 const btns = document.getElementById('btns'), selInfo = document.getElementById('selInfo');
 function btn(label, fn, opts={}){ const b=document.createElement('button'); b.textContent=label; b.onclick=e=>{ e.stopPropagation(); fn(); updateUI(); }; if(opts.dis) b.disabled=true; if(opts.hot) b.className='hot'; btns.appendChild(b); return b; }
 function updateUI(){
-  G.sel = G.sel.filter(alive);
-  btns.innerHTML='';
-  if(G.placing){ selInfo.innerHTML = `<b>${B[G.placing].name}</b> – ${IS_PHONE?'Platz antippen, dann nochmal zum Bestätigen':'Platz anklicken'}`; btn('✖ Abbrechen',()=>{G.placing=null;G.hover=null;}); return; }
-  const s = G.sel;
-  if(!s.length){
-    selInfo.innerHTML = 'Tippe eine Figur oder ein Gebäude an.';
-    btn('👥 Ganzes Team', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0); });
-    btn('⚔️ Kämpfer', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type!=='faengerin'); });
-    btn('🪢 Mit Lasso', ()=>{ G.sel=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin'); if(G.sel[0]) centerOn(G.sel[0].x,G.sel[0].y); });
-    btn('⛺ Lager', ()=>centerOn(G.cave.x,G.cave.y));
-    return;
+  G.sel = G.sel.filter(alive); btns.innerHTML='';
+  if(G.phase==='enemy'){ selInfo.innerHTML='<b>Die Dinos sind am Zug …</b>'; return; }
+  const me = G.sel[0] && G.sel[0].team===0 && G.sel[0].kind==='unit' ? G.sel[0] : null;
+  let tg = G.target; if(tg && tg.kind==='unit' && (!alive(tg) || tg.team===0)) tg = G.target = null;
+  if(!me){ selInfo.innerHTML='Tippe eine eigene Figur an.'; }
+  else {
+    let info = `<b>${me.pname||U[me.type].name}</b> · ❤️ ${Math.ceil(me.hp)}/${me.max} · ⏱ <b style="color:#7cc8ff">${me.ze}</b>/${me.zeMax}` + (me.type==='faengerin'&&isHuman(me)?` · 🍎 ${me.lures||0}`:'') + (me.panicNow?' · <b style="color:#ff9a7a">😱 Panik</b>':'');
+    if(G.plan) info += `<br>Laufen kostet <b style="color:#9dff7a">${G.plan.cost} ZE</b>. Nochmal auf das Feld tippen = los.`;
+    const walk = () => btn('🚶 Hinlaufen', ()=>{ walkNext(me, tg); G.target=tg; });
+    if(tg && tg.kind==='unit'){ const ch=hitChance(me,tg), c=atkCost(me);
+      info += `<br>Ziel: <b>Wilder ${U[tg.type].name}</b> ❤️ ${Math.ceil(tg.hp)}/${tg.max}${tg.angry?' · <b style="color:#ff6a4a">wütend!</b>':''}`;
+      if(me.panicNow) btn('😱 zu ängstlich zum Angreifen', ()=>{}, {dis:true});
+      else if(inRange(me,tg)) btn(`⚔️ Angreifen · ${ch} % · ${c} ZE`, ()=>doAttack(me,tg), {dis:me.ze<c});
+      if(isHuman(me) && me.type==='faengerin' && catchable(tg)){ const cc=Math.round(me.zeMax*ACT_PCT.catch);
+        if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
+      if(!adj(me,tg) && !(inRange(me,tg) && !(me.type==='faengerin'&&isHuman(me)))) walk();
+    } else if(tg && tg.kind==='deco'){ const c=Math.round(me.zeMax*ACT_PCT.search);
+      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
+      if(!tg.searched){ if(!isHuman(me)) info+=' · nur Menschen können suchen'; else if(nearObj(me,tg)) btn(`🔍 Durchsuchen · ${c} ZE`, ()=>doSearch(me,tg), {dis:me.ze<c, hot:true}); else walk(); }
+    } else if(tg && tg.kind==='beeren'){ info += `<br>Ziel: <b>Beerenbusch</b> · noch ${tg.amount} Lockfrüchte`;
+      if(me.type==='faengerin'&&isHuman(me)){ if(nearObj(me,tg)) btn('🍎 Lockfrucht pflücken · 8 ZE', ()=>doPick(me,tg), {dis:me.ze<8||tg.amount<=0}); else walk(); } else info+=' · nur wer ein Lasso trägt, pflückt Lockfrüchte'; }
+    selInfo.innerHTML = info;
+    if(tg) btn('✖', ()=>{ G.target=null; });
   }
-  const e = s[0];
-  if(e.kind==='unit' && e.team===0){
-    const types={}; s.forEach(u=>{ const n=u.pname||U[u.type].name; types[n]=(types[n]||0)+1; });
-    selInfo.innerHTML = Object.entries(types).map(([n,c])=>`<b>${c>1?c+'× ':''}${n}</b>`).join(', ') + (s.length===1?` · ❤️ ${Math.ceil(e.hp)}/${e.max}`+(e.type==='faengerin'?` · 🍎 ${e.lures}`:''):'');
-    if(false){ const hasS=G.blds.some(b=>b.team===0&&b.type==='sattlerei'&&b.done&&alive(b));
-      btn(`🛡️ Kampfsattel (${costTxt(SADDLE_COST)})`, ()=>{ if(!hasS) return toast('Dafür brauchst du eine Sattlerei.'); if(!canAfford(SADDLE_COST)) return toast('Nicht genug Rohstoffe.'); pay(SADDLE_COST);
-        const nt=SADDLE[U[e.type].dino]; const f=e.hp/e.max; e.type=nt; e.max=U[nt].hp; e.hp=Math.max(1,Math.round(f*e.max)); e.r=U[nt].r; toast('Jetzt: '+U[nt].name+'!'); }, {dis:!hasS}); }
-    if(s.some(u=>u.type==='sammler')) { btn('🔨 Bauen', ()=>{ G.buildMenu=true; }); }
-    btn(G.attackMove?'⚔️ Unterwegs kämpfen':'🚶 Nur laufen', ()=>{ G.attackMove=!G.attackMove; toast(G.attackMove?'Unterwegs kämpfen: Feinde am Weg werden angegriffen.':'Nur laufen: Die Figuren laufen, ohne anzuhalten (zum Fliehen).'); });
-    btn(G.addMode?'➕ Dazuwählen AN':'➕ Dazuwählen', ()=>{ G.addMode=!G.addMode; }, {hot:G.addMode});
-    btn('✋ Halt', ()=>s.forEach(u=>{ u.order={t:'idle'}; u.path=null; u.home={x:u.x,y:u.y}; }));
-    btn('✖', ()=>{ G.sel=[]; G.addMode=false; });
-    if(G.buildMenu){ btns.innerHTML=''; selInfo.innerHTML='<b>Was soll gebaut werden?</b>';
-      ['lager','gehege','sattlerei','turm'].forEach(t=>btn(`${B[t].name} (${costTxt(B[t].cost)})`, ()=>{ G.buildMenu=false; if(!canAfford(B[t].cost)) return toast('Nicht genug Rohstoffe.'); G.placing=t; G.hover=null; toast(IS_PHONE?'Tippe den Bauplatz an.':'Klicke auf den Bauplatz.'); }, {dis:!canAfford(B[t].cost)}));
-      btn('✖ Zurück', ()=>{ G.buildMenu=false; }); }
-    return;
-  }
-  if(e.kind==='bld'){
-    const d=B[e.type]; selInfo.innerHTML = `<b>${d.name}</b> · ❤️ ${Math.ceil(e.hp)}/${e.max}` + (e.done?'':' · im Bau') + (e.queue.length?` · Warteschlange ${e.queue.length}`:'');
-    if(e.type==='hoehle') selInfo.innerHTML = '<b>Höhlenausgang</b> · Bringt die gefangenen Dinos in den grünen Kreis.';
-    if(false){
-      for(const t in TRAIN) btn(`${U[t].name} (${costTxt(TRAIN[t].cost)})`, ()=>{ if(e.queue.length>=5) return toast('Warteschlange voll.'); if(!canAfford(TRAIN[t].cost)) return toast('Nicht genug Rohstoffe.'); pay(TRAIN[t].cost); e.queue.push({type:t,t:TRAIN[t].time}); }, {dis:!canAfford(TRAIN[t].cost)});
-    }
-    if(e.team===0 && e.type==='gehege') selInfo.innerHTML += ` · Platz für 3 Dinos mehr`;
-    if(e.team===0 && e.type==='sattlerei') selInfo.innerHTML += ` · Tippe einen Dino an, um ihm einen Kampfsattel zu geben`;
-    if(e.team===1) selInfo.innerHTML += ' · Wenn er fällt, schickt die Maschine keine Jäger mehr.';
-    btn('✖', ()=>{ G.sel=[]; });
-    return;
-  }
-  if(e.kind==='unit'){ selInfo.innerHTML = `<b>${e.masked?'Masken-':e.team===2?'Wilder ':''}${U[e.type].name}</b> · ❤️ ${Math.ceil(e.hp)}/${e.max}` + (catchable(e)?' · <b style="color:#ffe27a">fangbar!</b>':e.masked?' · erst schwächen, dann Maske zerbrechen':e.aggro?' · gefährlich!':''); btn('✖',()=>{G.sel=[];}); return; }
-  const nn = e; selInfo.innerHTML = `<b>${nn.kind==='beeren'?'Beerenbusch':nn.kind==='holz'?'Baum':'Bernstein'}</b> · noch ${nn.amount}. Sammler antippen, dann hier antippen.`; btn('✖',()=>{G.sel=[];});
+  const left = G.units.some(o=>alive(o)&&o.team===0&&o.ze>=ZE_ORTH*2);
+  btn('👤 Nächste', nextReady); btn('⛺', ()=>centerOn(G.cave.x,G.cave.y)); btn('⏭ Zug beenden', endPlayerTurn, {hot:!left});
 }
+// ================== Rundenkampf wie UFO (Michi 2026-12-12) ==================
+// Jede Figur hat Zeiteinheiten (ZE). Laufen, Angreifen, Fangen und Suchen kosten ZE.
+// Erst ziehen alle eigenen Figuren, dann „Zug beenden“, dann ziehen die wilden Dinos.
+const ZE_ORTH = 4, ZE_DIAG = 6;
+const ACT_PCT = {faust:0.25, speer:0.3, bogen:0.35, faengerin:0.3, dino:0.3, catch:0.35, search:0.35};
+const rC = new Float32Array(MW*MH), rFrom = new Int32Array(MW*MH), rSeen = new Uint32Array(MW*MH), rDone = new Uint32Array(MW*MH); let rStamp = 1;
+const isHuman = u => !!U[u.type].human;
+function stepCost(x,y,diag){ return Math.round((diag?ZE_DIAG:ZE_ORTH) / Math.min(1, SPEED[tile[ti(x,y)]]||1)); }
+function snapUnit(u){ u.tx=Math.floor(u.x/T); u.ty=Math.floor(u.y/T); u.x=u.tx*T+T/2; u.y=u.ty*T+T/2; }
+function occAt(x,y,not){ return G.units.find(o=>o!==not && alive(o) && o.tx===x && o.ty===y); }
+function unstack(){ // keine zwei Figuren auf einem Feld
+  for(const u of G.units){ if(!alive(u)) continue; snapUnit(u); if(!occAt(u.tx,u.ty,u) && walkable(u.tx,u.ty)) continue;
+    outer: for(let r=1;r<6;r++) for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){ const x=u.tx+dx, y=u.ty+dy; if(walkable(x,y) && !occAt(x,y,u)){ u.x=x*T+T/2; u.y=y*T+T/2; snapUnit(u); break outer; } } } }
+// Alle Felder, die u mit budget ZE erreicht (Dijkstra)
+function reach(u, budget){
+  rStamp++; const st=rStamp, occ=new Set(); for(const o of G.units) if(o!==u && alive(o)) occ.add(ti(o.tx,o.ty));
+  const s=ti(u.tx,u.ty); rC[s]=0; rSeen[s]=st; rFrom[s]=-1; heap.a.length=0; heap.push(s,0);
+  while(heap.a.length){ const c=heap.pop(); if(rDone[c]===st) continue; rDone[c]=st; const cx=c%MW, cy=(c/MW)|0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const nx=cx+dx, ny=cy+dy;
+      if(!walkable(nx,ny)) continue; const ni=ti(nx,ny); if(occ.has(ni)) continue;
+      if(dx&&dy && (!walkable(cx+dx,cy)||!walkable(cx,cy+dy))) continue;
+      const nc = rC[c] + stepCost(nx,ny,dx&&dy); if(nc>budget) continue;
+      if(rSeen[ni]!==st || nc<rC[ni]){ rSeen[ni]=st; rC[ni]=nc; rFrom[ni]=c; heap.push(ni,nc); } } }
+  return st; }
+const canReach = (st,x,y) => inMap(x,y) && rSeen[ti(x,y)]===st;
+function reachPath(x,y){ const out=[]; for(let c=ti(x,y); c!==-1 && rFrom[c]!==-1; c=rFrom[c]) out.push([c%MW,(c/MW)|0]); return out.reverse(); }
+function selReach(){ const u=G.sel[0]; if(u && alive(u) && u.team===0 && G.phase==='player' && u.kind==='unit'){ G.reachSt=reach(u,u.ze); G.reachU=u; } else G.reachU=null; }
+function startMove(u, path, spd){ if(!path.length) return; u.mv=path.map(([x,y])=>[x*T+T/2,y*T+T/2,x,y]); u.mvSpd=spd||6; }
+function moveAlong(u, dt){
+  const [px,py,x,y]=u.mv[0], d=dist(u.x,u.y,px,py), sp=u.mvSpd*T*dt;
+  u.moving=true; face(u,px); u.step+=dt*8;
+  if(d<=sp){ u.x=px; u.y=py; u.tx=x; u.ty=y; u.mv.shift(); onStep(u); if(!u.mv || !u.mv.length){ u.mv=null; if(u.afterMv){ const f=u.afterMv; u.afterMv=null; f(); } } }
+  else { u.x+=(px-u.x)/d*sp; u.y+=(py-u.y)/d*sp; } }
+const tDist = (a,b) => Math.hypot(a.tx-b.tx, a.ty-b.ty);
+const adj = (a,b) => Math.max(Math.abs(a.tx-b.tx), Math.abs(a.ty-b.ty)) <= 1;
+function rngT(u){ const d=U[u.type]; return d.ranged ? Math.round((d.rng+(u.rngB||0))/14) : 1.5; }
+function canSee(a,b){ return lineFree([a.x,a.y],[b.x,b.y]); }
+function inRange(a,e){ return U[a.type].ranged ? tDist(a,e)<=rngT(a) && canSee(a,e) : adj(a,e); }
+function actKind(u){ return isHuman(u) ? (u.gfx==='faust'?'faust':u.type) : 'dino'; }
+function atkCost(u){ return Math.round(u.zeMax*ACT_PCT[actKind(u)]); }
+function hitChance(a,e){ let c;
+  if(isHuman(a)){ const ts=a.v?a.v.ts:50; c = U[a.type].ranged ? ts - 4*Math.max(0,tDist(a,e)-3) : ts+25; }
+  else c = a.team===0 ? 72 : 68;
+  if(e.kind==='unit' && e.team===2 && U[e.type].dino==='raptor') c-=10;   // flink
+  return Math.max(5, Math.min(95, Math.round(c))); }
+function catchChance(a,e){ const tk=a.v?a.v.tk:40; let c = (U[e.type].herb?45:30) + (tk-40)*0.8 + (1-e.hp/e.max)*30; if(e.angry) c-=15; return Math.max(5, Math.min(95, Math.round(c))); }
+function addXp(u,k,n){ if(!u.xp) u.xp={}; u.xp[k]=(u.xp[k]||0)+n; }
+function shotFx(a,e,hit){ const d=U[a.type]; if(d.ranged){ const ox=hit?0:rr(-18,18), oy=hit?0:rr(-14,14); G.shots.push({x:a.x,y:a.y-(d.human?12:24),tx:e.x+ox,ty:e.y-8+oy,spd:420,col:'#ffd27a'}); } else a.lunge=0.15; }
+function strike(a, e, react){ // ein Angriff mit Trefferwurf
+  a.ze -= atkCost(a); a.atkT=0.45; face(a,e.x); const ch=hitChance(a,e), hit = Math.random()*100 < ch;
+  shotFx(a,e,hit);
+  if(isHuman(a) && a.team===0) addXp(a,'ts', hit?0.5:0.25);
+  if(!hit){ fx(e.x,e.y-26,'Daneben!','#ccc'); if(e.team===2) e.angry = e.angry || U[e.type].dino!=='langhals'; e.hurtBy = e.hurtBy || a; return false; }
+  const base = U[a.type].dmg+(a.dmgB||0), k = G.easy ? (a.team===0?1.15:0.7) : 1;
+  hurt(e, Math.max(1, Math.round(base*k*(0.8+Math.random()*0.4))), a); if(react) fx(a.x,a.y-30,'⚡ Reaktion!','#9dff7a');
+  return true; }
+function hurt(e, amt, from){ if(!alive(e)) return; e.hp -= amt; e.hurtBy = from; fx(e.x,e.y-30,'-'+amt, e.team===0?'#ff8a7a':'#ffe27a');
+  if(e.team===2) e.angry = true;
+  if(e.hp<=0){ die(e,from); if(e.team===0) panicCheck(e, true); }
+  else if(e.team===0 && e.hp<e.max*0.5) panicCheck(e, false); }
+function panicCheck(e, fell){ // Mut: Freunde in der Nähe können in Panik geraten
+  for(const o of G.units){ if(!alive(o)||o.team!==0||!isHuman(o)||o.panic) continue; if(o!==e && tDist(o,e)>8) continue;
+    const mu=o.v?o.v.mu:50, risk=(100-mu)*(fell?0.6:0.3);
+    if(Math.random()*100 < risk){ o.panic=true; fx(o.x,o.y-34,'😱 Panik!','#ff9a7a'); } else if(fell) addXp(o,'mu',0.5); } }
+function onStep(u){ // Reaktion: wer noch ZE übrig hat, kann einen anstürmenden Dino zuerst treffen
+  if(u.team===0 || !u.angry) return;
+  for(const o of G.units){ if(!alive(u)) return; if(!alive(o)||o.team!==0||o.panicNow||(o.reacted||{})[u.id]) continue;
+    if(o.ze < atkCost(o) || !inRange(o,u)) continue; o.reacted=o.reacted||{}; o.reacted[u.id]=1;
+    const re = o.v ? o.v.re : 35; if(Math.random()*100 < re){ strike(o,u,true); addXp(o,'re',0.5); if(!alive(u)){ u.mv=null; u.afterMv=null; } } } }
+// ---- Zugwechsel
+function startPlayerTurn(){
+  G.turn++; G.phase='player';
+  for(const u of G.units){ if(!alive(u)||u.team!==0) continue; u.panicNow=u.panic; u.panic=false; u.ze = u.panicNow ? Math.round(u.zeMax/2) : u.zeMax; u.reacted={};
+    if(u.regen && u.hp<u.max) u.hp=Math.min(u.max,u.hp+u.regen*6); }
+  const first = G.units.find(u=>alive(u)&&u.team===0&&isHuman(u)); if(G.turn>1){ toast('Zug '+G.turn+': Ihr seid dran!',2); }
+  if(!G.sel[0] || !alive(G.sel[0]) || G.sel[0].team!==0) G.sel = first?[first]:[];
+  G.plan=null; G.target=null; selReach(); updateUI(); topUI(); }
+function endPlayerTurn(){ if(G.phase!=='player' || G.over) return; if(G.units.some(u=>u.mv)) return;
+  G.phase='enemy'; G.plan=null; G.target=null; G.reachU=null; G.eq=[]; G.wait=0.3;
+  for(const e of G.units) if(alive(e) && e.team===2){ e.ze=e.zeMax; G.eq.push({e,st:1}); }
+  // erst die wütenden, dann der Rest
+  G.eq.sort((a,b)=>(b.e.angry?1:0)-(a.e.angry?1:0));
+  toast('Die Dinos sind am Zug …',1.6); updateUI(); }
+function busy(){ return G.wait>0 || G.shots.length || G.units.some(u=>u.mv); }
+function turnUpdate(dt){
+  if(G.wait>0) G.wait-=dt;
+  for(const u of G.units) if(u.mv && alive(u)) moveAlong(u,dt);
+  if(G.phase==='enemy' && !busy()){
+    const q = G.eq.shift(); if(!q){ startPlayerTurn(); return; }
+    if(alive(q.e) && q.e.team===2) wildAct(q.e, q.st); }
+  if(G.phase==='player' && G.reachDirty && !G.units.some(u=>u.mv)){ G.reachDirty=false; selReach(); updateUI(); } }
+// ---- Verhalten der wilden Dinos
+function nearestOurs(e){ let b=null, bd=1e9; for(const o of G.units){ if(!alive(o)||o.team!==0) continue; const d=tDist(e,o); if(d<bd){ bd=d; b=o; } } return b; }
+function bestTile(st, score){ let best=null, bs=1e9; for(let i=0;i<MW*MH;i++){ if(rSeen[i]!==st) continue; const x=i%MW, y=(i/MW)|0, s=score(x,y,rC[i]); if(s<bs){ bs=s; best=[x,y]; } } return best; }
+function wildAct(e, stage){
+  const kind=U[e.type].dino;
+  // Langhals flieht, wenn er verletzt wurde
+  if(e.angry && kind==='langhals'){ const f=e.hurtBy&&alive(e.hurtBy)?e.hurtBy:nearestOurs(e); const st=reach(e,e.ze);
+    const t=f && bestTile(st,(x,y)=>-Math.hypot(x-f.tx,y-f.ty)); if(t){ startMove(e,reachPath(...t),7); fx(e.x,e.y-40,'flieht!','#ffe27a'); } e.angry=false; G.wait=0.15; return; }
+  if(e.angry){ let tg = e.hurtBy && alive(e.hurtBy) && e.hurtBy.team===0 ? e.hurtBy : nearestOurs(e);
+    if(!tg || tDist(e,tg)>14){ e.angry=false; return; }
+    if(adj(e,tg)){ let n=0; while(e.ze>=atkCost(e) && alive(tg) && n<2){ strike(e,tg); n++; } G.wait=0.6; return; }
+    if(stage===1){ const st=reach(e,e.ze); const t=bestTile(st,(x,y,c)=>Math.max(Math.abs(x-tg.tx),Math.abs(y-tg.ty))*100+c);
+      if(t){ const path=reachPath(...t); const cost=rC[ti(...t)]; e.ze-=cost; fx(e.x,e.y-40,'❗','#ff6a4a'); startMove(e,path,7); e.afterMv=()=>{}; G.eq.unshift({e,st:2}); } return; }
+    return; }
+  // Raptoren sind scheu: Menschen zu nah? weg!
+  const o=nearestOurs(e);
+  if(kind==='raptor' && o && tDist(e,o)<=3){ const st=reach(e,e.ze*0.6); const t=bestTile(st,(x,y)=>-Math.hypot(x-o.tx,y-o.ty)); if(t) startMove(e,reachPath(...t),8); return; }
+  // sonst grasen und ein Stück wandern
+  if(Math.random()<0.45){ const st=reach(e,Math.min(e.ze,16)); const hx=Math.floor(e.home.x/T), hy=Math.floor(e.home.y/T);
+    const t=bestTile(st,(x,y)=>Math.hypot(x-hx,y-hy)*0.6+Math.random()*3); if(t && (t[0]!==e.tx||t[1]!==e.ty)) startMove(e,reachPath(...t),3.5); } }
+// ---- Spieleraktionen
+function doMove(u, x, y){ const st=reach(u,u.ze); if(!canReach(st,x,y)) return false; const cost=rC[ti(x,y)]; u.ze-=cost; startMove(u,reachPath(x,y),6); G.plan=null; G.reachDirty=true; return true; }
+function walkNext(u, tg){ // so nah wie möglich an ein Ziel heran
+  const st=reach(u,u.ze); const tx=tg.tx!=null?tg.tx:Math.floor(tg.x/T), ty=tg.ty!=null?tg.ty:Math.floor((tg.y-4)/T);
+  const t=bestTile(st,(x,y,c)=>Math.max(Math.abs(x-tx),Math.abs(y-ty))*100+c); if(!t || (t[0]===u.tx&&t[1]===u.ty)) return toast('Kein Weg frei.',2);
+  u.ze-=rC[ti(...t)]; startMove(u,reachPath(...t),6); G.reachDirty=true; }
+function nearObj(u, n){ const ox = n.x, oy = n.kind==='deco' ? n.y-T*0.4 : n.y; return dist(u.x,u.y,ox,oy) <= (n.kind==='deco'? n.w*0.5+T*1.1 : T*1.6); }
+function doAttack(a,e){ if(a.ze<atkCost(a)) return toast('Zu wenig Zeiteinheiten.',2); strike(a,e); G.reachDirty=true; }
+function doCatch(a,e){ const c=atkCost(a)>0?Math.round(a.zeMax*ACT_PCT.catch):0; if(a.ze<c) return toast('Zu wenig Zeiteinheiten.',2); if(!a.lures) return toast('Keine Lockfrucht mehr! Pflück neue an einem Beerenbusch.',3);
+  a.ze-=c; a.lures--; a.atkT=0.6; face(a,e.x); const ch=catchChance(a,e);
+  if(Math.random()*100 < ch){ e.team=0; e.caught=true; e.angry=false; e.zeMax=DZE[U[e.type].dino]; e.ze=0; e.reacted={}; G.caught++; addXp(a,'tk',2);
+    fx(e.x,e.y-34,'Gezähmt!','#ffe27a'); toast('Ein '+U[e.type].name+' gehört jetzt zur Sippe! Bring ihn zum grünen Kreis.',3); }
+  else { fx(e.x,e.y-34,'entwischt!','#ccc'); addXp(a,'tk',0.5); if(U[e.type].dino==='dreihorn' && Math.random()<0.4){ e.angry=true; e.hurtBy=a; fx(e.x,e.y-48,'wütend!','#ff6a4a'); } }
+  G.reachDirty=true; }
+function doSearch(a,n){ const c=Math.round(a.zeMax*ACT_PCT.search); if(a.ze<c) return toast('Zu wenig Zeiteinheiten.',2); a.ze-=c; a.atkT=0.5;
+  n.searched=true; const got=rollLoot(n); fx(n.x,n.y-n.w*0.6,got[0]||'nichts','#9dff7a'); toast('Gefunden: '+(got.join(', ')||'nichts'),3); G.reachDirty=true; }
+function doPick(a,n){ if(a.ze<8) return toast('Zu wenig Zeiteinheiten.',2); if(a.lures>=(a.maxL||3)) return toast('Der Beutel ist voll.',2); a.ze-=8; n.amount--; a.lures++; fx(a.x,a.y-20,'+1 🍎','#fdd'); G.reachDirty=true; }
+function nextReady(){ const ours=G.units.filter(u=>alive(u)&&u.team===0); if(!ours.length) return; const i=ours.indexOf(G.sel[0]);
+  for(let k=1;k<=ours.length;k++){ const u=ours[(i+k)%ours.length]; if(u.ze>=ZE_ORTH){ G.sel=[u]; G.plan=null; G.target=null; selReach(); centerOn(u.x,u.y); updateUI(); return; } }
+  toast('Alle haben ihre Zeiteinheiten verbraucht. Zug beenden!',2.5); }
 
 // ================== Hauptschleife ==================
 let simLast = performance.now(), uiT = 0; const FRAME = 1000/(IS_PHONE?30:45);
@@ -1079,17 +1182,14 @@ function loop(now){
   if(!G.paused && !G.over && G.started) simulate(dt*(G.fast||1));
   const t1 = performance.now(); render(); const t2 = performance.now();
   perf.sim += t1-t0; perf.draw += t2-t1; perf.n++;
-  uiT -= 1; if(uiT<=0){ uiT = 6; topUI(); if(G.sel.length && !G.placing && !G.buildMenu) refreshInfo(); }
+  uiT -= 1; if(uiT<=0){ uiT = 6; topUI();  }
 }
 function simulate(dt){
   G.t += dt;
   for(const u of G.units){ u.moving=false; if(u.lunge>0) u.lunge-=dt; if(u.atkT>0) u.atkT-=dt; }
-  for(const u of G.units) if(alive(u)) stepUnit(u, dt);
-  for(const b of G.blds) if(alive(b)) stepBld(b, dt);
-  stepShots(dt); separate();
+  turnUpdate(dt); stepShots(dt);
   for(const f of G.fx) f.t -= dt; G.fx = G.fx.filter(f=>f.t>0);
   if(G.mark) G.mark.t -= dt;
-  if(G.units.length > 120 || G.t%5<dt) G.units = G.units.filter(alive);
   stepGoals();
 }
 let lastSig='';
@@ -1097,7 +1197,7 @@ function refreshInfo(){ const sig = G.sel.map(e=>e.id+':'+Math.ceil(e.hp)+':'+(e
 function topUI(){
   document.getElementById('rL').textContent=G.units.filter(u=>alive(u)&&u.team===0&&u.type==='faengerin').reduce((a,u)=>a+u.lures,0);
   document.getElementById('rD').textContent=caughtAlive().length+'/'+NEED;
-  document.getElementById('rT').textContent=fmtT(G.t);
+  document.getElementById('rT').textContent=G.turn||1;
   const g=GOALS[G.goal]; document.getElementById('goal').innerHTML = g ? `<b>Ziel:</b> ${g.txt()}` : '';
 }
 document.getElementById('pauseBtn').onclick = ()=>{ G.paused=!G.paused; const b=document.getElementById('pauseBtn'); b.textContent=G.paused?'▶':'⏸'; b.classList.toggle('on',G.paused); toast(G.paused?'Pause – du kannst trotzdem Befehle geben.':'Weiter geht’s!',2); };
@@ -1230,7 +1330,7 @@ function endTurn(){
   const overflow = clampMat(); if(overflow) setTimeout(()=>toast(`Materiallager voll: ${overflow} Material ging verloren. Baut ein Materiallager!`,4),12500);
   const spoiled = clampFood(); if(spoiled) setTimeout(()=>toast(`${spoiled} Essen ist verdorben: Das Lager ist voll. Baut ein Lebensmittellager!`,4),hungry.length?9500:4200);
   if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
-  for(const p of S.people){ const j=jobOf(p); if(j==='training') p.tr=(p.tr||0)+1; if(j==='forschung') S.rp=(S.rp||0)+1; if(p.hurt>0) p.hurt=Math.max(0,p.hurt-(j==='ruhe'?2:1)); }
+  for(const p of S.people){ const j=jobOf(p); if(j==='training'){ p.tr=(p.tr||0)+1; const k=['st','ts','re','mu'][Math.floor(Math.random()*4)]; p.v[k]=Math.min(95,p.v[k]+1); } if(j==='forschung') S.rp=(S.rp||0)+1; if(p.hurt>0) p.hurt=Math.max(0,p.hurt-(j==='ruhe'?2:1)); }
   for(const d of S.dl){ const j=djobOf(d); if(j==='training') d.tr=(d.tr||0)+1; if(d.hurt>0) d.hurt=Math.max(0,d.hurt-(j==='ruhe'?2:1)); }
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
   const fin = baseRoundEnd();
@@ -1242,7 +1342,7 @@ function openDinos(){   // Dinos-Menü wie das Team (Michi 2026-12-12)
   let h = `<h1>Dinos</h1><h2>${dinoTotal()}/${dinoSlots()} Plätze im Dino-Hangar</h2>`;
   if(!S.dl.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
   for(const d of S.dl){ const st=dStats(d), u=U[d.t];
-    h += `<div class="trow" data-dn="${d.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${u.dino}.webp" alt=""><span><b style="color:#9dff7a">${d.n}</b><small>${u.name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}${d.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${d.hurt}</b>`:''}</small></span></span><select class="jobsel" data-djob="${d.id}">${Object.entries(DJOBS).map(([k,j])=>`<option value="${k}" ${djobOf(d)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
+    h += `<div class="trow" data-dn="${d.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${u.dino}.webp" alt=""><span><b style="color:#9dff7a">${d.n}</b><small>${u.name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''}<br>❤️ ${st.hp} ⚔️ ${st.dmg} ⏱ ${st.ze}${d.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${d.hurt}</b>`:''}</small></span></span><select class="jobsel" data-djob="${d.id}">${Object.entries(DJOBS).map(([k,j])=>`<option value="${k}" ${djobOf(d)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
   h += `<p style="font-size:12px;color:#9aa;margin:6px 0"><b>Tätigkeit pro Runde</b><br>${Object.values(DJOBS).map(j=>`<b>${j.i} ${j.n}:</b> ${j.txt}`).join('<br>')}<br>Dino antippen: Sattel anlegen.</p>`;
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
   c.querySelectorAll('[data-dn]').forEach(b=>b.onclick=e=>{ if(e.target.closest('select')) return; openDino(+b.dataset.dn); });
@@ -1256,7 +1356,7 @@ function openDino(id){
   c.innerHTML = `<h1 style="margin:0 0 6px">${d.n} <small style="font:600 13px system-ui;color:#9aa">${u.name}</small></h1>
     <div class="doll"><img class="fig" src="img/karte-${k}.webp" alt="">
       <div class="col l"><div class="pslot${u.saddle?'':' empty'}" data-sad="1"><div class="pic">${u.saddle?`<img src="img/fig-${k}_s.webp" alt="" style="object-fit:contain">`:''}</div><span>${u.saddle?sname:'Sattel'}</span></div>${u.saddle?`<div class="pslot${rider?'':' empty'}" data-rider="1"><div class="pic">${rider?`<img src="img/karte-${roleOf(rider)}.webp" alt="">`:''}</div><span>${rider?rider.n:'Reiter'}</span></div>`:''}</div>
-      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>🏃 ${st.spd}</span>${u.ranged?`<span>🎯 ${st.rng}</span>`:''}</div></div>
+      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>⏱ ${st.ze}</span>${u.ranged?`<span>🎯 ${st.rng}</span>`:''}</div></div>
     <div id="riderPick"></div><p style="font-size:12.5px;color:#9aa;margin:8px 0 0">${u.saddle?'Gesattelt: stärker. Setz jemanden aus dem Team ins Reiter-Feld: Seine Waffe macht den Dino gefährlicher (+60 % seines Schadens). Fällt der Dino, fällt auch der Reiter. Sattel-Feld antippen nimmt den Sattel ab (er geht dabei kaputt).':hasBld('sattlerei')?`${sname} anlegen: Feld antippen. Kostet ${cTxt(sc)}.`:'Für einen Sattel braucht ihr eine Sattlerei in der Basis.'}</p>
     <div class="row"><button id="rsCard">📖 Dinokarte</button><button id="rsClose">Fertig</button></div>`;
   m.style.display='flex';
@@ -1272,7 +1372,7 @@ function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Team</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
   for(const p of S.people){ const st=pStats(p), role=roleOf(p);
-    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}${p.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${p.hurt}</b>`:''}${mountOf(p)?` · <b style="color:#39ff14">reitet ${mountOf(p).n}</b>`:''}</small></span></span><select class="jobsel" data-job="${p.id}">${Object.entries(JOBS).map(([k,j])=>`<option value="${k}" ${jobOf(p)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
+    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} ⏱ ${st.ze} 🎯 ${p.v.ts}${p.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${p.hurt}</b>`:''}${mountOf(p)?` · <b style="color:#39ff14">reitet ${mountOf(p).n}</b>`:''}</small></span></span><select class="jobsel" data-job="${p.id}">${Object.entries(JOBS).map(([k,j])=>`<option value="${k}" ${jobOf(p)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
   h += `<p style="font-size:12px;color:#9aa;margin:6px 0"><b>Tätigkeit pro Runde</b><br>${Object.values(JOBS).map(j=>`<b>${j.i} ${j.n}:</b> ${j.txt}`).join('<br>')} ${S.rp?`<br>Forschungspunkte: <b style="color:#39ff14">${S.rp}</b>`:''}</p>`;
   h += `<p style="margin-top:12px"><b>Anwerben</b> (braucht freien Platz im Mannschaftsquartier)</p><div class="row">`;
   h += `<button data-r="1" ${sAfford(RECRUIT_P)&&peopleTotal()<peopleCap()?'':'disabled'}>+ Mensch anwerben · ${cTxt(RECRUIT_P)}</button>`;
@@ -1303,7 +1403,8 @@ function openPerson(id){
   c.innerHTML = `<h1 style="margin:0 0 6px">${p.n} <small style="font:600 13px system-ui;color:#9aa">${wName(p)}</small></h1>
     <div class="doll"><img class="fig" src="img/karte-${role}.webp" alt="">
       <div class="col l">${slot('w')}${slot('o')}${slot('b1')}${slot('b2')}</div><div class="col r">${slot('a')}${slot('f')}${slot('r')}</div>
-      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>🏃 ${st.spd}</span>${U[role].ranged?`<span>🎯 ${st.rng}</span>`:''}${st.lures?`<span>🍎 ${st.lures}</span>`:''}${st.regen?'<span>✚</span>':''}</div></div>
+      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>⏱ ${st.ze}</span>${U[role].ranged?`<span>🎯 ${st.rng}</span>`:''}${st.lures?`<span>🍎 ${st.lures}</span>`:''}${st.regen?'<span>✚</span>':''}</div></div>
+    <div class="pvals">${PV_DEF.slice(1).map(([k,n,i])=>`<span data-pv="${k}"><i>${i}</i><b>${p.v[k]}</b><em><u style="width:${p.v[k]}%"></u></em><small>${n}</small></span>`).join('')}</div>
     <div id="lagerBox"><div class="itabs">${ICATS.map(([t,n])=>`<button data-tab="${t}" class="${t===PTAB?'on':''}">${n}${cnt(t)?` <b>${cnt(t)}</b>`:''}</button>`).join('')}</div>
     <div class="invgrid">${shown.map(k=>`<div class="itile" data-it="${k}"><div class="pic">${itemPic(k)}</div><span>${ITEMS[k].name}</span>${ITEMS[k].free?'':`<b>${S.inv[k]}</b>`}</div>`).join('') || `<small style="color:#9aa;grid-column:1/-1;padding:10px 0">${empt[PTAB]}</small>`}</div></div>
     <p style="font-size:11.5px;color:#9aa;margin:6px 0 0">In die Rahmen ziehen = anlegen. Aus dem Rahmen ins Lager ziehen oder antippen = ablegen.</p>
@@ -1315,6 +1416,7 @@ function openPerson(id){
     if(!ITEMS[p[sl]].free) S.inv[p[sl]]=(S.inv[p[sl]]||0)+1; if(!ITEMS[k].free) S.inv[k]--; p[sl]=k; rerender(); };
   const unequip = sl => { const cur=p[sl]; if(cur==='keins') return; if(!ITEMS[cur].free) S.inv[cur]=(S.inv[cur]||0)+1; p[sl]='keins'; rerender(); };
   const moveSlot = (from,to) => { if(from===to) return; [p[from],p[to]]=[p[to],p[from]]; rerender(); };
+  c.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{ const d=PV_DEF.find(x=>x[0]===b.dataset.pv); toast(d[2]+' '+d[1]+': '+PV_TXT[d[0]],4); });
   c.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ PTAB=b.dataset.tab; const sc=c.scrollTop; openPerson(id); c.scrollTop=sc; });
   // Ziehen und Ablegen (Finger oder Maus): Lager -> Rahmen, Rahmen -> Lager, Rahmen -> Rahmen. Kurz antippen geht auch.
   const inside = (el,e) => { const r=el.getBoundingClientRect(); return e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom; };
@@ -1362,7 +1464,7 @@ function drawTeam(){
 document.getElementById('teamBack').onclick = ()=>{ document.getElementById('teamM').style.display='none'; };
 function resetMission(){
   tile.fill(0); block.fill(0);
-  Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null});
+  Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null, phase:'player', turn:0, eq:[], plan:null, target:null, reachU:null, wait:0, reachDirty:false});
 }
 document.getElementById('goBtn').onclick = ()=>{
   if(!teamHasCatcher()) return;
@@ -1373,13 +1475,13 @@ document.getElementById('goBtn').onclick = ()=>{
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
   let i=0;
   for(const p of S.people) if(teamP.has(p.id)){ const role=roleOf(p), st=pStats(p); const u=addUnit(role, ...spots[i++], 0, {hp:st.hp, max:st.hp});
-    u.member=role; u.gfx = p.w==='keins' ? 'faust' : role; u.pid=p.id; u.pname=p.n; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
-  for(const d of S.dl) if(teamD.has(d.id)){ const st=dStats(d); const u=addUnit(d.t, ...spots[i++], 0, {hp:st.hp, max:st.hp}); u.member=d.t; u.did=d.id; u.pname=d.n; u.dmgB=st.dmg-U[d.t].dmg; const rp=riderOf(d); if(rp){ u.rpid=rp.id; u.pname=d.n+' + '+rp.n; u.dmgB += Math.round(pStats(rp).dmg*0.6); } }
-  G.teamSize = i;
+    u.member=role; u.gfx = p.w==='keins' ? 'faust' : role; u.pid=p.id; u.pname=p.n; u.v=p.v; u.zeMax=st.ze; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
+  for(const d of S.dl) if(teamD.has(d.id)){ const st=dStats(d); const u=addUnit(d.t, ...spots[i++], 0, {hp:st.hp, max:st.hp}); u.member=d.t; u.did=d.id; u.pname=d.n; u.zeMax=st.ze; u.dmgB=st.dmg-U[d.t].dmg; const rp=riderOf(d); if(rp){ u.rpid=rp.id; u.pname=d.n+' + '+rp.n; u.dmgB += Math.round(pStats(rp).dmg*0.6); } }
+  G.teamSize = i; unstack();
   document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
   G.started=true; G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on');
-  resize(); centerOn(G.cave.x+160, G.cave.y-20); updateUI(); topUI();
-  toast(P.name+': Fangt '+P.need+' Dinos!',3);
+  resize(); centerOn(G.cave.x+160, G.cave.y-20); G.turn=0; startPlayerTurn();
+  toast(P.name+': Fangt '+P.need+' Dinos! Jede Figur hat Zeiteinheiten pro Zug.',3.5);
 };
 function finishMission(won, home){
   const M = S.mission, st = S.prov[M.id], fallen=[];
@@ -1391,6 +1493,9 @@ function finishMission(won, home){
   if(fallen.length) setTimeout(()=>toast('Nicht zurückgekehrt: '+fallen.join(', '),4),3200);
   const hurt=[]; G.units.filter(u=>alive(u)&&(u.pid||u.did)&&u.hp<u.max*0.5).forEach(u=>{ const p=u.pid?S.people.find(q=>q.id===u.pid):S.dl.find(q=>q.id===u.did); if(p){ p.hurt=2; hurt.push(p.n); } if(u.rpid){ const q=S.people.find(x=>x.id===u.rpid); if(q){ q.hurt=2; hurt.push(q.n); } } });
   if(hurt.length) setTimeout(()=>toast('Verletzt (2 Runden kein Einsatz, Ruhe heilt schneller): '+hurt.join(', '),4.5),6500);
+  const grew=[]; for(const u of G.units){ if(!alive(u)||!u.pid||!u.xp) continue; const p=S.people.find(q=>q.id===u.pid); if(!p) continue; const ups=[];
+    for(const k in u.xp){ const n=Math.floor(u.xp[k]); if(n>0){ p.v[k]=Math.min(95,p.v[k]+n); ups.push(PV_DEF.find(x=>x[0]===k)[2]+'+'+n); } } if(ups.length) grew.push(p.n+' '+ups.join(' ')); }
+  if(grew.length) setTimeout(()=>toast('Erfahrung gesammelt: '+grew.join(', '),5),1500);
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } addDino(u.type); }
   if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
@@ -1500,13 +1605,17 @@ const ITEMS = {
   keins:     {slot:'-', name:'nichts',         free:true, txt:''},
   beutel:    {slot:'r', name:'Großer Beutel',  lures:2, cost:{W:1}, txt:'+2 Lockfrüchte (Fänger)'},
   verband:   {slot:'b', name:'Verbandszeug',   regen:1, cost:{W:1,B:10}, txt:'Heilt sich langsam'},
-  stiefel:   {slot:'f', name:'Laufstiefel',    spd:10, cost:{W:2}, txt:'+10 Tempo'},
+  stiefel:   {slot:'f', name:'Laufstiefel',    spd:10, cost:{W:2}, txt:'+5 Zeiteinheiten'},
 };
 const SLOTS = {w:'Waffe', o:'Zweite Hand', a:'Rüstung', f:'Füße', b:'Gürtel', r:'Rucksack'};
 // Felder an der Figur (wie bei UFO): id, welche Art Gegenstand passt, Grundausstattung
 const PSLOTS = [{id:'w',cat:'w'},{id:'o',cat:'o'},{id:'b1',cat:'b'},{id:'b2',cat:'b'},{id:'a',cat:'a'},{id:'f',cat:'f'},{id:'r',cat:'r'}];
 const EQ = p => PSLOTS.map(s=>p[s.id]||'keins');
-function fixSlots(p){ for(const s of PSLOTS) if(!p[s.id]) p[s.id]='keins';
+// Werte wie bei UFO (Michi 2026-12-12): jeder Mensch ist anders
+const PV_DEF = [['ze','Zeiteinheiten','⏱'],['st','Stärke','💪'],['ts','Treffsicherheit','🎯'],['re','Reaktion','⚡'],['tk','Tierkunde','🦖'],['mu','Mut','🦁']];
+const PV_TXT = {ze:'So viel kann die Person pro Zug tun: laufen, angreifen, fangen, suchen.', st:'Mehr Schaden im Nahkampf (Speer, Fäuste).', ts:'Trefferchance mit jeder Waffe.', re:'Chance, einen angreifenden Dino im Zug der Dinos zuerst zu treffen (braucht übrige Zeiteinheiten).', tk:'Chance, einen Dino mit dem Lasso zu fangen.', mu:'Schützt vor Panik, wenn Freunde verletzt werden oder fallen.'};
+function rollPV(){ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); return {ze:R(50,62), st:R(20,40), ts:R(40,70), re:R(30,60), tk:R(30,60), mu:R(30,70)}; }
+function fixSlots(p){ for(const s of PSLOTS) if(!p[s.id]) p[s.id]='keins'; if(!p.v) p.v=rollPV();
   if(p.g){ const it=ITEMS[p.g]; if(p.g!=='keins'&&it){ const t=PSLOTS.find(s=>s.cat===it.slot&&p[s.id]==='keins'); if(t) p[t.id]=p.g; else S.inv[p.g]=(S.inv[p.g]||0)+1; } delete p.g; }
   if(p.w==='wurfnetz'){ p.w='lasso'; if(p.o==='keins') p.o='wurfnetz'; else S.inv.wurfnetz=(S.inv.wurfnetz||0)+1; } }
 const IEMO = {speer:'🪵',eisenspeer:'🔱',bogen:'🏹',langbogen:'🎯',lasso:'➰',wurfnetz:'🕸️',fell:'🧥',leder:'🦺',schrott:'🛡️',keins:'',beutel:'👝',verband:'🩹',stiefel:'🥾'};
@@ -1516,7 +1625,7 @@ const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
 // Tätigkeiten pro Runde (Michi 2026-12-12)
 const JOBS = {
   einsatz:  {n:'Einsatz',    i:'⚔️', txt:'Kann auf Jagd und in Kämpfe mitgenommen werden.'},
-  training: {n:'Training',   i:'🏋️', txt:'Jede Runde stärker: +2 Leben, alle 3 Runden +1 Schaden (bis +20 / +5).'},
+  training: {n:'Training',   i:'🏋️', txt:'Jede Runde stärker: +2 Leben, alle 3 Runden +1 Schaden (bis +20 / +5), dazu +1 auf Stärke, Treffsicherheit, Reaktion oder Mut.'},
   ruhe:     {n:'Ruhe',       i:'💤', txt:'Verletzte heilen doppelt so schnell.'},
   forschung:{n:'Forschung',  i:'🔬', txt:'+1 Forschungspunkt pro Runde. Damit werden später Erfindungen freigeschaltet.'},
   werkstatt:{n:'Werkstatt',  i:'🔧', txt:'+1 Werkmaterial pro Runde (braucht die Waffenkammer).'},
@@ -1544,15 +1653,16 @@ function syncDinos(){ S.dinos={}; for(const d of S.dl) S.dinos[d.t]=(S.dinos[d.t
 function addDino(t){ const d=newDino(t); S.dl.push(d); syncDinos(); return d; }
 function removeDino(d){ S.dl=S.dl.filter(x=>x!==d); syncDinos(); }
 function migrateDinos(){ if(!S.dl){ S.dl=[]; for(const t in (S.dinos||{})) for(let k=0;k<S.dinos[t];k++) S.dl.push(newDino(t)); } syncDinos(); }
-function dStats(d){ const u=U[d.t], tr=d.tr||0; return {hp:Math.round(u.hp*(1+Math.min(0.3,0.05*tr))), dmg:u.dmg+Math.min(4,Math.floor(tr/3)), spd:u.spd, rng:u.rng}; }
+const DZE = {raptor:72, dreihorn:44, langhals:40};
+function dStats(d){ const u=U[d.t], tr=d.tr||0; return {hp:Math.round(u.hp*(1+Math.min(0.3,0.05*tr))), dmg:u.dmg+Math.min(4,Math.floor(tr/3)), spd:u.spd, rng:u.rng, ze:DZE[u.dino]+(u.saddle?4:0)+Math.min(8,Math.floor(tr/2))}; }
 const canGoD = d => djobOf(d)==='einsatz' && !(d.hurt>0);
 // Reiter (Michi 2026-12-12): gesattelte Dinos tragen eine Person aus dem Team
 const riderOf = d => d.rider && U[d.t].saddle ? S.people.find(p=>p.id===d.rider) : null;
 const mountOf = p => (S.dl||[]).find(d=>d.rider===p.id && U[d.t].saddle);
 function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { S.people.forEach(fixSlots); syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
 function pStats(p){ const role=roleOf(p), u=U[role], st={hp:50, dmg:u.dmg, spd:58, rng:u.rng, lures:role==='faengerin'?3:0, regen:0}; if(p.w==='keins') st.dmg=3;
-  const tr=p.tr||0; st.hp+=Math.min(20,2*tr); st.dmg+=Math.min(5,Math.floor(tr/3));
-  for(const k of EQ(p)){ const it=ITEMS[k]; if(it.hp) st.hp+=it.hp; if(it.dmg) st.dmg+=it.dmg; if(it.spd) st.spd+=it.spd; if(it.rng) st.rng+=it.rng; if(it.regen) st.regen+=it.regen; if(it.lures&&role==='faengerin') st.lures+=it.lures; }
+  const tr=p.tr||0; st.hp+=Math.min(20,2*tr); st.dmg+=Math.min(5,Math.floor(tr/3)); fixSlots(p); st.ze=p.v.ze; if(!U[role].ranged) st.dmg=Math.max(1,st.dmg+Math.round((p.v.st-30)/5));
+  for(const k of EQ(p)){ const it=ITEMS[k]; if(it.hp) st.hp+=it.hp; if(it.dmg) st.dmg+=it.dmg; if(it.spd){ st.spd+=it.spd; st.ze+=Math.round(it.spd/2); } if(it.rng) st.rng+=it.rng; if(it.regen) st.regen+=it.regen; if(it.lures&&role==='faengerin') st.lures+=it.lures; }
   return st; }
 function removePerson(p){ for(const d of (S.dl||[])) if(d.rider===p.id) d.rider=null; for(const k of EQ(p)) if(!ITEMS[k].free) S.inv[k]=(S.inv[k]||0)+1; S.people=S.people.filter(q=>q!==p); syncArmy(); }
 function baseNeighbor(i){ const c=i%BN, r=Math.floor(i/BN);
