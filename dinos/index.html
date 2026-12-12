@@ -762,10 +762,14 @@ const COL = {
 const DFIG_A = {raptor:[80,99,149], dreihorn:[95,99,162], langhals:[75,144,152], raptor_s:[81,116,150], dreihorn_s:[98,130,161], langhals_s:[75,144,152]};
 const DFIG_K = {raptor:60/149, dreihorn:76/162, langhals:84/152};
 const DFIG_IMG = {}; for(const k in DFIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; DFIG_IMG[k]=im; }
+// Angriffshaltung (Michis Gemini-Bogen), nur ungesattelt: [ankerX, höhe, breite]
+const DATK_A = {raptor:[79,99,149], dreihorn:[68,94,162], langhals:[61,165,145]};
+const DATK_IMG = {}; for(const k in DATK_A){ const im=new Image(); im.src=`img/fig-${k}-angriff.webp`; DATK_IMG[k]=im; }
 function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-44*(e.pose==='knien'?0.7:e.pose==='liegen'?0.45:1); return e.y-e.r*1.6-6; }
 function drawDino(c, u){
-  const im = DFIG_IMG[u.type];
-  if(im && im.complete && im.naturalWidth){ const [ax,h,w]=DFIG_A[u.type], k=DFIG_K[U[u.type].dino];
+  const ai = u.atkT>0 && DATK_IMG[u.type], atk = ai && ai.complete && ai.naturalWidth;
+  const im = atk ? ai : DFIG_IMG[u.type];
+  if(im && im.complete && im.naturalWidth){ const [ax,h,w]=(atk?DATK_A:DFIG_A)[u.type], k=DFIG_K[U[u.type].dino];
     const bob = u.moving ? Math.abs(Math.sin(u.step))*1.4 : 0;
     c.save(); c.translate(u.x + (u.lunge>0?4*u.face:0), u.y+4-bob); c.scale(u.face*k, k); c.drawImage(im,-ax,-h,w,h); c.restore(); return; }
   drawDinoOld(c,u);
@@ -1194,7 +1198,7 @@ function catchChance(a,e){ const tk=a.v?a.v.tk:40; let c = (U[e.type].herb?45:30
 function addXp(u,k,n){ if(!u.xp) u.xp={}; u.xp[k]=(u.xp[k]||0)+n; }
 function shotFx(a,e,hit){ const d=U[a.type]; if(d.ranged){ const ox=hit?0:rr(-18,18), oy=hit?0:rr(-14,14); G.shots.push({x:a.x,y:a.y-(d.human?12:24),tx:e.x+ox,ty:e.y-8+oy,spd:420,col:'#ffd27a'}); } else a.lunge=0.15; }
 function strike(a, e, react){ // ein Angriff mit Trefferwurf
-  a.ze -= atkCost(a); a.atkT=0.45; face(a,e.x); const ch=hitChance(a,e), hit = Math.random()*100 < ch;
+  a.ze -= atkCost(a); a.atkT=U[a.type].dino?0.8:0.45; face(a,e.x); const ch=hitChance(a,e), hit = Math.random()*100 < ch;
   shotFx(a,e,hit);
   if(isHuman(a) && a.team===0) addXp(a,'ts', hit?0.5:0.25);
   if(!hit){ fx(e.x,e.y-26,'Daneben!','#ccc'); if(e.team===2) e.angry = e.angry || U[e.type].dino!=='langhals'; e.hurtBy = e.hurtBy || a; return false; }
