@@ -1173,7 +1173,7 @@ function drawPanel(){
   document.getElementById('sDeck').innerHTML =
     port('huntBtn',49.96,30.75,14.3,'jagd',huntTxt,'gear '+(huntOn?'pulse':'off')) +
     port('baseBtn',14.03,71.26,11.45,'heim','Basis') +
-    port('armyBtn',35.07,71.35,11.45,'lager','Armee') +
+    port('armyBtn',35.07,71.35,11.45,'lager','Team') +
     port('buildBtn',64.82,71.35,11.45,'holzlager','Bauen',st.owned?'':'off') +
     port('endTurn',85.89,71.26,11.45,'','Runde');
   let act = (!huntOn && reachable(p) && st.rest>0) ? `<p>Die Herde wächst nach: noch ${st.rest} Runde${st.rest>1?'n':''}.</p>` : (!huntOn && reachable(p) && S.hunted && !st.owned) ? `<p>Diese Runde wurde schon gejagt.</p>` : '';
@@ -1224,7 +1224,7 @@ function openDinos(){   // Dinos getrennt von der Armee (Michi: Armee = nur Mens
 }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Armee</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
+  let h = `<h1>Team</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
   for(const p of S.people){ const st=pStats(p), role=roleOf(p);
     h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}</small></span></span><span style="color:#39ff14;font-size:20px">›</span></div>`; }
   h += `<p style="margin-top:12px"><b>Anwerben</b> (braucht freien Platz im Mannschaftsquartier)</p><div class="row">`;
@@ -1348,7 +1348,7 @@ function finishMission(won, home){
   S.mission=null; S.sel = M.id; save(); G.started=false;
   showMap();
   if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
-  else if(home.length) toast(`${home.length} neue Dinos in der Armee!${won?' Beute: +20 🍖 Fleisch.':''}`,3);
+  else if(home.length) toast(`${home.length} neue Dinos im Hangar!${won?' Beute: +20 🍖 Fleisch.':''}`,3);
 }
 // ================== Basis unter der Erde (schräge Draufsicht) ==================
 const BN = 6;   // 6 x 6 Felder
@@ -1605,7 +1605,7 @@ function drawBasePanel(){
       h += `<button data-room="${k}" ${sAfford(R.cost)&&(R.pw>=0||powerFree()>=-R.pw)?'':'style="opacity:.55"'}>${R.icon} ${R.name} · ${cTxt(R.cost)}${R.pw?` · ${R.pw>0?'+':'−'}${Math.abs(R.pw)}⚡`:''}</button>`; }
     h += `</div><p style="font-size:12.5px">Tippe einen Raum an: Seine Karte zeigt, was er bringt und wie viel Strom ⚡ er braucht. Freier Strom: ${powerFree()}.</p>`;
   } else h += `<h3>Fels</h3><p>Zu weit weg. Neue Räume müssen an einen bestehenden Raum anschließen.</p>`;
-  h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Armee</button><button id="bDinos">🦖 Dinos</button><button id="bEnd">⏭ Runde beenden</button></div>`;
+  h += `<div class="row" style="margin-top:8px"><button id="bArmy">👥 Team</button><button id="bDinos">🦖 Dinos</button><button id="bEnd">⏭ Runde beenden</button></div>`;
   const el=document.getElementById('basePanel'); el.innerHTML=h;
   el.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>openRoomSheet(b.dataset.room, i));
   const sb=document.getElementById('sheetB'); if(sb) sb.onclick=()=>openRoomSheet(cell.t, null);
