@@ -308,7 +308,7 @@ const ti = (x,y) => y*MW + x;
 const inMap = (x,y) => x>=0 && y>=0 && x<MW && y<MH;
 function setT(x,y,v){ if(inMap(x,y)) tile[ti(x,y)] = v; }
 function buildMap(M){
-  M = M || {river:true, city:true};
+  M = M || {river:true, city:true}; G.roadLines=[]; G.riverOn=!!M.river;
   // Farnflecken
   for(let k=0;k<26;k++){ const cx=rr(0,MW), cy=rr(0,MH), r=rr(2,5);
     for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(dist(x,y,cx,cy)<r+rnd()*1.2) setT(x,y,5); }
@@ -316,7 +316,7 @@ function buildMap(M){
   if(M.river) for(let y=0;y<MH;y++){ const cx = 29 + Math.sin(y*0.22)*4 + Math.sin(y*0.07)*3;
     for(let x=Math.floor(cx-1.4); x<=Math.ceil(cx+1.4); x++) setT(x,y,2); }
   // Alte Autobahn von Südwest nach Nordost
-  const road = (x0,y0,x1,y1,wd)=>{ const n=Math.ceil(dist(x0,y0,x1,y1)*2);
+  const road = (x0,y0,x1,y1,wd)=>{ G.roadLines.push([x0,y0,x1,y1]); const n=Math.ceil(dist(x0,y0,x1,y1)*2);
     for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n, y=y0+(y1-y0)*i/n;
       for(let dy=-wd;dy<=wd;dy++) for(let dx=-wd;dx<=wd;dx++){ const X=Math.round(x+dx),Y=Math.round(y+dy);
         if(!inMap(X,Y)) continue; setT(X,Y, tile[ti(X,Y)]===2 ? 4 : 1); } } };
@@ -690,6 +690,7 @@ function paintPlants(){
 }
 // Gemalte Böden (Michis Gemini-Bogen): nahtlose Texturen, weiche Übergänge
 const BODEN = {}; for(const k of ['gras','wald','asphalt','wasser','beton','fels']){ const im=new Image(); im.src=`img/boden-${k}.webp`; BODEN[k]=im; }
+function riverTile(i){ if(!G.riverOn) return false; const x=i%MW, y=(i/MW)|0, cx=29+Math.sin(y*0.22)*4+Math.sin(y*0.07)*3; return Math.abs(x-cx)<3; }
 function texGround(g){
   if(!Object.values(BODEN).every(im=>im.complete&&im.naturalWidth)) return false;
   const S=2, layers=[['gras',v=>1],['wald',v=>v===5],['beton',v=>v===3],['fels',v=>v===6],['wasser',v=>v===2||v===4?1:0],['asphalt',v=>v===1?1:v===4?0.5:0]];
@@ -700,9 +701,16 @@ function texGround(g){
     const sc=document.createElement('canvas'); sc.width=sc.height=TS; sc.getContext('2d').drawImage(BODEN[k],0,0,TS,TS);
     mc.clearRect(0,0,mk.width,mk.height); let any=false;
     for(let i=0;i<MW*MH;i++){ const a=+f(tile[i]); if(a>0){ any=true; mc.fillStyle=`rgba(0,0,0,${a})`; mc.fillRect((i%MW)*S,((i/MW)|0)*S,S,S); } }
+    let src=mk;
+    if(k==='wasser' || k==='asphalt'){ // glatte Linien statt Treppen (Michi 2026-12-12)
+      const L=document.createElement('canvas'); L.width=MW*8; L.height=MH*8; const lc=L.getContext('2d'); lc.lineCap='round'; lc.lineJoin='round'; lc.strokeStyle='#000';
+      if(k==='wasser'){ for(let i=0;i<MW*MH;i++) if(tile[i]===2 && !riverTile(i)) lc.fillRect((i%MW)*8,((i/MW)|0)*8,8,8);
+        if(G.riverOn){ lc.lineWidth=3.3*8; lc.beginPath(); for(let y=-1;y<=MH+1;y+=0.5){ const x=29+Math.sin(y*0.22)*4+Math.sin(y*0.07)*3+0.5; y<0?lc.moveTo(x*8,y*8):lc.lineTo(x*8,y*8); } lc.stroke(); } }
+      else { lc.lineWidth=1.5*8; for(const [x0,y0,x1,y1] of G.roadLines||[]){ lc.beginPath(); lc.moveTo((x0+0.5)*8,(y0+0.5)*8); lc.lineTo((x1+0.5)*8,(y1+0.5)*8); lc.stroke(); } }
+      src=L; }
     if(!any) continue;
     tc.globalCompositeOperation='source-over'; tc.clearRect(0,0,W,H); tc.fillStyle=tc.createPattern(sc,'repeat'); tc.fillRect(0,0,W,H);
-    if(k!=='gras'){ tc.globalCompositeOperation='destination-in'; tc.imageSmoothingEnabled=true; tc.drawImage(mk,0,0,W,H); }
+    if(k!=='gras'){ tc.globalCompositeOperation='destination-in'; tc.imageSmoothingEnabled=true; tc.drawImage(src,0,0,W,H); }
     g.drawImage(tmp,0,0); }
   // Ruinenblöcke etwas dunkler (man kommt nicht durch)
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(tile[ti(x,y)]===3){ g.fillStyle='rgba(20,24,18,.28)'; g.fillRect(x*T,y*T,T,T); }
