@@ -41,7 +41,7 @@
   #btns button{background:#2f3a27;border:1px solid #5d6c48;color:var(--ink);border-radius:9px;padding:7px 10px;font:600 14px system-ui;cursor:pointer}
   #btns button:disabled{opacity:.4}
   #btns button.hot{background:#6b4f15;border-color:var(--gold)}
-  #toast{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:#000c;border:1px solid var(--gold);padding:7px 14px;border-radius:12px;font-weight:600;display:none;max-width:90vw;text-align:center;pointer-events:none}
+  #toast{position:fixed;left:50%;top:27%;transform:translateX(-50%);background:#000c;border:1px solid var(--gold);padding:7px 14px;border-radius:12px;font-weight:600;display:none;max-width:90vw;text-align:center;pointer-events:none}
   #goal{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 44px);max-width:calc(100vw - 130px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;pointer-events:none}
   #goal b{color:var(--gold)}
   .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10}
@@ -362,7 +362,7 @@ function addUnit(type, x, y, team, extra){
   G.units.push(u); return u;
 }
 function freeSpot(cx, cy, rad){
-  for(let k=0;k<200;k++){ const x=Math.round(cx+rr(-rad,rad)), y=Math.round(cy+rr(-rad,rad)); if(walkable(x,y) && dist(x,y,8,31)>12) return [x*T+T/2, y*T+T/2]; }
+  for(let k=0;k<200;k++){ const x=Math.round(cx+rr(-rad,rad)), y=Math.round(cy+rr(-rad,rad)); if(walkable(x,y) && !houseM[ti(x,y)] && dist(x,y,8,31)>12) return [x*T+T/2, y*T+T/2]; }
   return null; }
 function setupMission(P){
   P = P || PROV[1];
@@ -373,11 +373,12 @@ function setupMission(P){
   for(let k=0;k<(P.map.trees||70);k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
     if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5) addNode('holz',x,y,60); }
   [[3,25],[4,26],[2,27],[3,36],[4,37],[15,36],[16,37]].forEach(([x,y])=>addNode('holz',x,y,60));
+  if(!G.houses) G.houses=[]; placeHouse('tankstelle');
   // Herden: jede Gruppe [Art, Anzahl] an einem eigenen Weideplatz
   const spots = [[22,30],[40,32],[20,12],[44,14],[52,30],[33,6],[52,8],[28,22]];
   (P.herds||[]).forEach(([type,n],i)=>{ const [hx,hy]=spots[(i*3+P.seed)%spots.length];
     for(let k=0;k<n;k++){ const q=freeSpot(hx,hy,3); if(q) addUnit(type, ...q, 2); } });
-  G.cave = cave; addDeco();
+  G.cave = cave; addDeco(); G.houses.forEach(addHouseLoot);
   centerOn(cave.x+120, cave.y-40);
 }
 
@@ -659,7 +660,7 @@ const fmtT = t => Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // ================== Kamera und Zeichnen ==================
 const cv = document.getElementById('game'), cx = cv.getContext('2d');
 const mini = document.getElementById('mini'), mx = mini.getContext('2d');
-const cam = {x:0, y:0, z: IS_PHONE ? 1.05 : 1.4};
+const cam = {x:0, y:0, z: IS_PHONE ? 1.5 : 1.7};
 let VW=0, VH=0, BARH=80;
 function resize(){
   VW = innerWidth; VH = innerHeight; cv.width = VW*DPR; cv.height = VH*DPR; cv.style.width=VW+'px'; cv.style.height=VH+'px';
@@ -730,9 +731,9 @@ const COL = {
 };
 // Gemalte Dinos (Michis Gemini-Bogen): fig-<typ>.webp, Anker = Füße; [ankerX, höhe, breite]
 const DFIG_A = {raptor:[80,99,149], dreihorn:[95,99,162], langhals:[75,144,152], raptor_s:[81,116,150], dreihorn_s:[98,130,161], langhals_s:[75,144,152]};
-const DFIG_K = {raptor:44/149, dreihorn:56/162, langhals:60/152};
+const DFIG_K = {raptor:60/149, dreihorn:76/162, langhals:84/152};
 const DFIG_IMG = {}; for(const k in DFIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; DFIG_IMG[k]=im; }
-function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-30; return e.y-e.r*1.6-6; }
+function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-44; return e.y-e.r*1.6-6; }
 function drawDino(c, u){
   const im = DFIG_IMG[u.type];
   if(im && im.complete && im.naturalWidth){ const [ax,h,w]=DFIG_A[u.type], k=DFIG_K[U[u.type].dino];
@@ -786,7 +787,7 @@ function rider(c,x,y,bow){ c.fillStyle='#d9a877'; c.beginPath(); c.arc(x,y-7,2.6
 // Gemalte Menschen (Michis Gemini-Bogen, schräg von oben): fig-<art>-<ruhe|angriff>.webp, Anker = Füße
 const FIG_A = {'faust-ruhe':[24,104],'speer-ruhe':[26,113],'bogen-ruhe':[25,104],'faengerin-ruhe':[26,103],'faust-angriff':[30,95],'speer-angriff':[38,93],'bogen-angriff':[29,112],'faengerin-angriff':[29,94]};
 const FIG_IMG = {}; for(const k in FIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; FIG_IMG[k]=im; }
-const FIG_K = 0.29;
+const FIG_K = 0.41;   // Michi 2026-12-12: näher dran
 function drawHuman(c,u){
   const art = u.gfx || (u.type==='sammler'?'faust':u.type), atk = u.atkT>0 || (u.order.t==='catch' && u.catchT);
   const key = art+'-'+(atk?'angriff':'ruhe'), im = FIG_IMG[key];
@@ -854,7 +855,7 @@ const OBJ_IMG = {}; for(const k of ['busch','farn','fels','hoehle','auto','windr
 function drawObj(c, k, x, yb, w, flip){ const im=OBJ_IMG[k]; if(!im || !im.complete || !im.naturalWidth) return false; const h=w*im.naturalHeight/im.naturalWidth;
   if(flip){ c.save(); c.translate(x,0); c.scale(-1,1); c.drawImage(im,-w/2,yb-h,w,h); c.restore(); } else c.drawImage(im,x-w/2,yb-h,w,h); return true; }
 function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.random, D=(k,x,y,w)=>G.deco.push({kind:'deco',k,x,y,w,flip:R()<0.5, loot:['auto','mauer','windrad'].includes(k), searched:false});
-  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)], near=dist(x,y,7,30)<9;
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)], near=dist(x,y,7,30)<9 || G.houses.some(h=>x>=h.tx-1&&x<=h.tx+h.w&&y>=h.ty-1&&y<=h.ty+h.h+2);
     if(v===6 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===6) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===6)) D('fels',(x+1)*T,(y+2)*T,62+R()*10);
     if(v===3 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===3) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===3)) D('mauer',(x+1)*T,(y+2)*T,70);
     if(v===1 && !near && R()<0.018) D('auto',x*T+T/2,y*T+T*0.8,48); }
@@ -865,14 +866,17 @@ function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.rando
 const LOOT_ITEMS = ['eisenspeer','langbogen','leder','schrott','beutel','verband','stiefel','wurfnetz'];
 function rollLoot(d){ const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
   const add=(k,n)=>{ L.res[k]=(L.res[k]||0)+n; got.push('+'+n+' '+{A:'Rohstoffe',W:'Werkmaterial',H:'Baustoffe'}[k]); };
+  if(d.k==='kiste'){ add('W',ri(2,4)); if(R()<0.5) add('A',ri(2,4)); if(R()<0.35){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
+  if(d.k==='zapfsaeule'){ add('A',ri(2,4)); add('W',1); }
   if(d.k==='auto'){ add('A',ri(3,6)); if(R()<0.5) add('W',ri(1,2)); }
   if(d.k==='mauer'){ add('H',ri(15,30)); if(R()<0.5) add('A',ri(2,4)); }
   if(d.k==='windrad'){ add('W',ri(2,4)); add('A',ri(3,5)); if(R()<0.6){ L.rp+=2; got.push('+2 Forschung (alte Technik)'); } }
   if(R()<0.45){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); }
   return got; }
 function drawNode(c,n){
-  if(n.kind==='deco'){ if(n.loot&&n.searched){ c.save(); c.globalAlpha=0.55; drawObj(c,n.k,n.x,n.y,n.w,n.flip); c.restore(); return; }
-    drawObj(c,n.k,n.x,n.y,n.w,n.flip);
+  if(n.kind==='deco'){ const dd=()=> n.k==='kiste'?drawKiste(c,n) : n.k==='zapfsaeule'?drawZapf(c,n) : drawObj(c,n.k,n.x,n.y,n.w,n.flip);
+    if(n.loot&&n.searched){ c.save(); c.globalAlpha=0.55; dd(); c.restore(); return; }
+    dd();
     if(n.loot){ const t=G.t*3+n.x; c.save(); c.globalAlpha=0.65+0.35*Math.sin(t); c.font='14px system-ui'; c.textAlign='center'; c.fillText('🔍',n.x,n.y-n.w*0.55-4+Math.sin(t)*2); c.restore(); }
     if(n.prog){ c.strokeStyle='#39ff14'; c.lineWidth=3; c.beginPath(); c.arc(n.x,n.y-n.w*0.3,n.w*0.4,-1.57,-1.57+6.283*n.prog); c.stroke(); }
     return; }
@@ -894,6 +898,7 @@ function render(){
   // Nur den sichtbaren Ausschnitt des Geländes kopieren
   const sx=Math.max(0,cam.x), sy=Math.max(0,cam.y), sw=Math.min(W-sx, VW/cam.z+2), sh=Math.min(H-sy, VH/cam.z+2);
   cx.imageSmoothingEnabled = true; cx.drawImage(ground, sx,sy,sw,sh, sx,sy,sw,sh);
+  for(const h of G.houses||[]) drawHouseFloor(cx,h);
   // Platzierungsvorschau
   if(G.placing && G.hover){ const d=B[G.placing]; const [tx,ty]=G.hover; const ok=canPlace(G.placing,tx,ty);
     cx.fillStyle= ok?'rgba(90,220,90,.35)':'rgba(230,60,60,.35)'; cx.fillRect(tx*T,ty*T,d.w*T,d.h*T); cx.strokeStyle=ok?'#9f9':'#f99'; cx.strokeRect(tx*T,ty*T,d.w*T,d.h*T); }
@@ -916,7 +921,7 @@ function render(){
   for(const n of G.nodes) if(n.amount>0 && inView(n.x,n.y,40)) list.push(n);
   for(const b of G.blds) if(alive(b) && inView(b.x,b.y,120)) list.push(b);
   for(const d of G.deco||[]) if(inView(d.x,d.y,120)) list.push(d);
-  for(const u of G.units) if(alive(u) && inView(u.x,u.y,60)) list.push(u);
+  for(const u of G.units) if(alive(u) && inView(u.x,u.y,60) && seesU(u)) list.push(u);
   list.sort((a,b)=>(a.kind==='bld'?(a.ty+a.h)*T-4:a.y)-(b.kind==='bld'?(b.ty+b.h)*T-4:b.y));
   // Auswahlringe
   for(const u of G.sel){ if(!alive(u)) continue; cx.strokeStyle='#ffe27a'; cx.lineWidth=2/cam.z+0.5;
@@ -934,6 +939,8 @@ function render(){
       if(e.order.t==='catch' && e.catchT){ cx.strokeStyle='#ffe27a'; cx.lineWidth=3; cx.beginPath(); cx.arc(e.order.target.x, e.order.target.y-10, e.order.target.r+8, -1.57, -1.57+6.283*e.catchT/3); cx.stroke(); }
     } else if(e.kind==='bld') drawBld(cx,e); else drawNode(cx,e);
   }
+  cx.imageSmoothingEnabled=true; cx.drawImage(fogCv,0,0,W,H);
+  for(const h of G.houses||[]) if(!houseOpen(h) && houseSeen(h)) drawHouseRoof(cx,h);
   for(const s of G.shots){ cx.fillStyle=s.col; cx.beginPath(); cx.arc(s.x,s.y,2.5,0,7); cx.fill(); }
   cx.textAlign='center'; cx.font='bold 13px system-ui';
   for(const f of G.fx){ cx.globalAlpha=Math.min(1,f.t); cx.fillStyle=f.col; cx.fillText(f.txt, f.x, f.y-(1.2-f.t)*20); } cx.globalAlpha=1;
@@ -943,7 +950,8 @@ function render(){
   mx.setTransform(1,0,0,1,0,0); mx.imageSmoothingEnabled=false; mx.drawImage(G.miniBase,0,0,mini.width,mini.height);
   const fxm=mini.width/W, fym=mini.height/H;
   for(const b of G.blds) if(alive(b)){ mx.fillStyle=b.team===0?'#6af':'#f43'; mx.fillRect(b.tx*T*fxm,b.ty*T*fym,b.w*T*fxm,b.h*T*fym); }
-  for(const u of G.units) if(alive(u)){ mx.fillStyle=u.team===0?'#8cf':u.team===1?'#f54':'#fd6'; mx.fillRect(u.x*fxm-1.5,u.y*fym-1.5,3,3); }
+  mx.imageSmoothingEnabled=true; mx.drawImage(fogCv,0,0,mini.width,mini.height);
+  for(const u of G.units) if(alive(u) && seesU(u)){ mx.fillStyle=u.team===0?'#8cf':u.team===1?'#f54':'#fd6'; mx.fillRect(u.x*fxm-1.5,u.y*fym-1.5,3,3); }
   mx.strokeStyle='#fff'; mx.lineWidth=2; mx.strokeRect(cam.x*fxm, cam.y*fym, VW/cam.z*fxm, (VH-BARH)/cam.z*fym);
 }
 
@@ -969,7 +977,8 @@ document.addEventListener('gesturestart', e=>e.preventDefault());
 
 function pickAt(wx, wy){
   let best=null, bd=1e9; const tol = 10/cam.z + 4;
-  for(const u of G.units){ if(!alive(u)) continue; const hy = U[u.type].dino==='langhals'? u.y-14 : u.y-u.r*0.6; const d=dist(wx,wy,u.x,hy); if(d < u.r+tol && d<bd){ bd=d; best=u; } }
+  { const x=Math.floor(wx/T), y=Math.floor(wy/T); const u=occAt(x,y) || occAt(x,y+1); if(u && seesU(u)) return u; }
+  for(const u of G.units){ if(!alive(u)||!seesU(u)) continue; const hy = U[u.type].dino==='langhals'? u.y-14 : u.y-u.r*0.6; const d=dist(wx,wy,u.x,hy); if(d < u.r+tol && d<bd){ bd=d; best=u; } }
   if(best) return best;
   for(const b of G.blds){ if(!alive(b)) continue; if(wx>=b.tx*T-4&&wx<=(b.tx+b.w)*T+4&&wy>=b.ty*T-(b.type==='mast'||b.type==='turm'?40:4)&&wy<=(b.ty+b.h)*T+4) return b; }
   for(const n of G.nodes){ if(n.amount<=0||n.kind==='holz') continue; if(dist(wx,wy,n.x,n.y-6) < 14+tol) return n; }
@@ -1028,7 +1037,7 @@ function updateUI(){
         if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
       if(!adj(me,tg) && !(inRange(me,tg) && !(me.type==='faengerin'&&isHuman(me)))) walk();
     } else if(tg && tg.kind==='deco'){ const c=Math.round(me.zeMax*ACT_PCT.search);
-      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
+      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
       if(!tg.searched){ if(!isHuman(me)) info+=' · nur Menschen können suchen'; else if(nearObj(me,tg)) btn(`🔍 Durchsuchen · ${c} ZE`, ()=>doSearch(me,tg), {dis:me.ze<c, hot:true}); else walk(); }
     } else if(tg && tg.kind==='beeren'){ info += `<br>Ziel: <b>Beerenbusch</b> · noch ${tg.amount} Lockfrüchte`;
       if(me.type==='faengerin'&&isHuman(me)){ if(nearObj(me,tg)) btn('🍎 Lockfrucht pflücken · 8 ZE', ()=>doPick(me,tg), {dis:me.ze<8||tg.amount<=0}); else walk(); } else info+=' · nur wer ein Lasso trägt, pflückt Lockfrüchte'; }
@@ -1038,6 +1047,55 @@ function updateUI(){
   const left = G.units.some(o=>alive(o)&&o.team===0&&o.ze>=ZE_ORTH*2);
   btn('👤 Nächste', nextReady); btn('⛺', ()=>centerOn(G.cave.x,G.cave.y)); btn('⏭ Zug beenden', endPlayerTurn, {hot:!left});
 }
+// ================== Sichtweite (Nebel wie bei UFO) und begehbare Gebäude ==================
+const vis = new Uint8Array(MW*MH), seenT = new Uint8Array(MW*MH), houseM = new Uint8Array(MW*MH); // houseM: 1 Boden, 2 Wand
+const fogCv = document.createElement('canvas'); fogCv.width=MW; fogCv.height=MH; const fogX = fogCv.getContext('2d'); const fogImg = fogX.createImageData(MW,MH);
+const opaque = (x,y) => !inMap(x,y) || houseM[ti(x,y)]===2 || tile[ti(x,y)]===6 || tile[ti(x,y)]===3 || (block[ti(x,y)] && !houseM[ti(x,y)]);
+function sightT(u){ return U[u.type].dino==='langhals' ? 11 : U[u.type].dino ? 9 : 10; }
+function losT(x0,y0,x1,y1){ const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0)); for(let k=1;k<n;k++){ const x=Math.round(x0+(x1-x0)*k/n), y=Math.round(y0+(y1-y0)*k/n); if(opaque(x,y)) return false; } return true; }
+function updateVis(){
+  vis.fill(0);
+  for(const u of G.units){ if(!alive(u)||u.team!==0) continue; const r=sightT(u), r2=r*r;
+    for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){ if(dx*dx+dy*dy>r2) continue; const x=u.tx+dx, y=u.ty+dy; if(!inMap(x,y)) continue; const i=ti(x,y);
+      if(vis[i]) continue; if(losT(u.tx,u.ty,x,y)){ vis[i]=1; seenT[i]=1; } } }
+  const d=fogImg.data; for(let i=0;i<MW*MH;i++){ d[i*4]=6; d[i*4+1]=10; d[i*4+2]=6; d[i*4+3] = vis[i]?0 : seenT[i]?120 : 238; }
+  fogX.putImageData(fogImg,0,0); G.visDirty=false; }
+const seesU = e => e.team===0 || vis[ti(e.tx,e.ty)];
+// ---- Tankstelle: Wände, Tür, Kisten. Das Dach verschwindet, wenn jemand drin ist.
+const HOUSE_T = {tankstelle:{name:'Alte Tankstelle', w:7, h:5}};
+function placeHouse(type){ const H=HOUSE_T[type];
+  for(let k=0;k<400;k++){ const x=Math.floor(rr(14,MW-H.w-2)), y=Math.floor(rr(3,MH-H.h-3)); if(dist(x,y,9,30)<12) continue; let ok=true;
+    for(let j=-1;j<=H.h+1&&ok;j++) for(let i=-1;i<=H.w&&ok;i++){ const X=x+i,Y=y+j; if(!inMap(X,Y)||block[ti(X,Y)]||![0,1,5].includes(tile[ti(X,Y)])) ok=false; }
+    if(!ok || G.nodes.some(n=>n.tx>=x-1&&n.tx<=x+H.w&&n.ty>=y-1&&n.ty<=y+H.h+1)) continue;
+    const h={type, tx:x, ty:y, w:H.w, h:H.h, door:[x+Math.floor(H.w/2), y+H.h-1]};
+    for(let j=0;j<H.h;j++) for(let i=0;i<H.w;i++){ const X=x+i,Y=y+j, edge=i===0||j===0||i===H.w-1||j===H.h-1; const door = X===h.door[0]&&Y===h.door[1];
+      houseM[ti(X,Y)] = edge&&!door ? 2 : 1; if(edge&&!door) block[ti(X,Y)]=1; if(tile[ti(X,Y)]===5) setT(X,Y,0); }
+    // Innenwand mit Durchgang: Verkaufsraum links, Werkstatt rechts
+    const iw=x+4; for(let j=1;j<H.h-1;j++) if(j!==2){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
+    G.houses.push(h); return h; }
+  return null; }
+function addHouseLoot(h){ const K=(x,y)=>G.deco.push({kind:'deco',k:'kiste',x:x*T+T/2,y:y*T+T*0.85,w:26,flip:false,loot:true,searched:false,inside:h});
+  K(h.tx+1,h.ty+1); K(h.tx+5,h.ty+1); K(h.tx+5,h.ty+3); K(h.tx+1,h.ty+3);
+  G.deco.push({kind:'deco',k:'zapfsaeule',x:(h.tx+2)*T,y:(h.ty+h.h+1)*T+T*0.6,w:22,flip:false,loot:true,searched:false});
+  G.deco.push({kind:'deco',k:'zapfsaeule',x:(h.tx+5)*T,y:(h.ty+h.h+1)*T+T*0.6,w:22,flip:false,loot:true,searched:false}); }
+const houseSeen = h => { for(let i=0;i<h.w;i++) for(let j=0;j<h.h;j++) if(seenT[ti(h.tx+i,h.ty+j)]) return true; return false; };
+const houseOpen = h => G.units.some(u=>alive(u)&&u.team===0&&u.tx>=h.tx&&u.tx<h.tx+h.w&&u.ty>=h.ty&&u.ty<h.ty+h.h);
+function drawHouseFloor(c,h){ // Boden und Wände (von schräg oben)
+  for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; const v=houseM[ti(X,Y)];
+    if(v===1){ c.fillStyle=(i+j)%2?'#8d8a80':'#9a978c'; c.fillRect(X*T,Y*T,T,T); c.strokeStyle='rgba(0,0,0,.12)'; c.strokeRect(X*T+.5,Y*T+.5,T-1,T-1); } }
+  for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; if(houseM[ti(X,Y)]!==2) continue;
+    c.fillStyle='#5c564c'; c.fillRect(X*T,Y*T-10,T,T+10); c.fillStyle='#b9b2a2'; c.fillRect(X*T,Y*T-10,T,8);
+    c.fillStyle='rgba(60,110,40,.5)'; if((X*7+Y*3)%5===0){ c.beginPath(); c.arc(X*T+T/2,Y*T+T-6,7,0,7); c.fill(); } }
+  const [dx,dy]=h.door; c.fillStyle='#3a2a1a'; c.fillRect(dx*T+3,dy*T+T-6,T-6,4); }
+function drawHouseRoof(c,h){ const x=h.tx*T-6, y=h.ty*T-22, w=h.w*T+12, hh=h.h*T+10;
+  c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(x+8,y+hh-4,w,14);
+  c.fillStyle='#6d6a62'; c.fillRect(x,y,w,hh); c.fillStyle='#7d7a70'; for(let k=0;k<w;k+=16) c.fillRect(x+k,y,8,hh);
+  c.fillStyle='#4a4741'; c.fillRect(x,y+hh-12,w,12); c.fillStyle='rgba(70,120,40,.55)'; c.beginPath(); c.arc(x+30,y+20,16,0,7); c.arc(x+w-40,y+hh-30,20,0,7); c.fill();
+  c.font='bold 15px Bungee, system-ui'; c.textAlign='center'; c.fillStyle='#39ff14'; c.shadowColor='#39ff14'; c.shadowBlur=8; c.fillText('TANKSTELLE',x+w/2,y+hh/2+5); c.shadowBlur=0;
+  c.font='10px system-ui'; c.fillStyle='#ddd'; c.fillText('Tür unten · reingehen = Dach weg',x+w/2,y+hh/2+20); }
+function drawKiste(c,n){ const x=n.x, y=n.y; c.fillStyle='#6a4a26'; c.fillRect(x-11,y-16,22,16); c.fillStyle='#8a6232'; c.fillRect(x-11,y-20,22,5); c.strokeStyle='#3a2612'; c.lineWidth=1.5; c.strokeRect(x-11,y-20,22,20); c.beginPath(); c.moveTo(x-11,y-16); c.lineTo(x+11,y); c.stroke(); }
+function drawZapf(c,n){ const x=n.x, y=n.y; c.fillStyle='#8a2a20'; c.fillRect(x-7,y-30,14,30); c.fillStyle='#ddd'; c.fillRect(x-5,y-26,10,7); c.fillStyle='#333'; c.fillRect(x+7,y-20,3,14); c.fillStyle='rgba(60,110,40,.6)'; c.beginPath(); c.arc(x-6,y-2,5,0,7); c.fill(); }
+
 // ================== Rundenkampf wie UFO (Michi 2026-12-12) ==================
 // Jede Figur hat Zeiteinheiten (ZE). Laufen, Angreifen, Fangen und Suchen kosten ZE.
 // Erst ziehen alle eigenen Figuren, dann „Zug beenden“, dann ziehen die wilden Dinos.
@@ -1069,7 +1127,7 @@ function startMove(u, path, spd){ if(!path.length) return; u.mv=path.map(([x,y])
 function moveAlong(u, dt){
   const [px,py,x,y]=u.mv[0], d=dist(u.x,u.y,px,py), sp=u.mvSpd*T*dt;
   u.moving=true; face(u,px); u.step+=dt*8;
-  if(d<=sp){ u.x=px; u.y=py; u.tx=x; u.ty=y; u.mv.shift(); onStep(u); if(!u.mv || !u.mv.length){ u.mv=null; if(u.afterMv){ const f=u.afterMv; u.afterMv=null; f(); } } }
+  if(d<=sp){ u.x=px; u.y=py; u.tx=x; u.ty=y; u.mv.shift(); if(u.team===0) updateVis(); onStep(u); if(!u.mv || !u.mv.length){ u.mv=null; if(u.afterMv){ const f=u.afterMv; u.afterMv=null; f(); } } }
   else { u.x+=(px-u.x)/d*sp; u.y+=(py-u.y)/d*sp; } }
 const tDist = (a,b) => Math.hypot(a.tx-b.tx, a.ty-b.ty);
 const adj = (a,b) => Math.max(Math.abs(a.tx-b.tx), Math.abs(a.ty-b.ty)) <= 1;
@@ -1105,11 +1163,11 @@ function panicCheck(e, fell){ // Mut: Freunde in der Nähe können in Panik gera
 function onStep(u){ // Reaktion: wer noch ZE übrig hat, kann einen anstürmenden Dino zuerst treffen
   if(u.team===0 || !u.angry) return;
   for(const o of G.units){ if(!alive(u)) return; if(!alive(o)||o.team!==0||o.panicNow||(o.reacted||{})[u.id]) continue;
-    if(o.ze < atkCost(o) || !inRange(o,u)) continue; o.reacted=o.reacted||{}; o.reacted[u.id]=1;
+    if(o.ze < atkCost(o) || !vis[ti(u.tx,u.ty)] || !inRange(o,u)) continue; o.reacted=o.reacted||{}; o.reacted[u.id]=1;
     const re = o.v ? o.v.re : 35; if(Math.random()*100 < re){ strike(o,u,true); addXp(o,'re',0.5); if(!alive(u)){ u.mv=null; u.afterMv=null; } } } }
 // ---- Zugwechsel
 function startPlayerTurn(){
-  G.turn++; G.phase='player';
+  G.turn++; G.phase='player'; G.visDirty=true;
   for(const u of G.units){ if(!alive(u)||u.team!==0) continue; u.panicNow=u.panic; u.panic=false; u.ze = u.panicNow ? Math.round(u.zeMax/2) : u.zeMax; u.reacted={};
     if(u.regen && u.hp<u.max) u.hp=Math.min(u.max,u.hp+u.regen*6); }
   const first = G.units.find(u=>alive(u)&&u.team===0&&isHuman(u)); if(G.turn>1){ toast('Zug '+G.turn+': Ihr seid dran!',2); }
@@ -1159,7 +1217,7 @@ function nearObj(u, n){ const ox = n.x, oy = n.kind==='deco' ? n.y-T*0.4 : n.y; 
 function doAttack(a,e){ if(a.ze<atkCost(a)) return toast('Zu wenig Zeiteinheiten.',2); strike(a,e); G.reachDirty=true; }
 function doCatch(a,e){ const c=atkCost(a)>0?Math.round(a.zeMax*ACT_PCT.catch):0; if(a.ze<c) return toast('Zu wenig Zeiteinheiten.',2); if(!a.lures) return toast('Keine Lockfrucht mehr! Pflück neue an einem Beerenbusch.',3);
   a.ze-=c; a.lures--; a.atkT=0.6; face(a,e.x); const ch=catchChance(a,e);
-  if(Math.random()*100 < ch){ e.team=0; e.caught=true; e.angry=false; e.zeMax=DZE[U[e.type].dino]; e.ze=0; e.reacted={}; G.caught++; addXp(a,'tk',2);
+  if(Math.random()*100 < ch){ e.team=0; e.caught=true; e.angry=false; e.zeMax=DZE[U[e.type].dino]; e.ze=0; e.reacted={}; G.caught++; addXp(a,'tk',2); G.visDirty=true;
     fx(e.x,e.y-34,'Gezähmt!','#ffe27a'); toast('Ein '+U[e.type].name+' gehört jetzt zur Sippe! Bring ihn zum grünen Kreis.',3); }
   else { fx(e.x,e.y-34,'entwischt!','#ccc'); addXp(a,'tk',0.5); if(U[e.type].dino==='dreihorn' && Math.random()<0.4){ e.angry=true; e.hurtBy=a; fx(e.x,e.y-48,'wütend!','#ff6a4a'); } }
   G.reachDirty=true; }
@@ -1187,7 +1245,7 @@ function loop(now){
 function simulate(dt){
   G.t += dt;
   for(const u of G.units){ u.moving=false; if(u.lunge>0) u.lunge-=dt; if(u.atkT>0) u.atkT-=dt; }
-  turnUpdate(dt); stepShots(dt);
+  if(G.visDirty) updateVis(); turnUpdate(dt); stepShots(dt);
   for(const f of G.fx) f.t -= dt; G.fx = G.fx.filter(f=>f.t>0);
   if(G.mark) G.mark.t -= dt;
   stepGoals();
@@ -1463,8 +1521,8 @@ function drawTeam(){
 }
 document.getElementById('teamBack').onclick = ()=>{ document.getElementById('teamM').style.display='none'; };
 function resetMission(){
-  tile.fill(0); block.fill(0);
-  Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null, phase:'player', turn:0, eq:[], plan:null, target:null, reachU:null, wait:0, reachDirty:false});
+  tile.fill(0); block.fill(0); houseM.fill(0); seenT.fill(0); vis.fill(0);
+  Object.assign(G, {t:0, paused:false, over:false, units:[], blds:[], nodes:[], shots:[], fx:[], sel:[], placing:null, buildMenu:false, goal:0, caught:0, huntAt:0, waveN:0, mark:null, started:false, loseWhy:null, phase:'player', turn:0, eq:[], houses:[], plan:null, target:null, reachU:null, wait:0, reachDirty:false});
 }
 document.getElementById('goBtn').onclick = ()=>{
   if(!teamHasCatcher()) return;
