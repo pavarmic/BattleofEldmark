@@ -785,15 +785,16 @@ function eye(c,x,y,u){ if(u.masked){ c.fillStyle='#232326'; c.beginPath(); c.ell
 function rider(c,x,y,bow){ c.fillStyle='#d9a877'; c.beginPath(); c.arc(x,y-7,2.6,0,7); c.fill(); c.fillStyle='#3d5f8a'; c.fillRect(x-2.5,y-5,5,5);
   c.strokeStyle='#ddd'; c.lineWidth=1; c.beginPath(); if(bow){ c.arc(x+3,y-4,4,-1.2,1.2); } else { c.moveTo(x+1,y-3); c.lineTo(x+12,y-9); } c.stroke(); }
 // Gemalte Menschen (Michis Gemini-Bogen, schräg von oben): fig-<art>-<ruhe|angriff>.webp, Anker = Füße
-const FIG_A = {'faust-ruhe':[24,104],'speer-ruhe':[26,113],'bogen-ruhe':[25,104],'faengerin-ruhe':[26,103],'faust-angriff':[30,95],'speer-angriff':[38,93],'bogen-angriff':[29,112],'faengerin-angriff':[29,94]};
+const FIG_A = {'faust-ruhe':[24,104],'speer-ruhe':[26,113],'bogen-ruhe':[25,104],'faengerin-ruhe':[26,103],'faust-angriff':[30,95],'speer-angriff':[38,93],'bogen-angriff':[29,112],'faengerin-angriff':[29,94],
+  'faust-knien':[31,80],'speer-knien':[41,80],'bogen-knien':[25,80],'faengerin-knien':[28,80],'faust-liegen':[49,44],'speer-liegen':[54,54],'bogen-liegen':[48,46],'faengerin-liegen':[52,49]};
 const FIG_IMG = {}; for(const k in FIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; FIG_IMG[k]=im; }
 const FIG_K = 0.41;   // Michi 2026-12-12: näher dran
 function drawHuman(c,u){
   const art = u.gfx || (u.type==='sammler'?'faust':u.type), atk = u.atkT>0 || (u.order.t==='catch' && u.catchT);
-  const key = art+'-'+(atk?'angriff':'ruhe'), im = FIG_IMG[key];
+  let key = art+'-'+(atk?'angriff':'ruhe'); if(u.pose && FIG_A[art+'-'+u.pose] && imgOk(FIG_IMG[art+'-'+u.pose])) key = art+'-'+u.pose; const im = FIG_IMG[key], own = key.endsWith(u.pose||'#');
   if(im && im.complete && im.naturalWidth){ const [ax,h]=FIG_A[key], w=im.naturalWidth;
     const bob = u.moving ? Math.abs(Math.sin(u.step*2))*1.6 : 0;
-    const py = u.pose==='knien' ? 0.7 : u.pose==='liegen' ? 0.42 : 1, px = u.pose==='liegen' ? 1.25 : 1;
+    const py = own ? 1 : u.pose==='knien' ? 0.7 : u.pose==='liegen' ? 0.42 : 1, px = !own && u.pose==='liegen' ? 1.25 : 1;
     c.save(); c.translate(u.x,u.y+4-bob); c.scale(u.face*FIG_K*px, FIG_K*py); c.drawImage(im,-ax,-h,w,h); c.restore();
     if(art==='faengerin' && u.lures){ c.fillStyle='#e0402a'; for(let i=0;i<u.lures;i++){ c.beginPath(); c.arc(u.x-9*u.face,u.y-24+i*4,1.8,0,7); c.fill(); } }
     if(u.carry){ c.fillStyle = u.carryK==='B'?'#5a4aa8':u.carryK==='H'?'#8a5a2a':'#f0a020'; c.beginPath(); c.arc(u.x-6*u.face,u.y-16,3,0,7); c.fill(); }
