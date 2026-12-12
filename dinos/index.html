@@ -373,7 +373,7 @@ function setupMission(P){
   for(let k=0;k<(P.map.trees||70);k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
     if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5) addNode('holz',x,y,60); }
   [[3,25],[4,26],[2,27],[3,36],[4,37],[15,36],[16,37]].forEach(([x,y])=>addNode('holz',x,y,60));
-  if(!G.houses) G.houses=[]; placeHouse('tankstelle');
+  if(!G.houses) G.houses=[]; placeHouse('tankstelle'); placeHouse('bauernhaus');
   // Herden: jede Gruppe [Art, Anzahl] an einem eigenen Weideplatz
   const spots = [[22,30],[40,32],[20,12],[44,14],[52,30],[33,6],[52,8],[28,22]];
   (P.herds||[]).forEach(([type,n],i)=>{ const [hx,hy]=spots[(i*3+P.seed)%spots.length];
@@ -903,7 +903,7 @@ function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.rando
 }
 // Ruinen durchsuchen (Michi 2026-12-12): Autowracks, Ruinenmauern, Windräder
 const LOOT_ITEMS = ['eisenspeer','langbogen','leder','schrott','beutel','verband','stiefel','wurfnetz'];
-function rollLoot(d){ const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
+function rollLoot(d){ d={k:{schrank:'spind',truhe:'kiste',herd:'regal'}[d.k]||d.k}; const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
   const add=(k,n)=>{ L.res[k]=(L.res[k]||0)+n; got.push('+'+n+' '+{A:'Rohstoffe',W:'Werkmaterial',H:'Baustoffe'}[k]); };
   if(d.k==='kiste'){ add('W',ri(2,4)); if(R()<0.5) add('A',ri(2,4)); if(R()<0.35){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
   if(d.k==='fass'){ add('A',ri(2,4)); if(R()<0.4) add('W',1); }
@@ -1081,7 +1081,7 @@ function updateUI(){
         if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
       if(!adj(me,tg) && !(inRange(me,tg) && !(me.type==='faengerin'&&isHuman(me)))) walk();
     } else if(tg && tg.kind==='deco'){ const c=Math.round(me.zeMax*ACT_PCT.search);
-      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule',fass:'Fässer und Reifen',regal:'Regal',spind:'Spind'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
+      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule',fass:'Fässer und Reifen',regal:'Regal',spind:'Spind',schrank:'Küchenschrank',herd:'Alter Herd',truhe:'Truhe'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
       if(!tg.searched){ if(!isHuman(me)) info+=' · nur Menschen können suchen'; else if(nearObj(me,tg)) btn(`🔍 Durchsuchen · ${c} ZE`, ()=>doSearch(me,tg), {dis:me.ze<c, hot:true}); else walk(); }
     } else if(tg && tg.kind==='beeren'){ info += `<br>Ziel: <b>Beerenbusch</b> · noch ${tg.amount} Lockfrüchte`;
       if(me.type==='faengerin'&&isHuman(me)){ if(nearObj(me,tg)) btn('🍎 Lockfrucht pflücken · 8 ZE', ()=>doPick(me,tg), {dis:me.ze<8||tg.amount<=0}); else walk(); } else info+=' · nur wer ein Lasso trägt, pflückt Lockfrüchte'; }
@@ -1108,36 +1108,40 @@ function updateVis(){
   fogX.putImageData(fogImg,0,0); G.visDirty=false; }
 const seesU = e => e.team===0 || vis[ti(e.tx,e.ty)];
 // ---- Tankstelle: Wände, Tür, Kisten. Das Dach verschwindet, wenn jemand drin ist.
-const HOUSE_T = {tankstelle:{name:'Alte Tankstelle', w:7, h:5}};
+const HOUSE_T = {tankstelle:{name:'Alte Tankstelle', w:7, h:5, gap:2}, bauernhaus:{name:'Altes Bauernhaus', w:7, h:5, gap:3, dy:0.8}};
 function placeHouse(type){ const H=HOUSE_T[type];
   for(let k=0;k<400;k++){ const x=Math.floor(rr(14,MW-H.w-2)), y=Math.floor(rr(3,MH-H.h-3)); if(dist(x,y,9,30)<12) continue; let ok=true;
-    for(let j=-1;j<=H.h+1&&ok;j++) for(let i=-1;i<=H.w&&ok;i++){ const X=x+i,Y=y+j; if(!inMap(X,Y)||block[ti(X,Y)]||![0,1,5].includes(tile[ti(X,Y)])) ok=false; }
+    for(let j=-1;j<=H.h+1&&ok;j++) for(let i=-1;i<=H.w&&ok;i++){ const X=x+i,Y=y+j; if(!inMap(X,Y)||block[ti(X,Y)]||houseM[ti(X,Y)]||![0,1,5].includes(tile[ti(X,Y)])) ok=false; }
+    if(ok && G.houses.some(o=>dist(x,y,o.tx,o.ty)<14)) ok=false;
     if(!ok || G.nodes.some(n=>n.tx>=x-1&&n.tx<=x+H.w&&n.ty>=y-1&&n.ty<=y+H.h+1)) continue;
     const h={type, tx:x, ty:y, w:H.w, h:H.h, door:[x+Math.floor(H.w/2), y+H.h-1]};
     for(let j=0;j<H.h;j++) for(let i=0;i<H.w;i++){ const X=x+i,Y=y+j, edge=i===0||j===0||i===H.w-1||j===H.h-1; const door = X===h.door[0]&&Y===h.door[1];
       houseM[ti(X,Y)] = edge&&!door ? 2 : 1; if(edge&&!door) block[ti(X,Y)]=1; if(tile[ti(X,Y)]===5) setT(X,Y,0); }
     // Innenwand mit Durchgang: Verkaufsraum links, Werkstatt rechts
-    const iw=x+4; for(let j=1;j<H.h-1;j++) if(j!==2){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
+    const iw=x+4; for(let j=1;j<H.h-1;j++) if(j!==H.gap){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
     G.houses.push(h); return h; }
   return null; }
 function addHouseLoot(h){ const D=(k,x,y,w,inside)=>G.deco.push({kind:'deco',k,x:x*T+T/2,y:y*T+T*0.9,w,flip:false,loot:true,searched:false,inside:inside?h:null});
+  if(h.type==='bauernhaus'){ // Möbel sind im Bild gemalt: unsichtbare Suchstellen
+    D('schrank',h.tx+1,h.ty+2,30,1); D('herd',h.tx+2,h.ty+1,30,1); D('truhe',h.tx+5,h.ty+1,30,1); D('truhe',h.tx+6,h.ty+3,30,1); D('fass',h.tx+h.w+1,h.ty+5,40); return; }
   D('kiste',h.tx+1,h.ty+1,30,1); D('regal',h.tx+3,h.ty+1,32,1); D('spind',h.tx+5,h.ty+1,24,1); D('kiste',h.tx+5,h.ty+3,30,1);
   D('zapfsaeule',h.tx+2,h.ty+h.h+1,26); D('zapfsaeule',h.tx+4,h.ty+h.h+1,26); D('fass',h.tx+h.w+1,h.ty+2,44); }
 const houseSeen = h => { for(let i=0;i<h.w;i++) for(let j=0;j<h.h;j++) if(seenT[ti(h.tx+i,h.ty+j)]) return true; return false; };
 const houseOpen = h => G.units.some(u=>alive(u)&&u.team===0&&u.tx>=h.tx&&u.tx<h.tx+h.w&&u.ty>=h.ty&&u.ty<h.ty+h.h);
 // Gemalte Tankstelle (Michis Gemini-Bild): mit Dach / ohne Dach
-const HOUSE_IMG = {}; for(const k of ['zu','offen']){ const im=new Image(); im.src=`img/haus-tankstelle-${k}.webp`; HOUSE_IMG[k]=im; }
+const HOUSE_IMGS = {}; for(const t in HOUSE_T){ HOUSE_IMGS[t]={}; for(const k of ['zu','offen']){ const im=new Image(); im.src=`img/haus-${t}-${k}.webp`; HOUSE_IMGS[t][k]=im; } }
+const HOUSE_IMG = HOUSE_IMGS.tankstelle;
 const imgOk = im => im && im.complete && im.naturalWidth;
-function drawHouseImg(c,h,k){ const im=HOUSE_IMG[k]; const w=(h.w+1.6)*T, hh=w*im.naturalHeight/im.naturalWidth; c.drawImage(im,(h.tx+h.w/2)*T-w/2,(h.ty+h.h)*T+T*0.45-hh,w,hh); }
+function drawHouseImg(c,h,k){ const im=HOUSE_IMGS[h.type][k]; const w=(h.w+1.6)*T, hh=w*im.naturalHeight/im.naturalWidth; c.drawImage(im,(h.tx+h.w/2)*T-w/2,(h.ty+h.h+(HOUSE_T[h.type].dy||0))*T+T*0.45-hh,w,hh); }
 function drawHouseFloor(c,h){ // Boden und Wände (von schräg oben)
-  if(imgOk(HOUSE_IMG.offen) && imgOk(HOUSE_IMG.zu)){ if(houseOpen(h)) drawHouseImg(c,h,'offen'); return; }
+  const HI=HOUSE_IMGS[h.type]; if(imgOk(HI.offen) && imgOk(HI.zu)){ if(houseOpen(h)) drawHouseImg(c,h,'offen'); return; }
   for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; const v=houseM[ti(X,Y)];
     if(v===1){ c.fillStyle=(i+j)%2?'#8d8a80':'#9a978c'; c.fillRect(X*T,Y*T,T,T); c.strokeStyle='rgba(0,0,0,.12)'; c.strokeRect(X*T+.5,Y*T+.5,T-1,T-1); } }
   for(let j=0;j<h.h;j++) for(let i=0;i<h.w;i++){ const X=h.tx+i,Y=h.ty+j; if(houseM[ti(X,Y)]!==2) continue;
     c.fillStyle='#5c564c'; c.fillRect(X*T,Y*T-10,T,T+10); c.fillStyle='#b9b2a2'; c.fillRect(X*T,Y*T-10,T,8);
     c.fillStyle='rgba(60,110,40,.5)'; if((X*7+Y*3)%5===0){ c.beginPath(); c.arc(X*T+T/2,Y*T+T-6,7,0,7); c.fill(); } }
   const [dx,dy]=h.door; c.fillStyle='#3a2a1a'; c.fillRect(dx*T+3,dy*T+T-6,T-6,4); }
-function drawHouseRoof(c,h){ if(imgOk(HOUSE_IMG.zu) && imgOk(HOUSE_IMG.offen)) return drawHouseImg(c,h,'zu');
+function drawHouseRoof(c,h){ const HI=HOUSE_IMGS[h.type]; if(imgOk(HI.zu) && imgOk(HI.offen)) return drawHouseImg(c,h,'zu');
   const x=h.tx*T-6, y=h.ty*T-22, w=h.w*T+12, hh=h.h*T+10;
   c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(x+8,y+hh-4,w,14);
   c.fillStyle='#6d6a62'; c.fillRect(x,y,w,hh); c.fillStyle='#7d7a70'; for(let k=0;k<w;k+=16) c.fillRect(x+k,y,8,hh);
