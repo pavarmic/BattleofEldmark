@@ -174,6 +174,7 @@
   .itile span{font:600 9.5px system-ui;color:#c9d6c2;text-align:center;line-height:1.15}
   .itile b{position:absolute;top:-4px;right:2px;background:#39ff14;color:#031a00;border-radius:9px;font:800 11px system-ui;padding:0 5px}
   .itile.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;width:64px}
+  .jobsel{margin-left:auto;flex:none;width:auto;max-width:132px;padding:7px 6px;border-radius:9px;background:#0b140a;color:#9dff7a;border:1px solid #39ff14;font:700 12.5px system-ui}
 </style>
 </head>
 <body>
@@ -1114,21 +1115,23 @@ const sPay = c => { for(const k in c) S.res[k]-=c[k]; };
 // Futter pro Runde (Michi): Fleischfresser fressen Fleisch, Pflanzenfresser Pflanzen
 const FEED = { raptor:{F:3}, dreihorn:{B:4}, langhals:{B:5} };
 function feed(){ const f={B:peopleTotal(),F:peopleTotal()};   // Menschen essen beides: je 1 Pflanzen + 1 Fleisch pro Runde
-  for(const t in S.dinos){ const n=S.dinos[t]; if(!n) continue; const d=FEED[U[t].dino]; if(d) for(const k in d) f[k]+=d[k]*n; } return f; }
+  const df={B:0,F:0}; for(const t in S.dinos){ const n=S.dinos[t]; if(!n) continue; const d=FEED[U[t].dino]; if(d) for(const k in d) df[k]+=d[k]*n; }
+  let save = baseCount('gehege') ? 2*jobN('pflege') : 0; for(const k of ['B','F']){ const c=Math.min(save,df[k]); df[k]-=c; save-=c; f[k]+=df[k]; } return f; }
 function foodCap(){ return 100 + 150*baseCount('speicher'); }   // Lebensmittellager (Michi)
 function clampFood(){ const c=foodCap(), lost=Math.max(0,S.res.B-c)+Math.max(0,S.res.F-c); S.res.B=Math.min(S.res.B,c); S.res.F=Math.min(S.res.F,c); return lost; }
 function matCap(){ const n=baseCount('matlager'); return {H:150+200*n, A:30+40*n, W:30+40*n}; }   // Materiallager (Michi)
 function clampMat(){ const c=matCap(); let lost=0; for(const k in c){ if(S.res[k]>c[k]){ lost+=S.res[k]-c[k]; S.res[k]=c[k]; } } return lost; }
 function smelt(){ return Math.min(S.res.A + income().A, 2*baseCount('schmelze')); }   // Kombi-Schmelze: Rohstoffe -> Werkmaterial
-function netInc(){ const inc=income(), f=feed(), m=smelt(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A-m, W:m}; }
+function netInc(){ const inc=income(), f=feed(), m=smelt(); return {B:inc.B-f.B, F:inc.F-f.F, H:inc.H, A:inc.A-m, W:m+inc.W}; }
 const sgn = v => `<small style="color:${v<0?'#ff8a6a':'#9c9'}">${v<0?'':'+'}${v}</small>`;
 function dinoTotal(){ return Object.values(S.dinos).reduce((a,b)=>a+b,0); }
 function dinoSlots(){ return 3 + 5*baseCount('gehege'); }
 function hasBld(t){ return baseCount(t)>0 || PROV.some(p=>S.prov[p.id].blds.includes(t)); }
-function income(){ const inc={B:0,F:0,H:0,A:0};
+function income(){ const inc={B:0,F:0,H:0,A:0,W:0};
   for(const p of PROV){ const st=S.prov[p.id]; if(!st.owned) continue; inc.B+=10; inc.F+=10; inc.H+=5;
     st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='jagd') inc.F+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
   inc.B += 20*baseCount('pilz');
+  if(hasBld('waffen')) inc.W = jobN('werkstatt');
   return inc; }
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
@@ -1203,6 +1206,7 @@ function endTurn(){
   const overflow = clampMat(); if(overflow) setTimeout(()=>toast(`Materiallager voll: ${overflow} Material ging verloren. Baut ein Materiallager!`,4),12500);
   const spoiled = clampFood(); if(spoiled) setTimeout(()=>toast(`${spoiled} Essen ist verdorben: Das Lager ist voll. Baut ein Lebensmittellager!`,4),hungry.length?9500:4200);
   if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
+  for(const p of S.people){ const j=jobOf(p); if(j==='training') p.tr=(p.tr||0)+1; if(j==='forschung') S.rp=(S.rp||0)+1; if(p.hurt>0) p.hurt=Math.max(0,p.hurt-(j==='ruhe'?2:1)); }
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
   const fin = baseRoundEnd();
   save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: ${inc.B-f.B>=0?'+':''}${inc.B-f.B} 🫐 ${inc.F-f.F>=0?'+':''}${inc.F-f.F} 🍖 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
@@ -1226,7 +1230,8 @@ function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
   let h = `<h1>Team</h1><h2>${peopleTotal()}/${peopleCap()} Leute · ${ICW} ${S.res.W} Werkmaterial</h2>`;
   for(const p of S.people){ const st=pStats(p), role=roleOf(p);
-    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}</small></span></span><span style="color:#39ff14;font-size:20px">›</span></div>`; }
+    h += `<div class="trow" data-p="${p.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:#9dff7a">${p.n}</b><small>${[wName(p),...EQ(p).slice(1).filter(k=>k!=='keins').map(k=>ITEMS[k].name)].join(' · ')}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}${p.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${p.hurt}</b>`:''}</small></span></span><select class="jobsel" data-job="${p.id}">${Object.entries(JOBS).map(([k,j])=>`<option value="${k}" ${jobOf(p)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
+  h += `<p style="font-size:12px;color:#9aa;margin:6px 0"><b>Tätigkeit pro Runde</b><br>${Object.values(JOBS).map(j=>`<b>${j.i} ${j.n}:</b> ${j.txt}`).join('<br>')} ${S.rp?`<br>Forschungspunkte: <b style="color:#39ff14">${S.rp}</b>`:''}</p>`;
   h += `<p style="margin-top:12px"><b>Anwerben</b> (braucht freien Platz im Mannschaftsquartier)</p><div class="row">`;
   h += `<button data-r="1" ${sAfford(RECRUIT_P)&&peopleTotal()<peopleCap()?'':'disabled'}>+ Mensch anwerben · ${cTxt(RECRUIT_P)}</button>`;
   h += `</div><p style="margin-top:12px"><b>Waffenkammer</b> ${hasBld('waffen')?'':'<small style="color:#ff9a7a">(erst bauen, dann könnt ihr hier Ausrüstung herstellen)</small>'}</p>`;
@@ -1236,7 +1241,8 @@ function openArmy(){
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
   c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ if(!sAfford(RECRUIT_P)||peopleTotal()>=peopleCap()) return; sPay(RECRUIT_P); const np=newPerson(); S.people.push(np); syncArmy(); save(); openArmy(); refreshStrat(); toast(np.n+' kommt zur Sippe, noch ohne Ausrüstung.',2.5); });
   c.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mk; if(!sAfford(ITEMS[k].cost)) return; sPay(ITEMS[k].cost); S.inv[k]=(S.inv[k]||0)+1; save(); openArmy(); refreshStrat(); toast(ITEMS[k].name+' hergestellt!',2); });
-  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openPerson(+b.dataset.p));
+  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=e=>{ if(e.target.closest('select')) return; openPerson(+b.dataset.p); });
+  c.querySelectorAll('[data-job]').forEach(sel=>{ sel.onclick=e=>e.stopPropagation(); sel.onchange=()=>{ const p=S.people.find(q=>q.id===+sel.dataset.job); p.job=sel.value; save(); refreshStrat(); openArmy(); }; });
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
 }
 // Lager-Reiter (Michi): Waffen, Munition, Ausrüstung, Medi-Paks
@@ -1288,18 +1294,19 @@ function openPerson(id){
 let team = {}, teamP = new Set();
 function rosterOf(){ const r={}; for(const t in S.dinos) if(S.dinos[t]>0) r[t]=S.dinos[t]; return r; }
 function teamN(){ return teamP.size + Object.values(team).reduce((a,b)=>a+b,0); }
-function teamHasCatcher(){ return S.people.some(p=>teamP.has(p.id) && roleOf(p)==='faengerin'); }
+function teamHasCatcher(){ return S.people.some(p=>teamP.has(p.id) && canGo(p) && roleOf(p)==='faengerin'); }
+const canGo = p => jobOf(p)==='einsatz' && !(p.hurt>0);
 function openTeam(P){
   S.pending = P.id; const ro = rosterOf(); team = {}; teamP = new Set();
   const order=['faengerin','bogen','speer']; let nf=0;
-  for(const r of order) for(const p of S.people) if(roleOf(p)===r && teamP.size<TEAM_MAX && !(r==='faengerin'&&nf>=2)){ teamP.add(p.id); if(r==='faengerin') nf++; }
+  for(const r of order) for(const p of S.people) if(roleOf(p)===r && canGo(p) && teamP.size<TEAM_MAX && !(r==='faengerin'&&nf>=2)){ teamP.add(p.id); if(r==='faengerin') nf++; }
   for(const t of ['raptor_s','dreihorn_s','langhals_s','raptor','dreihorn','langhals']){ const k=Math.min(ro[t]||0, TEAM_MAX-teamN()); if(k>0) team[t]=k; }
   document.getElementById('teamSub').textContent = `Jagd: ${P.name} · Ziel: ${P.need} Dinos fangen`;
   document.getElementById('teamM').style.display='flex'; drawTeam();
 }
 function drawTeam(){
   const ro = rosterOf(), n = teamN();
-  let h = S.people.map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b><small>${wName(p)} · ❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''}</small></span></span>
+  let h = S.people.filter(canGo).map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b><small>${wName(p)} · ❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''}</small></span></span>
     <button data-tp="${p.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
   h += Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp} · vorhanden: ${ro[t]}</small></span></span>
     <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
@@ -1342,6 +1349,8 @@ function finishMission(won, home){
   const alivePid = new Set(G.units.filter(u=>alive(u)&&u.pid).map(u=>u.pid)), fallen=[];
   for(const id of (M.pids||[])) if(!alivePid.has(id)){ const p=S.people.find(q=>q.id===id); if(p){ fallen.push(p.n); removePerson(p); } }
   if(fallen.length) setTimeout(()=>toast('Nicht zurückgekehrt: '+fallen.join(', '),4),3200);
+  const hurt=[]; G.units.filter(u=>alive(u)&&u.pid&&u.hp<u.max*0.5).forEach(u=>{ const p=S.people.find(q=>q.id===u.pid); if(p){ p.hurt=2; hurt.push(p.n); } });
+  if(hurt.length) setTimeout(()=>toast('Verletzt (2 Runden kein Einsatz, Ruhe heilt schneller): '+hurt.join(', '),4.5),6500);
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
   if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
@@ -1462,6 +1471,17 @@ const IEMO = {speer:'🪵',eisenspeer:'🔱',bogen:'🏹',langbogen:'🎯',lasso
 const ITEM_IMG = new Set(['speer','eisenspeer','bogen','langbogen','lasso','wurfnetz','fell','leder','schrott','beutel','verband','stiefel']);   // Gegenstände mit gemaltem Bild (img/item-<k>.webp), kommt mit Michis Gemini-Bogen
 const itemPic = k => k==='keins' ? '' : ITEM_IMG.has(k) ? `<img src="img/item-${k}.webp" alt="">` : `<span class="iemo">${IEMO[k]||'?'}</span>`;
 const BASIC = {speer:'speer', bogen:'bogen', faengerin:'lasso'};
+// Tätigkeiten pro Runde (Michi 2026-12-12)
+const JOBS = {
+  einsatz:  {n:'Einsatz',    i:'⚔️', txt:'Kann auf Jagd und in Kämpfe mitgenommen werden.'},
+  training: {n:'Training',   i:'🏋️', txt:'Jede Runde stärker: +2 Leben, alle 3 Runden +1 Schaden (bis +20 / +5).'},
+  ruhe:     {n:'Ruhe',       i:'💤', txt:'Verletzte heilen doppelt so schnell.'},
+  forschung:{n:'Forschung',  i:'🔬', txt:'+1 Forschungspunkt pro Runde. Damit werden später Erfindungen freigeschaltet.'},
+  werkstatt:{n:'Werkstatt',  i:'🔧', txt:'+1 Werkmaterial pro Runde (braucht die Waffenkammer).'},
+  pflege:   {n:'Dinopflege', i:'🦕', txt:'Die Dinos brauchen 2 Futter weniger pro Runde (braucht den Dino-Hangar).'},
+};
+const jobOf = p => JOBS[p.job] ? p.job : 'einsatz';
+const jobN = j => S.people.filter(p=>jobOf(p)===j).length;
 const roleOf = p => ITEMS[p.w].role || 'speer';   // Kampfweise kommt nur von der Waffe; ohne Waffe = Fäuste
 const wName = p => p.w==='keins' ? 'unbewaffnet' : ITEMS[p.w].name;
 const RECRUIT_P = {B:30};
@@ -1470,6 +1490,7 @@ function newPerson(role){ S.pid=(S.pid||0)+1; const used=new Set((S.people||[]).
 function syncArmy(){ S.army={speer:0,bogen:0,faengerin:0}; for(const p of S.people) S.army[roleOf(p)]++; }
 function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { S.people.forEach(fixSlots); syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
 function pStats(p){ const role=roleOf(p), u=U[role], st={hp:50, dmg:u.dmg, spd:58, rng:u.rng, lures:role==='faengerin'?3:0, regen:0}; if(p.w==='keins') st.dmg=3;
+  const tr=p.tr||0; st.hp+=Math.min(20,2*tr); st.dmg+=Math.min(5,Math.floor(tr/3));
   for(const k of EQ(p)){ const it=ITEMS[k]; if(it.hp) st.hp+=it.hp; if(it.dmg) st.dmg+=it.dmg; if(it.spd) st.spd+=it.spd; if(it.rng) st.rng+=it.rng; if(it.regen) st.regen+=it.regen; if(it.lures&&role==='faengerin') st.lures+=it.lures; }
   return st; }
 function removePerson(p){ for(const k of EQ(p)) if(!ITEMS[k].free) S.inv[k]=(S.inv[k]||0)+1; S.people=S.people.filter(q=>q!==p); syncArmy(); }
