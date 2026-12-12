@@ -688,9 +688,29 @@ function paintPlants(){
     else if(v===5 && R()<0.35) put(pick(['farnbusch','pilze','stamm','palme','farnbusch']),px,py,16+R()*10);
     else if(v===3 && R()<0.2) put(pick(['gras','farnbusch','stein']),px,py,14+R()*6); }
 }
+// Gemalte Böden (Michis Gemini-Bogen): nahtlose Texturen, weiche Übergänge
+const BODEN = {}; for(const k of ['gras','wald','asphalt','wasser','beton','fels']){ const im=new Image(); im.src=`img/boden-${k}.webp`; BODEN[k]=im; }
+function texGround(g){
+  if(!Object.values(BODEN).every(im=>im.complete&&im.naturalWidth)) return false;
+  const S=2, layers=[['gras',v=>1],['wald',v=>v===5],['beton',v=>v===3],['fels',v=>v===6],['wasser',v=>v===2||v===4?1:0],['asphalt',v=>v===1?1:v===4?0.5:0]];
+  const mk=document.createElement('canvas'); mk.width=MW*S; mk.height=MH*S; const mc=mk.getContext('2d');
+  const tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H; const tc=tmp.getContext('2d');
+  const TS=96;  // eine Textur deckt 3 Felder
+  for(const [k,f] of layers){
+    const sc=document.createElement('canvas'); sc.width=sc.height=TS; sc.getContext('2d').drawImage(BODEN[k],0,0,TS,TS);
+    mc.clearRect(0,0,mk.width,mk.height); let any=false;
+    for(let i=0;i<MW*MH;i++){ const a=+f(tile[i]); if(a>0){ any=true; mc.fillStyle=`rgba(0,0,0,${a})`; mc.fillRect((i%MW)*S,((i/MW)|0)*S,S,S); } }
+    if(!any) continue;
+    tc.globalCompositeOperation='source-over'; tc.clearRect(0,0,W,H); tc.fillStyle=tc.createPattern(sc,'repeat'); tc.fillRect(0,0,W,H);
+    if(k!=='gras'){ tc.globalCompositeOperation='destination-in'; tc.imageSmoothingEnabled=true; tc.drawImage(mk,0,0,W,H); }
+    g.drawImage(tmp,0,0); }
+  // Ruinenblöcke etwas dunkler (man kommt nicht durch)
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(tile[ti(x,y)]===3){ g.fillStyle='rgba(20,24,18,.28)'; g.fillRect(x*T,y*T,T,T); }
+  tmp.width=tmp.height=1; return true; }
 function paintGround(){ setTimeout(paintPlants,0);
   const g = ground.getContext('2d');
   const s0 = seed; seed = 99;
+  const tex = texGround(g); if(!tex){
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const v = tile[ti(x,y)], px=x*T, py=y*T;
     const j = rnd()*14-7;
@@ -718,6 +738,7 @@ function paintGround(){ setTimeout(paintPlants,0);
     g.fillStyle='rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(px+9,py+8); g.lineTo(px+16,py+5); g.lineTo(px+12,py+16); g.fill(); }
   // Mittelstreifen auf der Autobahn
   g.globalAlpha=.55; g.fillStyle='#d8d2a0'; for(let y=0;y<MH;y++) for(let x=0;x<MW;x++) if(tile[ti(x,y)]===1 && rnd()<0.35) g.fillRect(x*T+12,y*T+14,8,2); g.globalAlpha=1;
+  }
   seed = s0;
   // Minikarte
   const ms = document.createElement('canvas'); ms.width=MW; ms.height=MH; const m=ms.getContext('2d');
