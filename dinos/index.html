@@ -1448,7 +1448,7 @@ function openDinos(){   // Dinos-Menü wie das Team (Michi 2026-12-12)
   let h = `<h1>Dinos</h1><h2>${dinoTotal()}/${dinoSlots()} Plätze im Dino-Hangar</h2>`;
   if(!S.dl.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
   for(const d of S.dl){ const st=dStats(d), u=U[d.t];
-    h += `<div class="trow" data-dn="${d.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${u.dino}.webp" alt=""><span><b style="color:#9dff7a">${d.n}</b><small>${u.name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''}<br>❤️ ${st.hp} ⚔️ ${st.dmg} ⏱ ${st.ze}${d.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${d.hurt}</b>`:''}</small></span></span><select class="jobsel" data-djob="${d.id}">${Object.entries(DJOBS).map(([k,j])=>`<option value="${k}" ${djobOf(d)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
+    h += `<div class="trow" data-dn="${d.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="${dPic(d.t)}" alt=""><span><b style="color:#9dff7a">${d.n}</b><small>${u.name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''}<br>❤️ ${st.hp} ⚔️ ${st.dmg} ⏱ ${st.ze}${d.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${d.hurt}</b>`:''}</small></span></span><select class="jobsel" data-djob="${d.id}">${Object.entries(DJOBS).map(([k,j])=>`<option value="${k}" ${djobOf(d)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
   h += `<p style="font-size:12px;color:#9aa;margin:6px 0"><b>Tätigkeit pro Runde</b><br>${Object.values(DJOBS).map(j=>`<b>${j.i} ${j.n}:</b> ${j.txt}`).join('<br>')}<br>Dino antippen: Sattel anlegen.</p>`;
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
   c.querySelectorAll('[data-dn]').forEach(b=>b.onclick=e=>{ if(e.target.closest('select')) return; openDino(+b.dataset.dn); });
@@ -1458,9 +1458,9 @@ function openDinos(){   // Dinos-Menü wie das Team (Michi 2026-12-12)
 function openDino(id){
   const d=S.dl.find(q=>q.id===id); if(!d) return; const u=U[d.t], k=u.dino, st=dStats(d), sc=SADDLE_S[k];
   const m=document.getElementById('roomM'), c=document.getElementById('roomC');
-  const sname = {raptor:'Kampfsattel', dreihorn:'Rammschild + Sattel', langhals:'Schützenturm'}[k], rider = riderOf(d);
+  const sname = {raptor:'Kampfsattel', dreihorn:'Rammschild', langhals:'Schützenturm'}[k], rider = riderOf(d);
   c.innerHTML = `<h1 style="margin:0 0 6px">${d.n} <small style="font:600 13px system-ui;color:#9aa">${u.name}</small></h1>
-    <div class="doll"><img class="fig" src="img/karte-${k}.webp" alt="">
+    <div class="doll"><img class="fig" src="${dPic(d.t)}" alt="">
       <div class="col l"><div class="pslot${u.saddle?'':' empty'}" data-sad="1"><div class="pic">${u.saddle?`<img src="img/fig-${k}_s.webp" alt="" style="object-fit:contain">`:''}</div><span>${u.saddle?sname:'Sattel'}</span></div>${u.saddle?`<div class="pslot${rider?'':' empty'}" data-rider="1"><div class="pic">${rider?`<img src="img/karte-${roleOf(rider)}.webp" alt="">`:''}</div><span>${rider?rider.n:'Reiter'}</span></div>`:''}</div>
       <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>⏱ ${st.ze}</span>${u.ranged?`<span>🎯 ${st.rng}</span>`:''}</div></div>
     <div id="riderPick"></div><p style="font-size:12.5px;color:#9aa;margin:8px 0 0">${u.saddle?'Gesattelt: stärker. Setz jemanden aus dem Team ins Reiter-Feld: Seine Waffe macht den Dino gefährlicher (+60 % seines Schadens). Fällt der Dino, fällt auch der Reiter. Sattel-Feld antippen nimmt den Sattel ab (er geht dabei kaputt).':hasBld('sattlerei')?`${sname} anlegen: Feld antippen. Kostet ${cTxt(sc)}.`:'Für einen Sattel braucht ihr eine Sattlerei in der Basis.'}</p>
@@ -1557,7 +1557,7 @@ function drawTeam(){
   const n = teamN();
   let h = S.people.filter(canGo).map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b><small>${wName(p)} · ❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''}</small></span></span>
     <button data-tp="${p.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
-  h += S.dl.filter(canGoD).map(d=>{ const st=dStats(d), on=teamD.has(d.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${U[d.t].dino}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${d.n}</b><small>${U[d.t].name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''} · ❤️ ${st.hp} ⚔️ ${st.dmg}</small></span></span>
+  h += S.dl.filter(canGoD).map(d=>{ const st=dStats(d), on=teamD.has(d.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="${dPic(d.t)}" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${d.n}</b><small>${U[d.t].name}${riderOf(d)?' · Reiter: '+riderOf(d).n:''} · ❤️ ${st.hp} ⚔️ ${st.dmg}</small></span></span>
     <button data-td="${d.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
   document.getElementById('teamList').innerHTML = h;
   document.querySelectorAll('#teamList [data-tp]').forEach(b=>b.onclick=()=>{ const id=+b.dataset.tp; if(teamP.has(id)) teamP.delete(id); else { if(n>=TEAM_MAX) return toast('Der Trupp ist voll (höchstens '+TEAM_MAX+').',2); teamP.add(id); } drawTeam(); });
@@ -1675,7 +1675,7 @@ function openUnitCard(t){
     (u.ranged?`<span class="chip">🎯 Reichweite ${u.rng}</span>`:'') +
     (RECRUIT[t]?`<span class="chip">Anwerben: ${cTxt(RECRUIT[t])}</span><span class="chip">−1 Platz 👥</span>`:'') +
     (u.dino&&!u.saddle?`<span class="chip">Kampfsattel: ${cTxt(SADDLE_S[u.dino])}</span><span class="chip">−1 Dinoplatz</span>`:'') + (u.saddle?'<span class="chip good">Mit Kampfsattel</span>':'');
-  c.innerHTML = `<div class="rsImg portrait"><img src="img/karte-${base}.webp" alt=""></div><h1>${u.name}</h1><p class="lore">${C.lore}</p><div class="chips">${chips}</div><div class="row"><button id="rsClose">Schließen</button></div>`;
+  c.innerHTML = `<div class="rsImg portrait"><img src="${u.saddle?dPic(t):'img/karte-'+base+'.webp'}" alt=""></div><h1>${u.name}</h1><p class="lore">${C.lore}</p><div class="chips">${chips}</div><div class="row"><button id="rsClose">Schließen</button></div>`;
   m.style.display='flex'; document.getElementById('rsClose').onclick=()=>m.style.display='none';
 }
 const thumb = t => `<img class="thumb" src="img/karte-${U[t].dino||t}.webp" alt="" data-card="${t}">`;
@@ -1763,6 +1763,8 @@ const DZE = {raptor:72, dreihorn:44, langhals:40};
 function dStats(d){ const u=U[d.t], tr=d.tr||0; return {hp:Math.round(u.hp*(1+Math.min(0.3,0.05*tr))), dmg:u.dmg+Math.min(4,Math.floor(tr/3)), spd:u.spd, rng:u.rng, ze:DZE[u.dino]+(u.saddle?4:0)+Math.min(8,Math.floor(tr/2))}; }
 const canGoD = d => djobOf(d)==='einsatz' && !(d.hurt>0);
 // Reiter (Michi 2026-12-12): gesattelte Dinos tragen eine Person aus dem Team
+// Gesattelte Dinos haben eigene Porträts (Michis Gemini-Bogen)
+const dPic = t => `img/karte-${U[t].saddle ? t : U[t].dino}.webp`;
 const riderOf = d => d.rider && U[d.t].saddle ? S.people.find(p=>p.id===d.rider) : null;
 const mountOf = p => (S.dl||[]).find(d=>d.rider===p.id && U[d.t].saddle);
 function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { S.people.forEach(fixSlots); syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
