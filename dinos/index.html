@@ -733,7 +733,7 @@ const COL = {
 const DFIG_A = {raptor:[80,99,149], dreihorn:[95,99,162], langhals:[75,144,152], raptor_s:[81,116,150], dreihorn_s:[98,130,161], langhals_s:[75,144,152]};
 const DFIG_K = {raptor:60/149, dreihorn:76/162, langhals:84/152};
 const DFIG_IMG = {}; for(const k in DFIG_A){ const im=new Image(); im.src=`img/fig-${k}.webp`; DFIG_IMG[k]=im; }
-function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-44; return e.y-e.r*1.6-6; }
+function figTop(e){ const d=U[e.type]; if(d.dino){ const a=DFIG_A[e.type]; if(a) return e.y - a[1]*DFIG_K[d.dino]; } else return e.y-44*(e.pose==='knien'?0.7:e.pose==='liegen'?0.45:1); return e.y-e.r*1.6-6; }
 function drawDino(c, u){
   const im = DFIG_IMG[u.type];
   if(im && im.complete && im.naturalWidth){ const [ax,h,w]=DFIG_A[u.type], k=DFIG_K[U[u.type].dino];
@@ -793,7 +793,8 @@ function drawHuman(c,u){
   const key = art+'-'+(atk?'angriff':'ruhe'), im = FIG_IMG[key];
   if(im && im.complete && im.naturalWidth){ const [ax,h]=FIG_A[key], w=im.naturalWidth;
     const bob = u.moving ? Math.abs(Math.sin(u.step*2))*1.6 : 0;
-    c.save(); c.translate(u.x,u.y+4-bob); c.scale(u.face*FIG_K, FIG_K); c.drawImage(im,-ax,-h,w,h); c.restore();
+    const py = u.pose==='knien' ? 0.7 : u.pose==='liegen' ? 0.42 : 1, px = u.pose==='liegen' ? 1.25 : 1;
+    c.save(); c.translate(u.x,u.y+4-bob); c.scale(u.face*FIG_K*px, FIG_K*py); c.drawImage(im,-ax,-h,w,h); c.restore();
     if(art==='faengerin' && u.lures){ c.fillStyle='#e0402a'; for(let i=0;i<u.lures;i++){ c.beginPath(); c.arc(u.x-9*u.face,u.y-24+i*4,1.8,0,7); c.fill(); } }
     if(u.carry){ c.fillStyle = u.carryK==='B'?'#5a4aa8':u.carryK==='H'?'#8a5a2a':'#f0a020'; c.beginPath(); c.arc(u.x-6*u.face,u.y-16,3,0,7); c.fill(); }
     return; }
@@ -996,7 +997,7 @@ function tap(sx, sy){
   if(G.plan && G.plan.x===x && G.plan.y===y){ doMove(me,x,y); G.target=null; updateUI(); return; }
   if(G.reachU!==me) selReach();
   if(!canReach(G.reachSt,x,y)){ G.plan=null; G.target=null; toast(walkable(x,y)&&!occAt(x,y)?'Zu weit für die übrigen Zeiteinheiten.':'Da kann man nicht hin.',1.6); updateUI(); return; }
-  G.plan={x,y,cost:rC[ti(x,y)],path:reachPath(x,y)}; G.target=null; updateUI();
+  G.plan={x,y,cost:rC[ti(x,y)]+standCost(me),path:reachPath(x,y)}; G.target=null; updateUI();
 }
 function moveNear(u,x,y){ const a=rr(0,6.28); u.order={t:'move',x:x+Math.cos(a)*30,y:y+Math.sin(a)*30}; u.path=null; }
 
@@ -1026,12 +1027,13 @@ function updateUI(){
   let tg = G.target; if(tg && tg.kind==='unit' && (!alive(tg) || tg.team===0)) tg = G.target = null;
   if(!me){ selInfo.innerHTML='Tippe eine eigene Figur an.'; }
   else {
-    let info = `<b>${me.pname||U[me.type].name}</b> · ❤️ ${Math.ceil(me.hp)}/${me.max} · ⏱ <b style="color:#7cc8ff">${me.ze}</b>/${me.zeMax}` + (me.type==='faengerin'&&isHuman(me)?` · 🍎 ${me.lures||0}`:'') + (me.panicNow?' · <b style="color:#ff9a7a">😱 Panik</b>':'');
+    let info = `<b>${me.pname||U[me.type].name}</b> · ❤️ ${Math.ceil(me.hp)}/${me.max} · ⏱ <b style="color:#7cc8ff">${me.ze}</b>/${me.zeMax}` + (me.type==='faengerin'&&isHuman(me)?` · 🍎 ${me.lures||0}`:'') + (me.panicNow?' · <b style="color:#ff9a7a">😱 Panik</b>':'') + (me.pose?` · ${POSE[me.pose].i} ${me.pose==='knien'?'kniet':'liegt'}`:'');
     if(G.plan) info += `<br>Laufen kostet <b style="color:#9dff7a">${G.plan.cost} ZE</b>. Nochmal auf das Feld tippen = los.`;
     const walk = () => btn('🚶 Hinlaufen', ()=>{ walkNext(me, tg); G.target=tg; });
     if(tg && tg.kind==='unit'){ const ch=hitChance(me,tg), c=atkCost(me);
       info += `<br>Ziel: <b>Wilder ${U[tg.type].name}</b> ❤️ ${Math.ceil(tg.hp)}/${tg.max}${tg.angry?' · <b style="color:#ff6a4a">wütend!</b>':''}`;
       if(me.panicNow) btn('😱 zu ängstlich zum Angreifen', ()=>{}, {dis:true});
+      else if(me.pose==='liegen' && !U[me.type].ranged) btn('🛌 im Liegen kein Nahkampf', ()=>{}, {dis:true});
       else if(inRange(me,tg)) btn(`⚔️ Angreifen · ${ch} % · ${c} ZE`, ()=>doAttack(me,tg), {dis:me.ze<c});
       if(isHuman(me) && me.type==='faengerin' && catchable(tg)){ const cc=Math.round(me.zeMax*ACT_PCT.catch);
         if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
@@ -1045,6 +1047,8 @@ function updateUI(){
     if(tg) btn('✖', ()=>{ G.target=null; });
   }
   const left = G.units.some(o=>alive(o)&&o.team===0&&o.ze>=ZE_ORTH*2);
+  if(me && isHuman(me) && G.phase==='player'){ for(const p of ['knien','liegen']) if(me.pose!==p) btn(`${POSE[p].i} ${POSE[p].n} · ${POSE[p].c} ZE`, ()=>setPose(me,p), {dis:me.ze<POSE[p].c});
+    if(me.pose) btn(`🧍 Aufstehen · ${standCost(me)} ZE`, ()=>setPose(me,'stehen'), {dis:me.ze<standCost(me)}); }
   btn('👤 Nächste', nextReady); btn('⛺', ()=>centerOn(G.cave.x,G.cave.y)); btn('⏭ Zug beenden', endPlayerTurn, {hot:!left});
 }
 // ================== Sichtweite (Nebel wie bei UFO) und begehbare Gebäude ==================
@@ -1122,7 +1126,7 @@ function reach(u, budget){
   return st; }
 const canReach = (st,x,y) => inMap(x,y) && rSeen[ti(x,y)]===st;
 function reachPath(x,y){ const out=[]; for(let c=ti(x,y); c!==-1 && rFrom[c]!==-1; c=rFrom[c]) out.push([c%MW,(c/MW)|0]); return out.reverse(); }
-function selReach(){ const u=G.sel[0]; if(u && alive(u) && u.team===0 && G.phase==='player' && u.kind==='unit'){ G.reachSt=reach(u,u.ze); G.reachU=u; } else G.reachU=null; }
+function selReach(){ const u=G.sel[0]; if(u && alive(u) && u.team===0 && G.phase==='player' && u.kind==='unit'){ G.reachSt=reach(u,Math.max(0,u.ze-standCost(u))); G.reachU=u; } else G.reachU=null; }
 function startMove(u, path, spd){ if(!path.length) return; u.mv=path.map(([x,y])=>[x*T+T/2,y*T+T/2,x,y]); u.mvSpd=spd||6; }
 function moveAlong(u, dt){
   const [px,py,x,y]=u.mv[0], d=dist(u.x,u.y,px,py), sp=u.mvSpd*T*dt;
@@ -1140,6 +1144,8 @@ function hitChance(a,e){ let c;
   if(isHuman(a)){ const ts=a.v?a.v.ts:50; c = U[a.type].ranged ? ts - 4*Math.max(0,tDist(a,e)-3) : ts+25; }
   else c = a.team===0 ? 72 : 68;
   if(e.kind==='unit' && e.team===2 && U[e.type].dino==='raptor') c-=10;   // flink
+  if(isHuman(a) && U[a.type].ranged) c += a.pose==='knien'?15 : a.pose==='liegen'?25 : 0;
+  if(e.pose==='knien') c-=10; if(e.pose==='liegen') c-=25;
   return Math.max(5, Math.min(95, Math.round(c))); }
 function catchChance(a,e){ const tk=a.v?a.v.tk:40; let c = (U[e.type].herb?45:30) + (tk-40)*0.8 + (1-e.hp/e.max)*30; if(e.angry) c-=15; return Math.max(5, Math.min(95, Math.round(c))); }
 function addXp(u,k,n){ if(!u.xp) u.xp={}; u.xp[k]=(u.xp[k]||0)+n; }
@@ -1208,8 +1214,9 @@ function wildAct(e, stage){
   if(Math.random()<0.45){ const st=reach(e,Math.min(e.ze,16)); const hx=Math.floor(e.home.x/T), hy=Math.floor(e.home.y/T);
     const t=bestTile(st,(x,y)=>Math.hypot(x-hx,y-hy)*0.6+Math.random()*3); if(t && (t[0]!==e.tx||t[1]!==e.ty)) startMove(e,reachPath(...t),3.5); } }
 // ---- Spieleraktionen
-function doMove(u, x, y){ const st=reach(u,u.ze); if(!canReach(st,x,y)) return false; const cost=rC[ti(x,y)]; u.ze-=cost; startMove(u,reachPath(x,y),6); G.plan=null; G.reachDirty=true; return true; }
+function doMove(u, x, y){ const sc=standCost(u); if(sc){ if(u.ze<sc) return false; u.ze-=sc; u.pose=null; } const st=reach(u,u.ze); if(!canReach(st,x,y)) return false; const cost=rC[ti(x,y)]; u.ze-=cost; startMove(u,reachPath(x,y),6); G.plan=null; G.reachDirty=true; return true; }
 function walkNext(u, tg){ // so nah wie möglich an ein Ziel heran
+  const sc=standCost(u); if(sc){ if(u.ze<sc) return toast('Zu wenig Zeiteinheiten zum Aufstehen.',2); u.ze-=sc; u.pose=null; }
   const st=reach(u,u.ze); const tx=tg.tx!=null?tg.tx:Math.floor(tg.x/T), ty=tg.ty!=null?tg.ty:Math.floor((tg.y-4)/T);
   const t=bestTile(st,(x,y,c)=>Math.max(Math.abs(x-tx),Math.abs(y-ty))*100+c); if(!t || (t[0]===u.tx&&t[1]===u.ty)) return toast('Kein Weg frei.',2);
   u.ze-=rC[ti(...t)]; startMove(u,reachPath(...t),6); G.reachDirty=true; }
@@ -1224,6 +1231,11 @@ function doCatch(a,e){ const c=atkCost(a)>0?Math.round(a.zeMax*ACT_PCT.catch):0;
 function doSearch(a,n){ const c=Math.round(a.zeMax*ACT_PCT.search); if(a.ze<c) return toast('Zu wenig Zeiteinheiten.',2); a.ze-=c; a.atkT=0.5;
   n.searched=true; const got=rollLoot(n); fx(n.x,n.y-n.w*0.6,got[0]||'nichts','#9dff7a'); toast('Gefunden: '+(got.join(', ')||'nichts'),3); G.reachDirty=true; }
 function doPick(a,n){ if(a.ze<8) return toast('Zu wenig Zeiteinheiten.',2); if(a.lures>=(a.maxL||3)) return toast('Der Beutel ist voll.',2); a.ze-=8; n.amount--; a.lures++; fx(a.x,a.y-20,'+1 🍎','#fdd'); G.reachDirty=true; }
+// Haltung (Michi 2026-12-12): Knien und Hinlegen wie bei UFO
+const POSE = {stehen:{n:'Aufstehen',i:'🧍'}, knien:{n:'Knien',i:'🧎',c:4,txt:'+15 % Treffer mit Bogen, Dinos treffen 10 % schlechter'}, liegen:{n:'Hinlegen',i:'🛌',c:8,txt:'+25 % Treffer mit Bogen, Dinos treffen 25 % schlechter, kein Nahkampf'}};
+const standCost = u => u.pose==='liegen' ? 8 : u.pose==='knien' ? 4 : 0;
+function setPose(u,p){ if(u.pose===p) return; const c = p==='stehen' ? standCost(u) : POSE[p].c + (u.pose&&u.pose!=='stehen'?0:0);
+  if(u.ze<c) return toast('Zu wenig Zeiteinheiten.',2); u.ze-=c; u.pose = p==='stehen'?null:p; fx(u.x,u.y-40,POSE[p].i+' '+(p==='stehen'?'steht':p==='knien'?'kniet':'liegt'),'#9dff7a'); G.reachDirty=true; }
 function nextReady(){ const ours=G.units.filter(u=>alive(u)&&u.team===0); if(!ours.length) return; const i=ours.indexOf(G.sel[0]);
   for(let k=1;k<=ours.length;k++){ const u=ours[(i+k)%ours.length]; if(u.ze>=ZE_ORTH){ G.sel=[u]; G.plan=null; G.target=null; selReach(); centerOn(u.x,u.y); updateUI(); return; } }
   toast('Alle haben ihre Zeiteinheiten verbraucht. Zug beenden!',2.5); }
