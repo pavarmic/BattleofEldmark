@@ -494,6 +494,13 @@ function stepUnit(u, dt){
       else { u.repath=(u.repath||0)-dt; if(!u.path||u.repath<=0) pathTo(u,e.x,e.y); follow(u,dt); }
       break; }
     case 'gather': gather(u,dt); break;
+    case 'search': {
+      const n=u.order.node; if(!n||n.searched){ u.order={t:'idle'}; break; }
+      if(dist(u.x,u.y,n.x,n.y) <= n.w*0.5+u.r+12){ u.path=null; face(u,n.x); u.step+=dt*4; u.atkT = (Math.sin(G.t*6)>0.6)?0.1:0;
+        n.prog=(n.prog||0)+dt/3; if(n.prog>=1){ n.searched=true; n.prog=0; const got=rollLoot(n); fx(n.x,n.y-n.w*0.6,got[0]||'nichts','#9dff7a'); toast('Gefunden: '+(got.join(', ')||'nichts'),3);
+          G.units.forEach(o=>{ if(o.order.t==='search'&&o.order.node===n) o.order={t:'idle'}; }); } }
+      else { if(!u.path) pathTo(u,n.x,n.y+8); if(!follow(u,dt)) pathTo(u,n.x,n.y+8); }
+      break; }
     case 'refill': {
       const n=u.order.node; if(!n||n.amount<=0||u.lures>=(u.maxL||3)){ u.order={t:'idle'}; break; }
       if(dist(u.x,u.y,n.x,n.y) <= u.r+20){ u.path=null; u.refT=(u.refT||0)+dt; u.step+=dt*3;
@@ -844,7 +851,7 @@ function bar(c,x,y,w,f,col){ c.fillStyle='rgba(0,0,0,.6)'; c.fillRect(x-w/2-1,y-
 const OBJ_IMG = {}; for(const k of ['busch','farn','fels','hoehle','auto','windrad','mauer','lager']){ const im=new Image(); im.src=`img/obj-${k}.webp`; OBJ_IMG[k]=im; }
 function drawObj(c, k, x, yb, w, flip){ const im=OBJ_IMG[k]; if(!im || !im.complete || !im.naturalWidth) return false; const h=w*im.naturalHeight/im.naturalWidth;
   if(flip){ c.save(); c.translate(x,0); c.scale(-1,1); c.drawImage(im,-w/2,yb-h,w,h); c.restore(); } else c.drawImage(im,x-w/2,yb-h,w,h); return true; }
-function addDeco(){ G.deco=[]; const R=Math.random, D=(k,x,y,w)=>G.deco.push({kind:'deco',k,x,y,w,flip:R()<0.5});
+function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.random, D=(k,x,y,w)=>G.deco.push({kind:'deco',k,x,y,w,flip:R()<0.5, loot:['auto','mauer','windrad'].includes(k), searched:false});
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ const v=tile[ti(x,y)], near=dist(x,y,7,30)<9;
     if(v===6 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===6) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===6)) D('fels',(x+1)*T,(y+2)*T,62+R()*10);
     if(v===3 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===3) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===3)) D('mauer',(x+1)*T,(y+2)*T,70);
@@ -852,8 +859,21 @@ function addDeco(){ G.deco=[]; const R=Math.random, D=(k,x,y,w)=>G.deco.push({ki
   for(let k=0,t=0;k<2&&t<200;t++){ const x=Math.floor(rr(2,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]===0 && dist(x,y,7,30)>14){ D('windrad',x*T,y*T,84); k++; } }
   D('lager',5.2*T,35*T,66);
 }
+// Ruinen durchsuchen (Michi 2026-12-12): Autowracks, Ruinenmauern, Windräder
+const LOOT_ITEMS = ['eisenspeer','langbogen','leder','schrott','beutel','verband','stiefel','wurfnetz'];
+function rollLoot(d){ const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
+  const add=(k,n)=>{ L.res[k]=(L.res[k]||0)+n; got.push('+'+n+' '+{A:'Rohstoffe',W:'Werkmaterial',H:'Baustoffe'}[k]); };
+  if(d.k==='auto'){ add('A',ri(3,6)); if(R()<0.5) add('W',ri(1,2)); }
+  if(d.k==='mauer'){ add('H',ri(15,30)); if(R()<0.5) add('A',ri(2,4)); }
+  if(d.k==='windrad'){ add('W',ri(2,4)); add('A',ri(3,5)); if(R()<0.6){ L.rp+=2; got.push('+2 Forschung (alte Technik)'); } }
+  if(R()<0.45){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); }
+  return got; }
 function drawNode(c,n){
-  if(n.kind==='deco'){ drawObj(c,n.k,n.x,n.y,n.w,n.flip); return; }
+  if(n.kind==='deco'){ if(n.loot&&n.searched){ c.save(); c.globalAlpha=0.55; drawObj(c,n.k,n.x,n.y,n.w,n.flip); c.restore(); return; }
+    drawObj(c,n.k,n.x,n.y,n.w,n.flip);
+    if(n.loot){ const t=G.t*3+n.x; c.save(); c.globalAlpha=0.65+0.35*Math.sin(t); c.font='14px system-ui'; c.textAlign='center'; c.fillText('🔍',n.x,n.y-n.w*0.55-4+Math.sin(t)*2); c.restore(); }
+    if(n.prog){ c.strokeStyle='#39ff14'; c.lineWidth=3; c.beginPath(); c.arc(n.x,n.y-n.w*0.3,n.w*0.4,-1.57,-1.57+6.283*n.prog); c.stroke(); }
+    return; }
   if(n.amount<=0) return;
   if(n.kind==='beeren' && drawObj(c,'busch',n.x,n.y+10,34+n.var*6,n.var<0.5)) return;
   if(n.kind==='holz' && drawObj(c,'farn',n.x,n.y+9,40*(0.85+n.var*0.4),n.var<0.5)) return;
@@ -937,6 +957,7 @@ function pickAt(wx, wy){
   if(best) return best;
   for(const b of G.blds){ if(!alive(b)) continue; if(wx>=b.tx*T-4&&wx<=(b.tx+b.w)*T+4&&wy>=b.ty*T-(b.type==='mast'||b.type==='turm'?40:4)&&wy<=(b.ty+b.h)*T+4) return b; }
   for(const n of G.nodes){ if(n.amount<=0||n.kind==='holz') continue; if(dist(wx,wy,n.x,n.y-6) < 14+tol) return n; }
+  for(const d of (G.deco||[])){ if(!d.loot||d.searched) continue; if(dist(wx,wy,d.x,d.y-d.w*0.3) < d.w*0.45+tol) return d; }
   return null;
 }
 function tap(sx, sy){
@@ -965,6 +986,8 @@ function command(us, hit, wx, wy){
     else { us.forEach(u=>{ if(u.type==='sammler'&&us.length>1) return; u.order={t:'attack',target:hit}; u.path=null; }); col='#f66';
       if(hit.team===2 && !hit.aggro) hit.hurtBy=us[0]; }
   } else if(hit && hit.kind==='bld' && hit.team!==0){ us.forEach(u=>{ u.order={t:'attack',target:hit}; u.path=null; }); col='#f66'; }
+  else if(hit && hit.kind==='deco'){ const h=us.filter(u=>U[u.type].human); h.forEach(u=>{ u.order={t:'search',node:hit}; u.path=null; });
+    us.filter(u=>!U[u.type].human).forEach(u=>moveNear(u,hit.x,hit.y)); if(!h.length) toast('Nur Menschen können Ruinen durchsuchen.'); col='#39ff14'; }
   else if(hit && hit.kind==='beeren'){ const f=us.filter(u=>u.type==='faengerin');
     f.forEach(u=>{ u.order={t:'refill',node:hit}; u.path=null; }); us.filter(u=>u.type!=='faengerin').forEach(u=>moveNear(u,hit.x,hit.y));
     if(!f.length) toast('Nur die Fängerin pflückt Lockfrüchte.'); }
@@ -1371,6 +1394,8 @@ function finishMission(won, home){
   let freed = 0;
   for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } addDino(u.type); }
   if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
+  const L=G.loot; if(L && (S.people.length) && G.units.some(u=>alive(u)&&u.pid)){ const parts=[]; for(const k in L.res){ S.res[k]+=L.res[k]; parts.push(L.res[k]+' '+RES_ICON[k]); } for(const k in L.items){ S.inv[k]=(S.inv[k]||0)+L.items[k]; parts.push(L.items[k]+'× '+ITEMS[k].name); } if(L.rp){ S.rp=(S.rp||0)+L.rp; parts.push(L.rp+' Forschung'); } clampMat();
+    if(parts.length) setTimeout(()=>toast('Aus den Ruinen mitgebracht: '+parts.join(', '),5),9000); }
   S.mission=null; S.sel = M.id; save(); G.started=false;
   showMap();
   if(freed) toast(`Kein Platz im Gehege: ${freed} Dino${freed>1?'s':''} ziehen wieder in die Wildnis. Baut ein Gehege!`,5);
