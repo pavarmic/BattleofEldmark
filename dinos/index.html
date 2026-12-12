@@ -1132,6 +1132,7 @@ function income(){ const inc={B:0,F:0,H:0,A:0,W:0};
     st.blds.forEach(b=>{ if(b==='garten') inc.B+=20; if(b==='jagd') inc.F+=20; if(b==='holz') inc.H+=20; if(b==='grube') inc.A+=2; }); }
   inc.B += 20*baseCount('pilz');
   if(hasBld('waffen')) inc.W = jobN('werkstatt');
+  for(const d of (S.dl||[])) if(djobOf(d)==='last') inc.H += U[d.t].dino==='raptor'?2:5;
   return inc; }
 const reachable = p => S.prov[p.id].owned || p.nb.some(n=>S.prov[n].owned);
 function canHunt(p){ return !S.hunted && S.prov[p.id].rest<=0 && reachable(p); }
@@ -1201,30 +1202,44 @@ function endTurn(){
   const inc = income(); for(const k in inc) S.res[k]+=inc[k];
   { const m=Math.min(S.res.A, 2*baseCount('schmelze')); S.res.A-=m; S.res.W+=m; }
   const f = feed(), hungry=[]; for(const k in f){ S.res[k]-=f[k];
-    if(S.res[k]<0){ S.res[k]=0; const t=Object.keys(S.dinos).find(t=>S.dinos[t]>0 && FEED[U[t].dino] && FEED[U[t].dino][k]); if(t){ S.dinos[t]--; hungry.push(U[t].name); }
+    if(S.res[k]<0){ S.res[k]=0; const d=S.dl.find(d=>FEED[U[d.t].dino] && FEED[U[d.t].dino][k]); if(d){ removeDino(d); hungry.push(d.n+' ('+U[d.t].name+')'); }
       else { const p=S.people.find(p=>roleOf(p)!=='faengerin') || (S.army.faengerin>1 && S.people.find(p=>roleOf(p)==='faengerin')); if(p){ hungry.push(p.n); removePerson(p); } } } }
   const overflow = clampMat(); if(overflow) setTimeout(()=>toast(`Materiallager voll: ${overflow} Material ging verloren. Baut ein Materiallager!`,4),12500);
   const spoiled = clampFood(); if(spoiled) setTimeout(()=>toast(`${spoiled} Essen ist verdorben: Das Lager ist voll. Baut ein Lebensmittellager!`,4),hungry.length?9500:4200);
   if(hungry.length) setTimeout(()=>toast(`Hunger! ${hungry.join(' und ')} ${hungry.length>1?'sind':'ist'} davongelaufen. Mehr Essen beschaffen: Jagdhütte, Beerengarten, Pilzgarten oder eine erfolgreiche Jagd.`,5),4200);
   for(const p of S.people){ const j=jobOf(p); if(j==='training') p.tr=(p.tr||0)+1; if(j==='forschung') S.rp=(S.rp||0)+1; if(p.hurt>0) p.hurt=Math.max(0,p.hurt-(j==='ruhe'?2:1)); }
+  for(const d of S.dl){ const j=djobOf(d); if(j==='training') d.tr=(d.tr||0)+1; if(d.hurt>0) d.hurt=Math.max(0,d.hurt-(j==='ruhe'?2:1)); }
   S.turn++; S.hunted=false; for(const p of PROV){ const st=S.prov[p.id]; if(st.rest>0) st.rest--; }
   const fin = baseRoundEnd();
   save(); if(S.view==='map') drawMap(); toast(`Runde ${S.turn}: ${inc.B-f.B>=0?'+':''}${inc.B-f.B} 🫐 ${inc.F-f.F>=0?'+':''}${inc.F-f.F} 🍖 +${inc.H} 🪵${inc.A?' +'+inc.A+' 🟠':''}`+(fin.length?' · Fertig: '+fin.join(', '):''),4);
 }
 function refreshStrat(){ if(S.view==='base'){ drawBase(); drawBasePanel(); } else drawMap(); }
-function openDinos(){   // Dinos getrennt von der Armee (Michi: Armee = nur Menschen)
+function openDinos(){   // Dinos-Menü wie das Team (Michi 2026-12-12)
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
-  let h = `<h1>Dinos</h1><h2>Gezähmte Dinos im Dino-Hangar · ${IC('beeren')} ${S.res.B} ${ICF} ${S.res.F} ${IC('holz')} ${S.res.H} ${ICW} ${S.res.W}</h2>`;
-  h += `<p ><b>Dinos</b> (${dinoTotal()}/${dinoSlots()} Plätze)</p>`;
-  const dt = Object.keys(S.dinos).filter(t=>S.dinos[t]>0);
-  if(!dt.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
-  for(const t of dt){ const raw = !U[t].saddle; const sc = raw && SADDLE_S[U[t].dino];
-    h += `<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name} <b>× ${S.dinos[t]}</b><small>${raw ? (hasBld('sattlerei') ? 'Kampfsattel: '+cTxt(sc) : 'Für einen Kampfsattel braucht ihr eine Sattlerei') : 'Mit Kampfsattel'}</small></span></span>
-      ${raw?`<span class="row"><button data-s="${t}" ${hasBld('sattlerei')&&sAfford(sc)?'':'disabled'}>🛡️ Satteln</button></span>`:''}</div>`; }
+  let h = `<h1>Dinos</h1><h2>${dinoTotal()}/${dinoSlots()} Plätze im Dino-Hangar</h2>`;
+  if(!S.dl.length) h += `<p style="color:var(--muted)">Noch keine Dinos. Geht auf Jagd!</p>`;
+  for(const d of S.dl){ const st=dStats(d), u=U[d.t];
+    h += `<div class="trow" data-dn="${d.id}" style="cursor:pointer"><span class="tn wc"><img class="thumb" src="img/karte-${u.dino}.webp" alt=""><span><b style="color:#9dff7a">${d.n}</b><small>${u.name}<br>❤️ ${st.hp} ⚔️ ${st.dmg} 🏃 ${st.spd}${d.hurt>0?` · <b style="color:#ff9a7a">🤕 verletzt ${d.hurt}</b>`:''}</small></span></span><select class="jobsel" data-djob="${d.id}">${Object.entries(DJOBS).map(([k,j])=>`<option value="${k}" ${djobOf(d)===k?'selected':''}>${j.i} ${j.n}</option>`).join('')}</select></div>`; }
+  h += `<p style="font-size:12px;color:#9aa;margin:6px 0"><b>Tätigkeit pro Runde</b><br>${Object.values(DJOBS).map(j=>`<b>${j.i} ${j.n}:</b> ${j.txt}`).join('<br>')}<br>Dino antippen: Sattel anlegen.</p>`;
   h += `<button id="armyClose">Fertig</button>`; c.innerHTML = h;
-  c.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ const t=b.dataset.s, sc=SADDLE_S[U[t].dino]; if(!sAfford(sc)) return; sPay(sc); S.dinos[t]--; const nt=SADDLE[U[t].dino]; S.dinos[nt]=(S.dinos[nt]||0)+1; save(); openDinos(); refreshStrat(); });
-  c.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
+  c.querySelectorAll('[data-dn]').forEach(b=>b.onclick=e=>{ if(e.target.closest('select')) return; openDino(+b.dataset.dn); });
+  c.querySelectorAll('[data-djob]').forEach(sel=>{ sel.onclick=e=>e.stopPropagation(); sel.onchange=()=>{ const d=S.dl.find(q=>q.id===+sel.dataset.djob); d.job=sel.value; save(); refreshStrat(); openDinos(); }; });
   document.getElementById('armyClose').onclick = ()=>{ m.style.display='none'; };
+}
+function openDino(id){
+  const d=S.dl.find(q=>q.id===id); if(!d) return; const u=U[d.t], k=u.dino, st=dStats(d), sc=SADDLE_S[k];
+  const m=document.getElementById('roomM'), c=document.getElementById('roomC');
+  const sname = {raptor:'Kampfsattel', dreihorn:'Rammschild + Sattel', langhals:'Schützenturm'}[k];
+  c.innerHTML = `<h1 style="margin:0 0 6px">${d.n} <small style="font:600 13px system-ui;color:#9aa">${u.name}</small></h1>
+    <div class="doll"><img class="fig" src="img/karte-${k}.webp" alt="">
+      <div class="col l"><div class="pslot${u.saddle?'':' empty'}" data-sad="1"><div class="pic">${u.saddle?`<img src="img/fig-${k}_s.webp" alt="" style="object-fit:contain">`:''}</div><span>${u.saddle?sname:'Sattel'}</span></div></div>
+      <div class="dstats"><span>❤️ ${st.hp}</span><span>⚔️ ${st.dmg}</span><span>🏃 ${st.spd}</span>${u.ranged?`<span>🎯 ${st.rng}</span>`:''}</div></div>
+    <p style="font-size:12.5px;color:#9aa;margin:8px 0 0">${u.saddle?'Gesattelt: stärker und mit Reiter. Feld antippen nimmt den Sattel ab (er geht dabei kaputt).':hasBld('sattlerei')?`${sname} anlegen: Feld antippen. Kostet ${cTxt(sc)}.`:'Für einen Sattel braucht ihr eine Sattlerei in der Basis.'}</p>
+    <div class="row"><button id="rsCard">📖 Dinokarte</button><button id="rsClose">Fertig</button></div>`;
+  m.style.display='flex';
+  c.querySelector('[data-sad]').onclick=()=>{ if(u.saddle){ d.t=k; } else { if(!hasBld('sattlerei')) return toast('Erst eine Sattlerei bauen.',2); if(!sAfford(sc)) return toast('Nicht genug Material.',2); sPay(sc); d.t=SADDLE[k]; } syncDinos(); save(); openDino(id); refreshStrat(); };
+  document.getElementById('rsCard').onclick=()=>openUnitCard(d.t);
+  document.getElementById('rsClose').onclick=()=>{ m.style.display='none'; if(document.getElementById('armyM').style.display==='flex') openDinos(); refreshStrat(); };
 }
 function openArmy(){
   const m=document.getElementById('armyM'), c=document.getElementById('armyC'); m.style.display='flex';
@@ -1291,29 +1306,27 @@ function openPerson(id){
   document.getElementById('rsClose').onclick=()=>{ m.style.display='none'; if(document.getElementById('armyM').style.display==='flex') openArmy(); refreshStrat(); };
 }
 // ---- Team auswählen und Jagd starten
-let team = {}, teamP = new Set();
-function rosterOf(){ const r={}; for(const t in S.dinos) if(S.dinos[t]>0) r[t]=S.dinos[t]; return r; }
-function teamN(){ return teamP.size + Object.values(team).reduce((a,b)=>a+b,0); }
+let teamP = new Set(), teamD = new Set();
+function teamN(){ return teamP.size + teamD.size; }
 function teamHasCatcher(){ return S.people.some(p=>teamP.has(p.id) && canGo(p) && roleOf(p)==='faengerin'); }
 const canGo = p => jobOf(p)==='einsatz' && !(p.hurt>0);
 function openTeam(P){
-  S.pending = P.id; const ro = rosterOf(); team = {}; teamP = new Set();
+  S.pending = P.id; teamP = new Set(); teamD = new Set();
   const order=['faengerin','bogen','speer']; let nf=0;
   for(const r of order) for(const p of S.people) if(roleOf(p)===r && canGo(p) && teamP.size<TEAM_MAX && !(r==='faengerin'&&nf>=2)){ teamP.add(p.id); if(r==='faengerin') nf++; }
-  for(const t of ['raptor_s','dreihorn_s','langhals_s','raptor','dreihorn','langhals']){ const k=Math.min(ro[t]||0, TEAM_MAX-teamN()); if(k>0) team[t]=k; }
+  for(const t of ['raptor_s','dreihorn_s','langhals_s','raptor','dreihorn','langhals']) for(const d of S.dl) if(d.t===t && canGoD(d) && teamN()<TEAM_MAX) teamD.add(d.id);
   document.getElementById('teamSub').textContent = `Jagd: ${P.name} · Ziel: ${P.need} Dinos fangen`;
   document.getElementById('teamM').style.display='flex'; drawTeam();
 }
 function drawTeam(){
-  const ro = rosterOf(), n = teamN();
+  const n = teamN();
   let h = S.people.filter(canGo).map(p=>{ const role=roleOf(p), st=pStats(p), on=teamP.has(p.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${role}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${p.n}</b><small>${wName(p)} · ❤️ ${st.hp} ⚔️ ${st.dmg}${st.lures?' · 🍎 '+st.lures:''}</small></span></span>
     <button data-tp="${p.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
-  h += Object.keys(ro).map(t=>`<div class="trow"><span class="tn wc">${thumb(t)}<span>${U[t].name}<small>❤️ ${U[t].hp} · vorhanden: ${ro[t]}</small></span></span>
-    <button data-t="${t}" data-d="-1">−</button><b class="c">${team[t]||0}</b><button data-t="${t}" data-d="1">+</button></div>`).join('');
+  h += S.dl.filter(canGoD).map(d=>{ const st=dStats(d), on=teamD.has(d.id); return `<div class="trow"><span class="tn wc"><img class="thumb" src="img/karte-${U[d.t].dino}.webp" alt=""><span><b style="color:${on?'#9dff7a':'#ccc'}">${d.n}</b><small>${U[d.t].name} · ❤️ ${st.hp} ⚔️ ${st.dmg}</small></span></span>
+    <button data-td="${d.id}" style="min-width:52px;${on?'background:linear-gradient(180deg,#5dff3a,#1fb80a);color:#031a00':''}">${on?'✓ dabei':'+'}</button></div>`; }).join('');
   document.getElementById('teamList').innerHTML = h;
   document.querySelectorAll('#teamList [data-tp]').forEach(b=>b.onclick=()=>{ const id=+b.dataset.tp; if(teamP.has(id)) teamP.delete(id); else { if(n>=TEAM_MAX) return toast('Der Trupp ist voll (höchstens '+TEAM_MAX+').',2); teamP.add(id); } drawTeam(); });
-  document.querySelectorAll('#teamList [data-t]').forEach(b=>b.onclick=()=>{ const t=b.dataset.t, d=+b.dataset.d;
-    const v=(team[t]||0)+d; if(v<0||v>ro[t]) return; if(d>0&&n>=TEAM_MAX) return; team[t]=v; drawTeam(); });
+  document.querySelectorAll('#teamList [data-td]').forEach(b=>b.onclick=()=>{ const id=+b.dataset.td; if(teamD.has(id)) teamD.delete(id); else { if(n>=TEAM_MAX) return toast('Der Trupp ist voll (höchstens '+TEAM_MAX+').',2); teamD.add(id); } drawTeam(); });
   document.querySelectorAll('#teamList [data-card]').forEach(b=>b.onclick=()=>openUnitCard(b.dataset.card));
   const hint=document.getElementById('teamHint'), go=document.getElementById('goBtn'), ok=teamHasCatcher();
   hint.textContent = !ok ? 'Ohne Fängerin könnt ihr keine Dinos fangen!' : `${n} von ${TEAM_MAX} Plätzen belegt.`;
@@ -1327,14 +1340,14 @@ function resetMission(){
 document.getElementById('goBtn').onclick = ()=>{
   if(!teamHasCatcher()) return;
   const P = PV(S.pending); const st = S.prov[P.id];
-  S.mission = {id:P.id, name:P.name, first:!st.owned, team:{...team}, pids:[...teamP]};
+  S.mission = {id:P.id, name:P.name, first:!st.owned, dids:[...teamD], pids:[...teamP]};
   S.hunted = true; save();
   resetMission(); setupMission(P); paintGround(); NEED = P.need;
   const spots=[]; for(let y=27;y<35;y++) for(let x=9;x<15;x++) if(walkable(x,y)) spots.push([x*T+T/2,y*T+T/2]);
   let i=0;
   for(const p of S.people) if(teamP.has(p.id)){ const role=roleOf(p), st=pStats(p); const u=addUnit(role, ...spots[i++], 0, {hp:st.hp, max:st.hp});
     u.member=role; u.gfx = p.w==='keins' ? 'faust' : role; u.pid=p.id; u.pname=p.n; u.dmgB=st.dmg-U[role].dmg; u.spdB=st.spd-U[role].spd; u.rngB=st.rng-U[role].rng; u.regen=st.regen; if(role==='faengerin') u.lures=u.maxL=st.lures; }
-  for(const t in team) for(let k=0;k<team[t];k++){ const u=addUnit(t, ...spots[i++], 0); u.member=t; }
+  for(const d of S.dl) if(teamD.has(d.id)){ const st=dStats(d); const u=addUnit(d.t, ...spots[i++], 0, {hp:st.hp, max:st.hp}); u.member=d.t; u.did=d.id; u.pname=d.n; u.dmgB=st.dmg-U[d.t].dmg; }
   G.teamSize = i;
   document.getElementById('teamM').style.display='none'; document.getElementById('strat').style.display='none'; S.view='battle';
   G.started=true; G.paused=false; document.getElementById('pauseBtn').textContent='⏸'; document.getElementById('pauseBtn').classList.remove('on');
@@ -1342,17 +1355,17 @@ document.getElementById('goBtn').onclick = ()=>{
   toast(P.name+': Fangt '+P.need+' Dinos!',3);
 };
 function finishMission(won, home){
-  const M = S.mission, st = S.prov[M.id];
+  const M = S.mission, st = S.prov[M.id], fallen=[];
   const back = {}; G.units.filter(u=>alive(u)&&u.team===0&&u.member).forEach(u=>back[u.member]=(back[u.member]||0)+1);
-  const backD = {}; G.units.filter(u=>alive(u)&&u.team===0&&u.member&&!u.pid).forEach(u=>backD[u.member]=(backD[u.member]||0)+1);
-  for(const t in M.team){ const lost = M.team[t]-(backD[t]||0); if(lost>0) S.dinos[t]-=lost; }
-  const alivePid = new Set(G.units.filter(u=>alive(u)&&u.pid).map(u=>u.pid)), fallen=[];
+  const aliveDid = new Set(G.units.filter(u=>alive(u)&&u.did).map(u=>u.did));
+  for(const id of (M.dids||[])) if(!aliveDid.has(id)){ const d=S.dl.find(x=>x.id===id); if(d){ fallen.push(d.n); removeDino(d); } }
+  const alivePid = new Set(G.units.filter(u=>alive(u)&&u.pid).map(u=>u.pid));
   for(const id of (M.pids||[])) if(!alivePid.has(id)){ const p=S.people.find(q=>q.id===id); if(p){ fallen.push(p.n); removePerson(p); } }
   if(fallen.length) setTimeout(()=>toast('Nicht zurückgekehrt: '+fallen.join(', '),4),3200);
-  const hurt=[]; G.units.filter(u=>alive(u)&&u.pid&&u.hp<u.max*0.5).forEach(u=>{ const p=S.people.find(q=>q.id===u.pid); if(p){ p.hurt=2; hurt.push(p.n); } });
+  const hurt=[]; G.units.filter(u=>alive(u)&&(u.pid||u.did)&&u.hp<u.max*0.5).forEach(u=>{ const p=u.pid?S.people.find(q=>q.id===u.pid):S.dl.find(q=>q.id===u.did); if(p){ p.hurt=2; hurt.push(p.n); } });
   if(hurt.length) setTimeout(()=>toast('Verletzt (2 Runden kein Einsatz, Ruhe heilt schneller): '+hurt.join(', '),4.5),6500);
   let freed = 0;
-  for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } S.dinos[u.type]=(S.dinos[u.type]||0)+1; }
+  for(const u of home){ if(dinoTotal() >= dinoSlots()){ freed++; continue; } addDino(u.type); }
   if(won){ st.owned=true; st.rest = 2; S.res.F += 20; clampFood(); }
   S.mission=null; S.sel = M.id; save(); G.started=false;
   showMap();
@@ -1488,6 +1501,22 @@ const RECRUIT_P = {B:30};
 function newPerson(role){ S.pid=(S.pid||0)+1; const used=new Set((S.people||[]).map(p=>p.n)); const n=NAMES.find(x=>!used.has(x)) || ('Jäger '+S.pid);
   const p={id:S.pid, n, w:role?BASIC[role]:'keins', a:role?'fell':'keins'}; fixSlots(p); return p; }
 function syncArmy(){ S.army={speer:0,bogen:0,faengerin:0}; for(const p of S.people) S.army[roleOf(p)]++; }
+// ---- Dinos einzeln (Michi 2026-12-12): wie das Team, mit Name, Tätigkeit und Sattel
+const DNAMES = ['Krall','Zahn','Donner','Moosrücken','Flink','Hornfried','Langbein','Brumm','Schnapp','Stampf','Kiesel','Fels','Wirbel','Sturm','Rinde','Glut','Nebel','Bolzen','Schatten','Knorr','Tatze','Grummel','Pfeil','Riese'];
+const DJOBS = {
+  einsatz:  {n:'Einsatz',     i:'⚔️', txt:'Kann auf Jagd und in Kämpfe mitgenommen werden.'},
+  training: {n:'Training',    i:'🏋️', txt:'Jede Runde +5 % Leben, alle 3 Runden +1 Schaden (bis +30 % / +4).'},
+  ruhe:     {n:'Ruhe',        i:'💤', txt:'Verletzte Dinos heilen doppelt so schnell.'},
+  last:     {n:'Lastarbeit',  i:'🪵', txt:'Schleppt Baumstämme: +5 Baustoffe pro Runde (Raptoren +2).'},
+};
+const djobOf = d => DJOBS[d.job] ? d.job : 'einsatz';
+function newDino(t){ S.did=(S.did||0)+1; const used=new Set((S.dl||[]).map(d=>d.n)); const n=DNAMES.find(x=>!used.has(x)) || ('Dino '+S.did); return {id:S.did, n, t}; }
+function syncDinos(){ S.dinos={}; for(const d of S.dl) S.dinos[d.t]=(S.dinos[d.t]||0)+1; }
+function addDino(t){ const d=newDino(t); S.dl.push(d); syncDinos(); return d; }
+function removeDino(d){ S.dl=S.dl.filter(x=>x!==d); syncDinos(); }
+function migrateDinos(){ if(!S.dl){ S.dl=[]; for(const t in (S.dinos||{})) for(let k=0;k<S.dinos[t];k++) S.dl.push(newDino(t)); } syncDinos(); }
+function dStats(d){ const u=U[d.t], tr=d.tr||0; return {hp:Math.round(u.hp*(1+Math.min(0.3,0.05*tr))), dmg:u.dmg+Math.min(4,Math.floor(tr/3)), spd:u.spd, rng:u.rng}; }
+const canGoD = d => djobOf(d)==='einsatz' && !(d.hurt>0);
 function migratePeople(){ if(!S.inv) S.inv={}; if(S.people) { S.people.forEach(fixSlots); syncArmy(); return; } S.people=[]; for(const t of ['speer','bogen','faengerin']) for(let k=0;k<(S.army[t]||0);k++) S.people.push(newPerson(t)); syncArmy(); }
 function pStats(p){ const role=roleOf(p), u=U[role], st={hp:50, dmg:u.dmg, spd:58, rng:u.rng, lures:role==='faengerin'?3:0, regen:0}; if(p.w==='keins') st.dmg=3;
   const tr=p.tr||0; st.hp+=Math.min(20,2*tr); st.dmg+=Math.min(5,Math.floor(tr/3));
@@ -1639,7 +1668,7 @@ function drawBasePanel(){
 function baseNeighborConnected(){ return true; }
 function baseRoundEnd(){
   let fin=[]; S.base.cells.forEach(c=>{ if(c && !c.done){ c.done=true; fin.push(ROOMS[c.t].name); } });
-  const br = baseCount('brut'); if(br){ S.brut=(S.brut||0)+1; if(S.brut>=3){ S.brut=0; for(let k=0;k<br;k++){ if(dinoTotal()<dinoSlots()){ S.dinos.raptor=(S.dinos.raptor||0)+1; fin.push('ein Raptor ist geschlüpft 🥚'); } } } }
+  const br = baseCount('brut'); if(br){ S.brut=(S.brut||0)+1; if(S.brut>=3){ S.brut=0; for(let k=0;k<br;k++){ if(dinoTotal()<dinoSlots()){ const d=addDino('raptor'); fin.push('Raptor '+d.n+' ist geschlüpft 🥚'); } } } }
   return fin;
 }
 addEventListener('resize', ()=>{ if(S && S.view==='base'){ sizeBase(); drawBase(); } });
@@ -1655,7 +1684,7 @@ document.getElementById('restartYes').onclick = ()=>{ document.getElementById('r
 addEventListener('resize', resize);
 window.G = G; window.perf = perf; // für Tests
 
-S = load() || newState(); S.view='map'; migrateBase(); migratePeople(); if(S.res.F==null) S.res.F=40; if(S.res.W==null) S.res.W=0;
+S = load() || newState(); S.view='map'; migrateBase(); migratePeople(); migrateDinos(); if(S.res.F==null) S.res.F=40; if(S.res.W==null) S.res.W=0;
 if(S.mission){ S.mission=null; S.hunted=false; save(); }   // abgebrochene Jagd: Runde nicht verloren
 resetMission(); setupMission(PROV[0]); paintGround(); resize(); updateUI(); topUI(); requestAnimationFrame(loop);
 // ================== Titelbild ==================
