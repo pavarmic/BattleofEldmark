@@ -370,10 +370,10 @@ function setupMission(P){
   const cave = addBld('hoehle', 6, 29, 0);
   [[11,27],[12,28],[11,30],[13,31],[10,25],[9,34],[12,34],[15,30],[16,28],[18,33],[20,36],[22,31],[17,24],[5,24],[30,8],[44,36],[50,22]]
     .forEach(([x,y])=>addNode('beeren',x,y,2));
+  if(!G.houses) G.houses=[]; placeHouse('supermarkt'); placeHouse('tankstelle'); placeHouse('bauernhaus');
   for(let k=0;k<(P.map.trees||70);k++){ const x=Math.floor(rr(1,MW-1)), y=Math.floor(rr(1,MH-1));
-    if(tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25)) if(dist(x,y,7,30)>5) addNode('holz',x,y,60); }
+    if(!G.houses.some(h=>x>=h.tx-1&&x<=h.tx+h.w&&y>=h.ty-2&&y<=h.ty+h.h+2) && (tile[ti(x,y)]===5 || (tile[ti(x,y)]===0 && rnd()<0.25))) if(dist(x,y,7,30)>5) addNode('holz',x,y,60); }
   [[3,25],[4,26],[2,27],[3,36],[4,37],[15,36],[16,37]].forEach(([x,y])=>addNode('holz',x,y,60));
-  if(!G.houses) G.houses=[]; placeHouse('tankstelle'); placeHouse('bauernhaus');
   // Herden: jede Gruppe [Art, Anzahl] an einem eigenen Weideplatz
   const spots = [[22,30],[40,32],[20,12],[44,14],[52,30],[33,6],[52,8],[28,22]];
   (P.herds||[]).forEach(([type,n],i)=>{ const [hx,hy]=spots[(i*3+P.seed)%spots.length];
@@ -894,7 +894,7 @@ function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.rando
     if(v===6 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===6) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===6)) D('fels',(x+1)*T,(y+2)*T,62+R()*10);
     if(v===3 && !(inMap(x-1,y)&&tile[ti(x-1,y)]===3) && !(inMap(x,y-1)&&tile[ti(x,y-1)]===3)) D('mauer',(x+1)*T,(y+2)*T,70);
     if(v===1 && !near && R()<0.018) D('auto',x*T+T/2,y*T+T*0.8,48); }
-  for(let k=0,t=0;k<2&&t<200;t++){ const x=Math.floor(rr(2,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]===0 && dist(x,y,7,30)>14){ D('windrad',x*T,y*T,84); k++; } }
+  for(let k=0,t=0;k<2&&t<200;t++){ const x=Math.floor(rr(2,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]===0 && dist(x,y,7,30)>14 && !G.houses.some(h=>x>=h.tx-3&&x<=h.tx+h.w+2&&y>=h.ty-2&&y<=h.ty+h.h+4)){ D('windrad',x*T,y*T,84); k++; } }
   D('lager',5.2*T,35*T,66);
   for(let k=0,t=0;k<3&&t<400;t++){ const x=Math.floor(rr(14,MW-2)), y=Math.floor(rr(2,MH-2)); if(tile[ti(x,y)]!==0||houseM[ti(x,y)]||block[ti(x,y)]) continue; let road=false; for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++) if(inMap(x+i,y+j)&&tile[ti(x+i,y+j)]===1) road=true; if(road){ D('fass',x*T+T/2,y*T+T*0.9,42); k++; } }
   G.bridges=[]; const seenB=new Set(); for(let i=0;i<MW*MH;i++){ if(tile[i]!==4||seenB.has(i)) continue; const st=[i], cl=[]; seenB.add(i); while(st.length){ const c=st.pop(); cl.push(c); const cx=c%MW, cy=(c/MW)|0; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const nx=cx+dx, ny=cy+dy; if(!inMap(nx,ny)) continue; const n=ti(nx,ny); if(tile[n]===4&&!seenB.has(n)){ seenB.add(n); st.push(n); } } }
@@ -903,7 +903,7 @@ function addDeco(){ G.deco=[]; G.loot={res:{},items:{},rp:0}; const R=Math.rando
 }
 // Ruinen durchsuchen (Michi 2026-12-12): Autowracks, Ruinenmauern, Windräder
 const LOOT_ITEMS = ['eisenspeer','langbogen','leder','schrott','beutel','verband','stiefel','wurfnetz'];
-function rollLoot(d){ d={k:{schrank:'spind',truhe:'kiste',herd:'regal'}[d.k]||d.k}; const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
+function rollLoot(d){ d={k:{schrank:'spind',truhe:'kiste',herd:'regal',mregal:'regal',kasse:'kiste',kartons:'kiste',mschrank:'spind'}[d.k]||d.k}; const R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), L=G.loot, got=[];
   const add=(k,n)=>{ L.res[k]=(L.res[k]||0)+n; got.push('+'+n+' '+{A:'Rohstoffe',W:'Werkmaterial',H:'Baustoffe'}[k]); };
   if(d.k==='kiste'){ add('W',ri(2,4)); if(R()<0.5) add('A',ri(2,4)); if(R()<0.35){ const it=LOOT_ITEMS[Math.floor(R()*LOOT_ITEMS.length)]; L.items[it]=(L.items[it]||0)+1; got.push(ITEMS[it].name+'!'); } }
   if(d.k==='fass'){ add('A',ri(2,4)); if(R()<0.4) add('W',1); }
@@ -1081,7 +1081,7 @@ function updateUI(){
         if(adj(me,tg)) btn(`🪢 Fangen · ${catchChance(me,tg)} % · ${cc} ZE · 1 🍎`, ()=>doCatch(me,tg), {dis:me.ze<cc||!me.lures, hot:true}); }
       if(!adj(me,tg) && !(inRange(me,tg) && !(me.type==='faengerin'&&isHuman(me)))) walk();
     } else if(tg && tg.kind==='deco'){ const c=Math.round(me.zeMax*ACT_PCT.search);
-      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule',fass:'Fässer und Reifen',regal:'Regal',spind:'Spind',schrank:'Küchenschrank',herd:'Alter Herd',truhe:'Truhe'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
+      info += `<br>Ziel: <b>${{auto:'Autowrack',mauer:'Ruinenmauer',windrad:'Altes Windrad',kiste:'Kiste',zapfsaeule:'Zapfsäule',fass:'Fässer und Reifen',regal:'Regal',spind:'Spind',schrank:'Küchenschrank',herd:'Alter Herd',truhe:'Truhe',mregal:'Ladenregal',kasse:'Kasse',kartons:'Kartons',mschrank:'Metallschrank'}[tg.k]||'Ruine'}</b>${tg.searched?' · schon durchsucht':''}`;
       if(!tg.searched){ if(!isHuman(me)) info+=' · nur Menschen können suchen'; else if(nearObj(me,tg)) btn(`🔍 Durchsuchen · ${c} ZE`, ()=>doSearch(me,tg), {dis:me.ze<c, hot:true}); else walk(); }
     } else if(tg && tg.kind==='beeren'){ info += `<br>Ziel: <b>Beerenbusch</b> · noch ${tg.amount} Lockfrüchte`;
       if(me.type==='faengerin'&&isHuman(me)){ if(nearObj(me,tg)) btn('🍎 Lockfrucht pflücken · 8 ZE', ()=>doPick(me,tg), {dis:me.ze<8||tg.amount<=0}); else walk(); } else info+=' · nur wer ein Lasso trägt, pflückt Lockfrüchte'; }
@@ -1108,22 +1108,25 @@ function updateVis(){
   fogX.putImageData(fogImg,0,0); G.visDirty=false; }
 const seesU = e => e.team===0 || vis[ti(e.tx,e.ty)];
 // ---- Tankstelle: Wände, Tür, Kisten. Das Dach verschwindet, wenn jemand drin ist.
-const HOUSE_T = {tankstelle:{name:'Alte Tankstelle', w:7, h:5, gap:2}, bauernhaus:{name:'Altes Bauernhaus', w:7, h:5, gap:3, dy:0.8}};
+const HOUSE_T = {tankstelle:{name:'Alte Tankstelle', w:7, h:5, gap:2}, bauernhaus:{name:'Altes Bauernhaus', w:7, h:5, gap:3, dy:0.8}, supermarkt:{name:'Alter Supermarkt', w:9, h:6, gap:4, iw:6, dy:0.9}};
 function placeHouse(type){ const H=HOUSE_T[type];
-  for(let k=0;k<400;k++){ const x=Math.floor(rr(14,MW-H.w-2)), y=Math.floor(rr(3,MH-H.h-3)); if(dist(x,y,9,30)<12) continue; let ok=true;
+  for(let k=0;k<1500;k++){ const x=Math.floor(rr(14,MW-H.w-2)), y=Math.floor(rr(3,MH-H.h-3)); if(dist(x,y,9,30)<12) continue; let ok=true;
     for(let j=-1;j<=H.h+1&&ok;j++) for(let i=-1;i<=H.w&&ok;i++){ const X=x+i,Y=y+j; if(!inMap(X,Y)||block[ti(X,Y)]||houseM[ti(X,Y)]||![0,1,5].includes(tile[ti(X,Y)])) ok=false; }
-    if(ok && G.houses.some(o=>dist(x,y,o.tx,o.ty)<14)) ok=false;
+    if(ok && G.houses.some(o=>dist(x,y,o.tx,o.ty)<11)) ok=false;
     if(!ok || G.nodes.some(n=>n.tx>=x-1&&n.tx<=x+H.w&&n.ty>=y-1&&n.ty<=y+H.h+1)) continue;
     const h={type, tx:x, ty:y, w:H.w, h:H.h, door:[x+Math.floor(H.w/2), y+H.h-1]};
     for(let j=0;j<H.h;j++) for(let i=0;i<H.w;i++){ const X=x+i,Y=y+j, edge=i===0||j===0||i===H.w-1||j===H.h-1; const door = X===h.door[0]&&Y===h.door[1];
       houseM[ti(X,Y)] = edge&&!door ? 2 : 1; if(edge&&!door) block[ti(X,Y)]=1; if(tile[ti(X,Y)]===5) setT(X,Y,0); }
     // Innenwand mit Durchgang: Verkaufsraum links, Werkstatt rechts
-    const iw=x+4; for(let j=1;j<H.h-1;j++) if(j!==H.gap){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
+    const iw=x+(H.iw||4); for(let j=1;j<H.h-1;j++) if(j!==H.gap){ houseM[ti(iw,y+j)]=2; block[ti(iw,y+j)]=1; }
     G.houses.push(h); return h; }
   return null; }
 function addHouseLoot(h){ const D=(k,x,y,w,inside)=>G.deco.push({kind:'deco',k,x:x*T+T/2,y:y*T+T*0.9,w,flip:false,loot:true,searched:false,inside:inside?h:null});
   if(h.type==='bauernhaus'){ // Möbel sind im Bild gemalt: unsichtbare Suchstellen
     D('schrank',h.tx+1,h.ty+2,30,1); D('herd',h.tx+2,h.ty+1,30,1); D('truhe',h.tx+5,h.ty+1,30,1); D('truhe',h.tx+6,h.ty+3,30,1); D('fass',h.tx+h.w+1,h.ty+5,40); return; }
+  if(h.type==='supermarkt'){
+    D('mregal',h.tx+2,h.ty+2,30,1); D('mregal',h.tx+4,h.ty+2,30,1); D('kasse',h.tx+2,h.ty+4,30,1);
+    D('kartons',h.tx+7,h.ty+2,30,1); D('mschrank',h.tx+8,h.ty+1,30,1); D('kartons',h.tx+8,h.ty+4,30,1); return; }
   D('kiste',h.tx+1,h.ty+1,30,1); D('regal',h.tx+3,h.ty+1,32,1); D('spind',h.tx+5,h.ty+1,24,1); D('kiste',h.tx+5,h.ty+3,30,1);
   D('zapfsaeule',h.tx+2,h.ty+h.h+1,26); D('zapfsaeule',h.tx+4,h.ty+h.h+1,26); D('fass',h.tx+h.w+1,h.ty+2,44); }
 const houseSeen = h => { for(let i=0;i<h.w;i++) for(let j=0;j<h.h;j++) if(seenT[ti(h.tx+i,h.ty+j)]) return true; return false; };
